@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, loadGame, gameDir, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
 import { playOut, Match, Robot, badNumber } from '../base/match.js';
+import { Intent } from '../base/input/seat.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
 import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
@@ -37,7 +38,7 @@ else {
     const m = new Match(game, { seed: 'save' }), r = new Robot(game, bots.able, 0, 1);
     for (let i = 0; i < 300 && !m.result; i++) m.step([r.intent(m)]);
     const back = Match.load(game, m.save());
-    for (let i = 0; i < 60; i++) { m.step([]); back.step([]); }
+    for (let i = 0; i < 60; i++) { m.step([new Intent()]); back.step([new Intent()]); }
     if (m.hash() !== back.hash()) look('A play saved in the middle goes on differently. The world holds something that is not plain data (a class, a Map, an outside variable).');
   } catch (e) { look(`A play can't be saved in the middle: ${e.message}`); }
   const run = (bot, n = args.quick ? 3 : 8) => Array.from({ length: n }, (_, i) => playOut(game, { seed: `c${i}`, bot, seconds: lasts }));

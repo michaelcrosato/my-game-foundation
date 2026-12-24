@@ -1,0 +1,21 @@
+# The shelf
+
+Small finished parts for things that are hard to get right twice. A game imports one, copies one and changes it, or ignores them all. The base never imports from here.
+
+| Part | What it does | Use it when | Leave it when |
+|---|---|---|---|
+| `platform.js` | A body that runs and jumps on squares | There is a floor, seen from the side | You swim, fly, climb freely, or look from above |
+| `walker.js` | A body on foot in 3D: ground height, steps, posts, boxes; turning a stick by the camera | First or third person on foot | Loose piles, ragdolls, moving floors: use Rapier |
+| `vehicle.js` | Anything that goes where its nose points and can slide | Karts, trucks, boats, sleds | You need suspension, rolling over, trains, bikes that balance |
+| `camera.js` | Easing at any frame rate, following without going through walls, shaking | Any moving 3D camera | A fixed view |
+| `paths.js` | The cheapest way across squares, everything in reach, crowd flow | Boards, dungeons, towers | Open ground |
+| `beat.js` | Which beat it is and how far off a press was | Rhythm | Music that only plays along |
+| `synth.js` | A tone, a noise, a struck thing | You make sounds in code | You have recordings |
+
+## What may come in
+
+1. **Two unlike games have used it.** One game's part stays in that game.
+2. **It is a mechanism, never a signature.** Waves, a path, a jump: yes. A train that crosses the map, a sandstorm that moves the road, a cat that sits on towers: no. When the owner's Geco engine gained a ready-made train and sandstorm, both games built afterwards had a train on the first map and a sandstorm on the second. None of the four before did.
+3. **It has no look, sound, name or story**, and its numbers are arguments.
+4. **It says when to leave it.**
+5. **It has a test**, and it runs without a page.

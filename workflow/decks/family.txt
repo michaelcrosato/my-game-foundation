@@ -1,0 +1,14 @@
+# How it moves and where you see it from. This decides more of the code than any theme.
+gravity, seen from the side
+moving about, seen from above
+a board where nothing moves until you do
+things travel along paths and you change what they meet
+a page: words, choices, cards
+on foot in 3D, camera behind
+on foot in 3D, through your own eyes
+one vehicle or craft you steer, in 3D
+time and rhythm: when matters more than where
+one screen, two to four people in the same room
+a whole system from high above, that runs by itself until you touch it
+one object on a table that you turn, open and work
+a tilted fixed view of one room at a time

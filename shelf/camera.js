@@ -1,5 +1,5 @@
 // Moving a 3D camera without making anyone ill: it eases the same at any frame rate, keeps out of walls, and shakes by
-// the player's setting. How far back it sits, how high, how it frames things is the game's look: there are no defaults.
+// the player's setting. yaw 0 looks along -z and grows to the right, like every `face` on the shelf. How far back it sits, how high, how it frames things is the game's look: there are no defaults.
 
 /** Eases toward a target. `half` is the seconds to cover half of what is left. */
 export const ease = (from, to, half, dt) => to + (from - to) * 2 ** (-dt / half);

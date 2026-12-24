@@ -1,6 +1,7 @@
 // Takes pictures of a game's named views, at a TV, a laptop and a phone held both ways, and puts them on one sheet.
 //   node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]
-// --big also saves each picture whole. --film N takes eight frames across N seconds, to look at movement.
+// --big also saves each picture whole. --film N takes eight frames across N seconds, to look at movement: the robot plays on.
+// title, settings, controls, pause, over and lobby work as views without being named in game.js.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, ROOT, loadGame, gameDir, takeUp } from './lib/open.mjs';
@@ -13,28 +14,36 @@ const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]'); process.exit(1); }
 const name = path.basename(gameDir(id)), out = path.join(ROOT, 'out', name), places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 if (!args.child) {
-  // each place gets a process of its own, side by side: a page is one size, and one crash costs one row
-  const { spawn } = await import('node:child_process');
-  const codes = await Promise.all(places.map((at) => new Promise((ok) => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2).filter((a, i, l) => a !== '--at' && l[i - 1] !== '--at'), '--at', at, '--child'], { stdio: ['ignore', 'inherit', 'pipe'] }); p.stderr.on('data', (d) => { if (!/artificially reduced|^\s*$/.test(String(d))) process.stderr.write(d); }); p.on('exit', ok); })));
-  const rows = [];
-  for (const at of places) { const list = path.join(out, `.${at}.json`); if (!fs.existsSync(list)) continue; const row = []; for (const s of JSON.parse(fs.readFileSync(list, 'utf8'))) row.push({ name: `${at} · ${s.name}`, picture: await loadImage(s.file) }); fs.unlinkSync(list); if (row.length) rows.push(row); }
-  if (rows.length) { const file = path.join(out, args.film ? 'film.png' : 'sheet.png'); const s = sheetOf(rows, { tall: rows.length > 2 || rows[0].length > 4 ? 300 : 420 }); await savePng(s, file); console.log(`${path.relative(process.cwd(), file)} (${s.width}x${s.height})`); }
-  if (!args.big) fs.rmSync(path.join(out, 'one'), { recursive: true, force: true }); else console.log(`single pictures: ${path.relative(process.cwd(), path.join(out, 'one'))}/`);
-  process.exit(codes.some(Boolean) ? 1 : 0);
+  // each place gets a process of its own, side by side: a page is one size, and one crash costs one place
+  const { spawn } = await import('node:child_process'), { rmSync } = fs;
+  const runs = await Promise.all(places.map((at) => new Promise((ok) => {
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2).filter((a, i, l) => a !== '--at' && l[i - 1] !== '--at'), '--at', at, '--child'], { stdio: ['ignore', 'inherit', 'pipe'] });
+    p.stderr.on('data', (d) => { if (!/artificially reduced|^\s*$/.test(String(d))) process.stderr.write(d); });
+    p.on('exit', (code, signal) => ok({ at, code, signal }));
+  })));
+  const all = [];
+  for (const at of places) { const list = path.join(out, `.${at}.json`); if (!fs.existsSync(list)) continue; for (const s of JSON.parse(fs.readFileSync(list, 'utf8'))) all.push({ at, name: `${at} · ${s.name}`, file: s.file, picture: await loadImage(s.file) }); rmSync(list); }
+  for (const r of runs) if (r.code || r.signal) console.error(`${r.at} CRASHED (${r.signal ?? `code ${r.code}`})${r.signal === 'SIGSEGV' ? ": the software graphics driver fell over. Take shaders out of the last view one by one; three's mx_worley_noise is one it can't do" : ''}. ${all.filter((p) => p.at === r.at).length} pictures were taken before that.`);
+  if (all.length) {
+    const file = path.join(out, args.film ? 'film.png' : 'sheet.png'), s = sheetOf(places.map((at) => all.filter((p) => p.at === at)).filter((r) => r.length), { wide: +(args.wide ?? 1900) });
+    await savePng(s, file); console.log(`${path.relative(process.cwd(), file)} (${s.width}x${s.height}), ${all.length} pictures`);
+  }
+  if (!args.big) for (const p of all) rmSync(p.file, { force: true }); else console.log(`single pictures: ${path.relative(process.cwd(), path.join(out, 'one'))}/`);
+  process.exit(runs.some((r) => r.code || r.signal) ? 1 : 0);
 }
 const at = places[0], game = await loadGame(id), views = args._.slice(1).length ? args._.slice(1) : Object.keys(game.views ?? {});
 if (!views.length) { console.error('The game names no views. Add views: { start: { seconds: 3, bot: "able" } } to game.js.'); process.exit(1); }
 const { env, app } = await openGame(id, PLACES[at]), list = [];
+fs.mkdirSync(out, { recursive: true });
 takeUp(env, app, PLACES[at].device);
-const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label}.png`); await savePng(await env.picture(), file); list.push({ name: label, file }); };
+const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label}.png`); await savePng(await env.picture(), file); list.push({ name: label, file }); fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list)); };
 for (const v of views) {
-  await app.openView(v);
+  await app.openView(v, !!args.film);
   const from = env.time;
   env.time = 100000; app.held = !args.film;                  // hold the world still while the picture settles
   env.run(app, 3);
-  if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 60) / n)); for (let i = 0; i < n; i++) { await keep(`${v}-${i}`); env.run(app, wait); } } else await keep(v);
+  if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 20) / n)); for (let i = 0; i < n; i++) { await keep(`${v}-${i}`); env.run(app, wait, 1 / 20); } } else await keep(v);
   env.time = Math.max(from, env.time); app.held = false;
   if (app.errors.length) { console.error(`${at} ${v}: ${app.errors[0].stack}`); process.exitCode = 1; app.errors.length = 0; }
 }
-fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list));
 process.exit(process.exitCode ?? 0);

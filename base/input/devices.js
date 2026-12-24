@@ -19,6 +19,7 @@ export class Devices {
     this.touch = new Touch(actions);
     this.pads = new Map();
     this.wantsMouse = false;                               // true while a first or third person view should hold the mouse
+    this.wheel = 0;                                       // turned since the menus last looked
     this.lastTouch = -1e9; this.moved = 0; this.hover = null; this.clicks = [];
     this.keys2 = new Set(Object.values(actions).flatMap((a) => (a.kind === 'button' ? a.keys2 : Object.values(a.dirs2).flat())));
     this.bound = new Set([...Object.values(MENU_ACTIONS).flat(), ...Object.values(actions).flatMap((a) => (a.kind === 'button' ? [...a.keys, ...a.keys2] : [a.dirs, a.dirs2].flatMap((d) => Object.values(d).flat())))]);
@@ -52,9 +53,13 @@ export class Devices {
     this.onJoin?.(seat);
     return seat;
   }
+  /** A player goes. In a lobby the ones after move up; during play the place stays empty, so nobody changes colour. */
   leave(seat) {
     for (const [d, s] of this.owner) if (s === seat) this.owner.delete(d);
-    if (seat.index > 0 && seat.index === this.seats.length - 1) this.seats.pop();
+    seat.letGo(); seat.device = null;
+    if (this.seats.length < 2 || !(this.joining || seat === this.seats.at(-1))) return;
+    this.seats.splice(this.seats.indexOf(seat), 1);
+    this.seats.forEach((s, i) => { s.index = i; });
   }
 
   listen() {
@@ -107,7 +112,7 @@ export class Devices {
       this.hover = { x: px, y: py, on: true, fresh: true };
       if (this.moved > 8) { seat.pointer.x = Math.min(1, Math.max(0, x)); seat.pointer.y = Math.min(1, Math.max(0, y)); seat.use('keys'); }   // a bumped desk isn't a player
     });
-    on(root, 'wheel', (e) => { e.preventDefault?.(); this.seatOf('keys')?.tap(e.deltaY < 0 ? 'WheelUp' : 'WheelDown', 'keys'); }, { passive: false });
+    on(root, 'wheel', (e) => { e.preventDefault?.(); this.wheel += Math.sign(e.deltaY); this.seatOf('keys')?.tap(e.deltaY < 0 ? 'WheelUp' : 'WheelDown', 'keys'); }, { passive: false });
     on(root, 'contextmenu', (e) => e.preventDefault?.());
     on(env.document, 'pointerlockchange', () => {
       const had = this.locked;

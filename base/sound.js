@@ -2,13 +2,15 @@
 //
 //   sound.define('hit', (ac, out, t, o) => { ...build nodes, connect them to out, start them at t... });
 //   sound.play('hit', { pan: -0.3, gain: 0.8, pitch: 1.1 });
+//   sound.steady('engine', (ac, out, t) => { ...nodes that run on...; return (v, t) => osc.frequency.setTargetAtTime(v.speed * 4, t, 0.05); });
+//   sound.hold('engine', { gain: 0.4, speed: 30 });         // every frame, in draw(); gain 0 lets it fade. Leaving play fades them all
 //
 // A browser keeps sound off until a key, click or tap. A controller's button does not count. So a player on a pad may
 // hear nothing: `sound.waiting` is true then, and the title screen should ask for one key or tap.
 
 export class Sound {
   constructor(env, settings) {
-    this.env = env; this.settings = settings; this.made = new Map(); this.ac = null; this.heard = []; this.missing = new Set();
+    this.env = env; this.settings = settings; this.made = new Map(); this.ac = null; this.heard = []; this.missing = new Set(); this.running = new Map(); this.waitingFor = []; this.failed = null;
     this.Context = env.AudioContext ?? env.webkitAudioContext ?? null;
     this.last = new Map();
     const wake = () => this.wake();
@@ -27,7 +29,7 @@ export class Sound {
         this.buses = {};
         for (const bus of ['music', 'effects', 'voice']) { this.buses[bus] = this.ac.createGain(); this.buses[bus].connect(this.master); }
         this.level();
-        this.onReady?.(this.ac, this.buses);
+        this.onReady?.(this.ac, this.buses); for (const f of this.waitingFor.splice(0)) f(this.ac, this.buses);
       }
       if (this.ac.state !== 'running') this.ac.resume()?.catch?.(() => {});
     } catch { this.Context = null; }
@@ -51,7 +53,25 @@ export class Sound {
     this.last.set(name, now);
     const out = this.ac.createGain(); out.gain.value = gain;
     if (pan && this.ac.createStereoPanner) { const p = this.ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(p); p.connect(this.buses[one.bus]); } else out.connect(this.buses[one.bus]);
-    return one.make(this.ac, out, now, { pitch, ...rest });
+    try { return one.make(this.ac, out, now, { pitch, ...rest }); } catch (e) { this.broke(name, e); return null; }
   }
+  /** A sound that breaks is noted once and left out. It never stops the game. */
+  broke(name, e) { this.made.delete(name); this.missing.delete(name); this.failed?.(Object.assign(e, { message: `Sound "${name}": ${e.message}` })); }
+  /** Calls f(ac, buses) as soon as the browser allows sound: for music, or anything of your own. */
+  ready(f) { if (this.ac) f(this.ac, this.buses); else this.waitingFor.push(f); }
+  /** A sound that lasts: an engine, wind, a held note. `make` builds it once and may return (values, t) => to steer it. */
+  steady(name, make, { bus = 'effects', fade = 0.06 } = {}) { this.running.set(name, { make, bus, fade, live: null }); }
+  hold(name, { gain = 1, ...values } = {}) {
+    const s = this.running.get(name);
+    if (!s) { this.missing.add(name); return; }
+    if (!this.ac || this.ac.state !== 'running' || (!s.live && !gain)) return;
+    const t = this.ac.currentTime;
+    try {
+      if (!s.live) { const out = this.ac.createGain(); out.gain.value = 0; out.connect(this.buses[s.bus]); s.live = { out, steer: s.make(this.ac, out, t) }; }
+      s.live.out.gain.setTargetAtTime(gain, t, s.fade); s.live.steer?.(values, t);
+    } catch (e) { this.running.set(name, { ...s, make: () => null, live: { out: { gain: { setTargetAtTime() {} } } } }); this.broke(name, e); }
+  }
+  /** Fades every steady sound. The app does it when play stops; hold() brings one back. */
+  quiet() { if (this.ac) for (const s of this.running.values()) s.live?.out.gain.setTargetAtTime(0, this.ac.currentTime, s.fade); }
   sleep(yes) { this.asleep = yes; if (this.ac) (yes ? this.ac.suspend() : this.ac.resume())?.catch?.(() => {}); }
 }

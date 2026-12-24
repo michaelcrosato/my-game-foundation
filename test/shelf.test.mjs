@@ -28,9 +28,10 @@ test('walker: stops at walls and slides along them, climbs steps not cliffs, jum
   const f = byCamera({ x: 0, y: -1 }, 0); assert.ok(Math.abs(f.z + 1) < 1e-9 && Math.abs(f.x) < 1e-9); const r = byCamera({ x: 0, y: -1 }, Math.PI / 2); assert.ok(r.x > 0.99);
 });
 test('vehicle: reaches its speed, stops, turns the way it is steered, slides on ice', () => {
-  const c = newCar(0, 0); for (let i = 0; i < 1200; i++) drive(c, { gas: 1 }, dt); assert.ok(c.speed > CAR.top * 0.7 && c.speed <= CAR.top); for (let i = 0; i < 240; i++) drive(c, { brake: c.vz > 0.5 ? 1 : 0 }, dt); assert.ok(Math.abs(c.speed) < 1);
-  const run = (grip) => { const k = newCar(0, 0); k.vz = 18; let slid = 0; for (let i = 0; i < 60; i++) { drive(k, { gas: 0.6, steer: 1 }, dt, CAR, grip); slid += Math.abs(k.vx * Math.cos(k.face) - k.vz * Math.sin(k.face)); } return { k, slid }; };
-  const dry = run(1), ice = run(0.15); assert.ok(dry.k.x < -2, `steering right from +z goes to -x: ${dry.k.x}`); assert.ok(ice.slid > dry.slid * 2, `${ice.slid} ${dry.slid}`);
+  const c = newCar(0, 0); for (let i = 0; i < 1200; i++) drive(c, { gas: 1 }, dt); assert.ok(c.speed > CAR.top * 0.7 && c.speed <= CAR.top); for (let i = 0; i < 240; i++) drive(c, { brake: c.vz < -0.5 ? 1 : 0 }, dt); assert.ok(Math.abs(c.speed) < 1); assert.ok(c.z < -100, 'face 0 goes along -z');
+  const w = newCar(0, 0); for (let i = 0; i < 60; i++) drive(w, { push: { x: 30, z: 0 } }, dt); assert.ok(w.x > 1, 'a hard enough push drags it sideways');
+  const run = (grip) => { const k = newCar(0, 0); k.vz = -18; let slid = 0; for (let i = 0; i < 60; i++) { drive(k, { gas: 0.6, steer: 1 }, dt, CAR, grip); slid += Math.abs(k.vx * Math.cos(k.face) + k.vz * Math.sin(k.face)); } return { k, slid }; };
+  const dry = run(1), ice = run(0.15); assert.ok(dry.k.x > 2, `steering right goes right: ${dry.k.x}`); assert.ok(ice.slid > dry.slid * 2, `${ice.slid} ${dry.slid}`);
 });
 test('camera easing is the same at 30 and 144 frames a second', () => { const go = (fps) => { let v = 0; for (let i = 0; i < fps; i++) v = ease(v, 10, 0.2, 1 / fps); return v; }; assert.ok(Math.abs(go(30) - go(144)) < 1e-6); });
 test('beat judges early and late', () => { const b = new Beat(120); assert.equal(b.judge(1.02).how, 'perfect'); assert.equal(b.judge(0.92).how, 'good'); assert.ok(b.judge(0.92).off < 0); assert.equal(b.judge(1.25).how, null); });

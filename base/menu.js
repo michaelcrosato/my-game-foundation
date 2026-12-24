@@ -8,7 +8,7 @@
 //
 // The base does the rest: the stick, d-pad or arrows move the focus to the nearest item that way and repeat when held,
 // the mouse's hover moves it too, ✕, Enter or a click picks, a finger picks on lifting, ○ or Esc or a swipe goes back,
-// L1 R1 turn tabs, and each screen remembers where the focus was.
+// L1 R1 turn tabs, and each screen remembers where the focus was. ui.list() is the same for rows that may not all fit.
 
 export class Menu {
   constructor(devices) {
@@ -35,12 +35,13 @@ export class Menu {
     this.pause = m.pause;
     this.gestures = D.touch.take();
     this.clicks = D.clicks; D.clicks = [];
+    this.wheel = D.wheel; D.wheel = 0;
     this.move = listening ? (m.up ? 'up' : m.down ? 'down' : m.left ? 'left' : m.right ? 'right' : null) : null;
   }
   begin(screen, { first = null, sideways = false } = {}) {
     if (screen !== this.screen) {
       if (this.screen) this.memory.set(this.screen, this.focus);
-      this.screen = screen; this.focus = this.memory.get(screen) ?? first; this.was = []; this.pressing = null; this.fresh = true;
+      this.from = null; this.screen = screen; this.focus = this.memory.get(screen) ?? first; this.was = []; this.pressing = null; this.fresh = true;
       this.items = [];
     } else { this.was = this.items; this.items = []; }
     const n = this.now ?? {};
@@ -79,15 +80,15 @@ export class Menu {
     for (const g of this.gestures ?? []) if (g.kind === 'tap') { const on = this.at(g.x, g.y); this.pressing = null; if (on && !on.off) { this.picked = on.id; this.pickX = g.x; this.focus = on.id; } }
     if (!D.touch.fingers.size && !D.seats.some((s) => s.buttons.get('Mouse0')?.v)) this.pressing = null;
   }
-  at(x, y) { for (let i = this.was.length - 1; i >= 0; i--) { const r = this.was[i]; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return r; } return null; }
+  at(x, y) { for (let i = this.was.length - 1; i >= 0; i--) { const r = this.was[i]; if (r.away) continue; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return r; } return null; }
   /**
    * One thing to choose. x, y, w, h are where the game draws it, in CSS px.
    * With `options` it is a list to turn through; with `value`, `min`, `max`, `step` a slider.
    * @returns {{ focus:boolean, press:boolean, pick:boolean, changed:boolean, value:any }}
    */
-  item(id, x, y, w, h, { off = false, value, options, min = 0, max = 1, step = 0.1 } = {}) {
+  item(id, x, y, w, h, { off = false, value, options, min = 0, max = 1, step = 0.1, away = false } = {}) {
     const dial = value !== undefined;
-    this.items.push({ id, x, y, w, h, off, dial });
+    this.items.push({ id, x, y, w, h, off, dial, away });
     if (this.focus === null && !off) this.focus = id;
     const focus = this.focus === id;
     let pick = !off && ((focus && this.ok) || this.picked === id), changed = false;
@@ -111,6 +112,31 @@ export class Menu {
     return { focus, press: this.pressing === id, pick, changed, value };
   }
   end() {}
+  /**
+   * Rows that scroll when they don't all fit: after the focus, a finger's drag or the wheel, always by whole rows.
+   * Each row is { id, do?, ...what item() takes }: do(value) is called when it is picked or changed.
+   * @param {{ x:number, y:number, w:number, h:number, tall:number, gap?:number }} box
+   * @param {(row:any, it:any, at:{ x:number, y:number, w:number, h:number }, i:number)=>void} draw called for the rows in sight
+   * @returns {{ from:number, to:number, count:number }} which rows are in sight, for a mark that says there are more
+   */
+  list(rows, { x, y, w, h, tall, gap = 8 }, draw) {
+    const pitch = tall + gap, room = Math.max(1, Math.floor((h + gap) / pitch)), last = Math.max(0, rows.length - room), at = rows.findIndex((r) => r.id === this.focus);
+    if (this.from === null) this.from = at < 0 ? 0 : at - Math.floor(room / 2);
+    if (this.move && at >= 0) { if (at < this.from + 1) this.from = at - 1; if (at > this.from + room - 2) this.from = at - room + 2; }   // the next row stays in sight
+    if (this.wheel) this.from += this.wheel;
+    for (const f of this.devices.touch.fingers.values()) {
+      if (f.role !== 'menu' || f.sx < x || f.sx > x + w || f.sy < y || f.sy > y + h || Math.abs(f.y - f.sy) < 14 || Math.abs(f.x - f.sx) > Math.abs(f.y - f.sy)) continue;
+      f.listFrom ??= this.from; this.from = f.listFrom - Math.round((f.y - f.sy) / pitch);
+    }
+    this.from = Math.max(0, Math.min(last, this.from));
+    const from = this.from, to = Math.min(rows.length, from + room);
+    rows.forEach((row, i) => {
+      const top = y + (i - from) * pitch, away = i < from || i >= to, it = this.item(row.id, x, top, w, tall, { ...row, away });
+      if (!away) draw(row, it, { x, y: top, w, h: tall }, i);
+      if (it.pick || it.changed) row.do?.(it.value);
+    });
+    return { from, to, count: rows.length };
+  }
   /** The screen closed. Its focus is remembered for the next time. */
   leave() { if (this.screen) this.memory.set(this.screen, this.focus); this.screen = null; this.items = []; this.was = []; this.pressing = null;
     this.now = {}; this.move = null; this.pause = false; this.back = false; this.ok = false; this.tab = 0; this.swiped = null; this.gestures = []; this.clicks = []; }

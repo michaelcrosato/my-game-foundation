@@ -5,7 +5,7 @@ import { readActions, faultsInActions, buttonsOf } from './input/actions.js';
 import { Devices, kindOf } from './input/devices.js';
 import { nameOf } from './input/glyphs.js';
 import { Seat } from './input/seat.js';
-import { Match, Robot, plainNumbers } from './match.js';
+import { Match, Robot, plainNumbers, mindOf, rivalsFor } from './match.js';
 import { Menu } from './menu.js';
 import { Pane } from './pane.js';
 import { Sound } from './sound.js';
@@ -42,7 +42,7 @@ export class App {
     this.controlFaults = faults;
     this.devices = new Devices(env, { actions: this.actions, settings: this.settings, root: this.root, most: game.seats?.most ?? 1, onAway: (why, seat) => this.away(why, seat), onJoin: (seat) => game.onJoin?.(seat, this) });
     this.ui = new Menu(this.devices);
-    this.sound = new Sound(env, this.settings);
+    this.sound = new Sound(env, this.settings); this.sound.failed = (e) => this.fail(e);
     this.clock = new Clock({ hz: game.step_hz ?? 60, step: () => this.step() });
     this.fit();
     env.addEventListener('resize', () => this.fit());
@@ -92,6 +92,7 @@ export class App {
 
   // ---- screens ----
   go(screen, data = null) {
+    if (screen !== 'play') this.sound.quiet();
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
@@ -101,14 +102,14 @@ export class App {
     this.demo = null; this.notice = null;
     this.devices.joining = this.devices.shared && !!this.game.seats?.dropIn;   // nobody joins half way unless the game says so
     const count = seats ?? (this.devices.shared ? this.devices.seats.length : 1);
-    this.begun = { seed, options, seats: count };
-    this.begin(new Match(this.game, { seed, options, seats: count, numbers: this.numbers }));
+    this.begun = { seed, options, seats: count }; this.stand = null;
+    this.begin(new Match(this.game, { seed, options: { ...this.game.optionsFor?.(this), ...options }, seats: count, numbers: this.numbers }));
     this.go('play'); this.enter();
   }
   /** Several players on one screen: opens the lobby, where a press on any free device joins. */
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
-  begin(match) { this.match = match; this.over = 0; this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  begin(match, robots = null) { this.match = match; this.over = 0; this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
   again() { this.play({ options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
   enter() {
@@ -133,12 +134,14 @@ export class App {
   // ---- settings and buttons ----
   settingRows() {
     const kinds = new Set(Object.values(this.actions).map((a) => a.kind)), touch = kindOf(this.devices.seats[0].device) === 'touch';
-    return this.rows.filter((r) => (!r.show || r.show(kinds, this)) && (!r.touch || touch)).map((r) => ({ ...r, value: this.settings[r.id] }));
+    return this.rows.filter((r) => (!r.show || r.show(kinds, this)) && (!r.touch || touch) && !this.game.hides?.includes(r.id)).map((r) => ({ ...r, value: this.settings[r.id] }));
   }
+  /** Is there a controller, or could there be? A phone without one needn't hear about it. */
+  get padAbout() { return this.devices.pads.size > 0 || kindOf(this.devices.seats[0].device) !== 'touch'; }
   set(id, value) { this.settings[id] = value; this.store.save('settings', 1, this.settings); this.sound.level(); this.game.onSetting?.(id, value, this); }
   /** The Controls screen's rows: what each action is on the keyboard and mouse, and on a controller. */
   controlRows() {
-    const names = (a, d) => buttonsOf(a, d).map((id) => nameOf(id, this.settings.symbols));
+    const names = (a, d) => (a.by[d] ? names(this.actions[a.by[d]], d) : buttonsOf(a, d).map((id) => nameOf(id, this.settings.symbols)));
     return Object.values(this.actions).map((a) => ({ name: a.name, say: a.say, keys: names(a, 'keys'), pad: names(a, 'pad'), touch: a.touch?.auto ?? null, canChange: a.kind === 'button' }));
   }
   /** Waits for the next key or button and gives it to an action. If another action had it, they swap. */
@@ -182,7 +185,7 @@ export class App {
     if (stirs !== this.stirs) { this.stirs = stirs; this.still = 0; if (this.demo && !this.demo.asked) this.endDemo(); } else this.still += dt;
     touch.on = playing && !this.demo;
     if (this.touching !== (kindOf(seat.device) === 'touch')) { this.touching = !this.touching; this.fit(); }
-    if (touch.on) touch.arrange(this.w, this.h, this.pane.safe, seat.offers, this.settings.flipped);
+    if (touch.on) touch.arrange(this.w, this.h, this.pane.safe, seat.offers, this.settings.flipped, this.settings.assists !== false);
     this.ui.pausedBy = null;
     this.ui.read(dt, !playing);
     if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
@@ -194,9 +197,10 @@ export class App {
   step() {
     const m = this.match;
     if (!m) return;
-    const seats = this.demo ? this.demo.robots.map((r) => r.intent(m)) : Array.from({ length: m.count }, (_, i) => (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt));
-    if (!this.demo && this.stand) seats.splice(0, this.stand.length, ...this.stand.map((r) => r.intent(m)));
-    for (const e of m.step(seats)) { this.show?.on?.[e.name]?.(e, this); if (this.game.heard?.[e.name] !== null) this.sound.play(this.game.heard?.[e.name] ?? e.name, e); }
+    const seats = Array.from({ length: m.count }, (_, i) => { const robot = this.rivals?.[i] ?? this.stand?.[i]; return robot ? robot.intent(m) : (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt); });
+    const events = m.step(seats);
+    for (const [i, action, words] of m.offers) this.devices.seats[i]?.offer(action, words);
+    for (const e of events) { this.show?.on?.[e.name]?.(e, this); if (this.game.heard?.[e.name] !== null) this.sound.play(this.game.heard?.[e.name] ?? e.name, e); }
     this.show?.stepped?.(m.world, false);
     if (this.demo && (this.demo.left -= m.ctx.dt) <= 0) { this.nextClip(); return; }
     if (m.result && !this.over) this.over = this.env.performance.now();
@@ -229,7 +233,8 @@ export class App {
   }
 
   // ---- the demo loop, and filming ----
-  clipSetup(clip) { return { seed: clip.seed ?? 1, options: clip.options ?? {}, seats: clip.seats ?? 1, numbers: { ...this.numbers, ...(clip.numbers ?? {}) } }; }
+  allRobots(match, bots, seed = 1) { const names = [bots].flat(); return rivalsFor(this.game, match, seed).map((r, i) => r ?? new Robot(this.game, mindOf(this.game, names[i % names.length]), i, seed)); }
+  clipSetup(clip) { return { seed: clip.seed ?? 1, options: { ...this.game.optionsFor?.(this), ...clip.options }, seats: clip.seats ?? 1, numbers: { ...this.numbers, ...(clip.numbers ?? {}) } }; }
   startDemo(name = null, asked = null) {
     const names = Object.keys(this.game.clips ?? {});
     if (!names.length) return;
@@ -241,8 +246,7 @@ export class App {
     d.name = name; d.left = clip.seconds ?? 8;
     const match = new Match(this.game, this.clipSetup(clip));
     clip.set?.(match.world, match.ctx);
-    d.robots = Array.from({ length: match.count }, (_, i) => new Robot(this.game, this.game.bots?.[[clip.bot ?? 'able'].flat()[i % [clip.bot ?? 'able'].flat().length]], i, clip.seed));
-    this.begin(match); this.screen = 'play'; this.ui.leave();
+    this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); this.screen = 'play'; this.ui.leave();
     this.game.onScreen?.('demo', this);
   }
   nextClip() { const d = this.demo; if (d.asked) { const done = d.asked; this.demo = null; this.match = null; this.go('title'); done(); return; } d.at = (d.at + 1) % d.names.length; this.runClip(); }
@@ -263,13 +267,19 @@ export class App {
       /** Presses an action the way a player would: press('jump'), press('fire', 0.5) */
       press(name, seconds = 0.05) { const s = app.devices.seats[0], id = s.actions[name] ? `do:${name}` : `do:menu.${name}`; s.set(id, 1, null, true); this.frame(Math.max(1, Math.round(seconds * 60))); s.set(id, 0, null, true); this.frame(1); },
       /** Lets a robot from game.bots hold the seats, or gives them back with null. */
-      robot(name, seed = 1) { app.stand = name ? [new Robot(game, game.bots[name], 0, seed)] : null; },
+      robot(name, seed = 1) { app.stand = name ? app.devices.seats.map((s, i) => new Robot(game, mindOf(game, name), i, seed)) : null; },
       /** Opens a named view: the same seed, the same robot, the same moment, every time. */
-      async view(name) { await app.openView(name); },
+      async view(name, goOn = false) { await app.openView(name, goOn); },
     };
   }
-  async openView(name) {
-    const v = this.game.views?.[name];
+  /**
+   * Opens a named view. The play is stepped to its moment without drawing: `hurrying` is true meanwhile, and
+   * show.settle(app) is called after it, to put away what drawing would have finished: springs, puffs, shakes.
+   * `goOn` leaves the robots at the controls, to film what comes next. A screen's own name works without a view.
+   */
+  async openView(name, goOn = false) {
+    const bare = ['title', 'settings', 'controls', 'pause', 'over', 'lobby'].includes(name) ? { screen: name, match: ['pause', 'over'].includes(name) } : null;
+    const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
     if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys(this.game.views ?? {}).join(', ')}`);
     this.demo = null; this.stand = null; this.errors.length = 0;
     const screen = v.screen ?? 'play';
@@ -277,12 +287,13 @@ export class App {
       const setup = this.clipSetup(v);
       const match = new Match(this.game, setup);
       v.set?.(match.world, match.ctx);
-      const minds = [v.bot ?? 'idle'].flat();
-      const robots = Array.from({ length: match.count }, (_, i) => new Robot(this.game, this.game.bots?.[minds[i % minds.length]] ?? (() => ({})), i, v.seed ?? 1));
+      const robots = this.allRobots(match, v.bot ?? 'idle', v.seed ?? 1);
       this.begun = setup;
-      this.begin(match);
+      this.begin(match, goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)));
+      this.hurrying = true;
       const steps = Math.round((v.seconds ?? 0) / match.ctx.dt);
       for (let i = 0; i < steps && !match.result; i++) { for (const e of match.step(robots.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); if (v.until?.(match.world)) break; }
+      this.hurrying = false;
     }
     this.go(screen, screen === 'over' ? this.match?.result ?? v.data ?? {} : v.data ?? null);
     await v.after?.(this);

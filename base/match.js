@@ -9,16 +9,19 @@ import { readActions } from './input/actions.js';
 export const plainNumbers = (numbers = {}) => Object.fromEntries(Object.entries(numbers).map(([k, d]) => [k, d && typeof d === 'object' && 'v' in d ? d.v : d]));
 
 export class Match {
+  /** `seats` is how many people play. With game.seats.fill the computer takes the places that are left. */
   constructor(game, { seed = 1, options = {}, seats = 1, numbers = null } = {}) {
-    this.game = game; this.seed = seed; this.count = seats;
+    this.game = game; this.seed = seed; this.people = seats; this.count = Math.max(seats, game.seats?.fill ?? 0);
     this.n = numbers ?? plainNumbers(game.numbers);
-    this.events = []; this.result = null; this.tick = 0;
+    this.events = []; this.offers = []; this.result = null; this.tick = 0;
     const m = this;
     this.ctx = {
       rng: makeRng(`${game.id}/${seed}`), n: this.n, dt: 1 / (game.step_hz ?? 60), t: 0, tick: 0,
-      options: { ...game.options, ...options }, seats: [], count: seats,
+      options: { ...game.options, ...options }, seats: [], count: this.count, people: this.people,
       /** Tell the show something happened: a sound, a spark, a shake. Never changes the rules. */
       say(name, data = {}) { m.events.push({ name, ...data }); },
+      /** Shows player i a touch button only while it does something: offer(i, 'use', 'Knock'), then offer(i, 'use', null). */
+      offer(i, action, words) { m.offers.push([i, action, words]); },
       /** The play is over. The first result stands. */
       end(result = {}) { m.result ??= { ...result, seconds: m.ctx.t }; },
     };
@@ -26,7 +29,7 @@ export class Match {
   }
   /** @param {import('./input/seat.js').Intent[]} intents one for each seat */
   step(intents) {
-    this.events.length = 0;
+    this.events.length = 0; this.offers.length = 0;
     if (this.result && !this.game.goesOn) return this.events;
     this.ctx.seats = intents;
     this.game.step(this.world, this.ctx);
@@ -35,9 +38,9 @@ export class Match {
   }
   /** A short number for the whole world: two runs with the same seed and the same presses must give the same one. */
   hash() { return hashOf(this.game.hash ? this.game.hash(this.world) : this.world); }
-  save() { return JSON.parse(JSON.stringify({ seed: this.seed, tick: this.tick, rng: this.ctx.rng.save(), world: this.world, options: this.ctx.options, count: this.count })); }
+  save() { return JSON.parse(JSON.stringify({ seed: this.seed, tick: this.tick, rng: this.ctx.rng.save(), world: this.world, options: this.ctx.options, people: this.people })); }
   static load(game, saved, numbers) {
-    const m = new Match(game, { seed: saved.seed, options: saved.options, seats: saved.count, numbers });
+    const m = new Match(game, { seed: saved.seed, options: saved.options, seats: saved.people, numbers });
     m.world = saved.world; m.tick = saved.tick; m.ctx.tick = saved.tick; m.ctx.t = saved.tick * m.ctx.dt; m.ctx.rng.load(saved.rng);
     return m;
   }
@@ -71,21 +74,34 @@ export function badNumber(value, path = 'world', depth = 0) {
 /** A player made of code. It holds a real seat and presses real actions, so what it can do a player can. */
 export class Robot {
   /** @param {(world:any, me:number, o:{rng:any, n:any, t:number, memory:any, ctx:any})=>any} mind */
-  constructor(game, mind, index = 0, seed = 1) {
-    this.seat = new Seat(index, readActions(game.actions), {});
+  constructor(game, mind, index = 0, seed = 1, device = null) {
+    this.seat = new Seat(index, readActions(game.actions), {}); this.seat.device = device;
     this.mind = mind; this.index = index; this.memory = {}; this.rng = makeRng(`robot/${seed}/${index}`);
   }
   intent(match) {
-    this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx }) ?? {});
+    this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx, actions: this.seat.actions }) ?? {});
     return this.seat.sample(match.ctx.dt);
   }
 }
 
+// Two robots that fit any game: one hammers everything, one leans on everything. If either does well, the game has a hole.
+const some = (rng, a) => (a.kind === 'button' ? rng() < 0.5 : a.kind === 'look' ? [(rng() - 0.5) * 0.12, (rng() - 0.5) * 0.06] : a.kind === 'point' ? [rng(), rng()] : [rng() * 2 - 1, rng() * 2 - 1]);
+export const ANY_BOTS = {
+  masher: (world, me, { rng, memory: m, t, actions }) => { if (!(t < m.next)) { m.next = t + 0.05 + rng() * 0.2; m.want = Object.fromEntries(Object.values(actions).map((a) => [a.name, some(rng, a)])); } return m.want; },
+  leaner: (world, me, { rng, memory: m, t, actions }) => { if (!(t < m.next)) { m.next = t + 3 + rng() * 5; m.way = [rng() * 2 - 1, rng() * 2 - 1]; } return Object.fromEntries(Object.values(actions).map((a) => [a.name, a.kind === 'button' ? 1 : a.kind === 'look' ? [m.way[0] * 0.01, 0] : a.kind === 'point' ? [m.way[0] / 2 + 0.5, m.way[1] / 2 + 0.5] : m.way])); },
+};
+export const mindOf = (game, name) => game.bots?.[name] ?? ANY_BOTS[name] ?? (() => ({}));
+/** Which robot plays an empty place: seats.rivals is a name, a list of names, or (i, options) => name. */
+export function rivalsFor(game, match, seed = 1) {
+  const r = game.seats?.rivals ?? 'able', name = (i) => (typeof r === 'function' ? r(i, match.ctx.options) : [r].flat()[(i - match.people) % [r].flat().length]);
+  return Array.from({ length: match.count }, (_, i) => (i < match.people ? null : new Robot(game, mindOf(game, name(i)), i, seed)));
+}
+
 /** Plays a whole match with robots and no picture. @returns {{ match:Match, seconds:number, over:boolean, heard:Record<string,number>, bad:string|null }} */
-export function playOut(game, { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, watch = null } = {}) {
+export function playOut(game, { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, watch = null, device = null } = {}) {
   const match = new Match(game, { seed, options, seats, numbers });
   const names = [bot].flat(), heard = {};
-  const robots = Array.from({ length: seats }, (_, i) => new Robot(game, game.bots?.[names[i % names.length]] ?? (() => ({})), i, seed));
+  const robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, names[i % names.length]), i, seed, device));
   const last = Math.round(seconds / match.ctx.dt);
   let bad = null;
   for (let i = 0; i < last && !match.result; i++) {

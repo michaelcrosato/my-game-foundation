@@ -21,13 +21,14 @@ export class Store {
   save(name, version, data) { return this.write(name, { v: version, data }); }
 }
 
-// Settings every game has. A game adds its own rows after these. `show` hides a row where it would do nothing.
+// Settings every game has. A game adds its own rows after these. `show` hides a row where it would do nothing,
+// and so does the game's own list: hides: ['music', 'flashes'].
 export const SETTINGS = [
   { id: 'volume', say: 'Volume', min: 0, max: 1, step: 0.1, start: 0.8 },
   { id: 'music', say: 'Music', min: 0, max: 1, step: 0.1, start: 0.7 },
   { id: 'effects', say: 'Sound effects', min: 0, max: 1, step: 0.1, start: 1 },
-  { id: 'symbols', say: 'Controller symbols', options: [{ value: 'ps', say: '✕ ○ □ △' }, { value: 'xbox', say: 'A B X Y' }], start: 'ps' },
-  { id: 'rumble', say: 'Vibration', min: 0, max: 1, step: 0.25, start: 1 },
+  { id: 'symbols', say: 'Controller symbols', options: [{ value: 'ps', say: '✕ ○ □ △' }, { value: 'xbox', say: 'A B X Y' }], start: 'ps', show: (a, app) => app.padAbout },
+  { id: 'rumble', say: 'Vibration', min: 0, max: 1, step: 0.25, start: 1, show: (a, app) => app.padAbout },
   { id: 'lookSpeed', say: 'Look speed', min: 0.3, max: 2.5, step: 0.1, start: 1, show: (a) => a.has('look') },
   { id: 'invertY', say: 'Look up and down', options: [{ value: false, say: 'Normal' }, { value: true, say: 'Reversed' }], start: false, show: (a) => a.has('look') },
   { id: 'assists', say: 'Touch help', options: [{ value: true, say: 'On' }, { value: false, say: 'Off' }], start: true, touch: true },

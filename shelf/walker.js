@@ -11,7 +11,7 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
   const rate = (len > 0.05 ? n.go : n.stop) * k * dt, tx = len ? (want.x / Math.hypot(want.x, want.z)) * len * sp : 0, tz = len ? (want.z / Math.hypot(want.x, want.z)) * len * sp : 0;
   const dx = tx - b.vx, dz = tz - b.vz, d = Math.hypot(dx, dz), f = d > rate ? rate / d : 1;
   b.vx += dx * f; b.vz += dz * f;
-  if (len > 0.05) b.face = Math.atan2(want.x, want.z);
+  if (len > 0.05) b.face = Math.atan2(want.x, -want.z);                // 0 looks along -z and grows to the right, as the camera's yaw does
   b.late = b.ground ? n.late : Math.max(0, b.late - dt); b.early = want.jump ? n.early : Math.max(0, b.early - dt);
   let jumped = false, landed = 0;
   if (b.early > 0 && b.late > 0) { b.vy = n.jump; b.late = b.early = 0; b.ground = false; jumped = true; }

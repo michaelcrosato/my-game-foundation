@@ -27,6 +27,8 @@ export class Intent {
   get device() { return this.data.d; }
   /** True while touch assists should help. Always false for a pad, keys and mouse: they play the game as designed. */
   get assist() { return !!this.data.h; }
+  /** True when the game should do this one by itself: a touch player, an action with touch: { auto }. */
+  auto(name) { return !!this.data.o?.includes(name); }
   down(name) { return !!this.data.b[name]?.[0]; }
   pressed(name) { return !!this.data.b[name]?.[1]; }
   released(name) { return !!this.data.b[name]?.[2]; }
@@ -152,6 +154,7 @@ export class Seat {
     const it = new Intent(), D = it.data;
     D.d = kindOf(this.device) ?? 'keys';
     D.h = D.d === 'touch' && this.settings.assists !== false ? 1 : 0;
+    if (D.d === 'touch') { const o = Object.values(this.actions).filter((a) => a.touch?.auto && !(a.touch.size && !D.h)).map((a) => a.name); if (o.length) D.o = o; }
     for (const act of Object.values(this.actions)) {
       const name = act.name;
       if (act.kind === 'button') {
@@ -226,6 +229,7 @@ export class Seat {
   prompt(name) {
     const act = this.actions[name], kind = kindOf(this.device) ?? 'keys';
     if (!act) return { text: name, kind };
+    if (act.by?.[kind]) return this.prompt(act.by[kind]);
     if (kind === 'touch') return { text: act.say, kind };
     const symbols = this.settings.symbols ?? 'ps';
     if (act.kind === 'button') {
@@ -234,8 +238,8 @@ export class Seat {
     }
     if (kind === 'pad') { const id = act.pad === 'right' ? 'PadR' : act.pad === 'left' ? 'PadL' : 'PadD'; return { text: nameOf(id, symbols), kind, id }; }
     const d = this.device === 'keys2' ? act.dirs2 : act.dirs;
-    if (act.mouse && !d.up.length) return { text: nameOf('MouseMove'), kind, id: 'MouseMove' };
-    return { text: ['up', 'left', 'down', 'right'].map((k) => nameOf(d[k][0] ?? '')).join(' '), kind };
+    if (act.mouse && !Object.values(d).flat().length) return { text: nameOf('MouseMove'), kind, id: 'MouseMove' };
+    return { text: ['up', 'left', 'down', 'right'].map((k) => d[k][0] && nameOf(d[k][0])).filter(Boolean).join(' '), kind };
   }
   /** Shows a touch button only while it has something to do, with a word that says what: offer('use', 'Talk'), offer('use', null). */
   offer(name, words) { if (words == null) this.offers.delete(name); else this.offers.set(name, words); }

@@ -9,7 +9,7 @@ import { readArgs } from './lib/args.mjs';
 import { IMPORTS } from '../base/versions.js';
 const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/build.mjs <game> [--offline] [--out file.html] [--min]'); process.exit(1); }
-const dir = gameDir(id), game = await loadGame(id), outside = args.offline ? [] : ['three', 'three/*', '@dimforge/rapier3d-compat'];
+const dir = gameDir(id), game = await loadGame(id), outside = [...(args.offline && game.stage === 'three' ? [] : ['three', 'three/*']), ...(args.offline ? [] : ['@dimforge/rapier3d-compat'])];   // a flat game never opens three.js
 const code = await build({
   stdin: { contents: `import { start } from ${JSON.stringify(path.join(ROOT, 'base/index.js'))};\nimport game from ${JSON.stringify(path.join(dir, 'game.js'))};\nstart(game);`, resolveDir: ROOT },
   bundle: true, format: 'esm', target: 'es2022', write: false, external: outside, minify: !!args.min, legalComments: 'inline', nodePaths: [path.join(ROOT, 'node_modules')], logLevel: 'error',

@@ -13,24 +13,16 @@ function sheet(pane, title, veil = 1) {
   if (title) pane.text(title, I.x, I.y + size, { size, color: G.ink, max: I.w * 0.9 });
   return { ...I, top: I.y + size * 1.9 };
 }
-/** Rows down the screen that scroll to keep the focused one in sight. */
+/** Rows down the screen, as many as fit. ui.list() does the scrolling; a game that draws its own rows uses it too. */
 function rows(ui, pane, app, list, top, bottom) {
-  const I = pane.inner, tall = Math.max(pane.size('body') * 2.1, pane.touch ? 48 : 40), gap = 8, wide = Math.min(I.w, 900);
-  const room = Math.max(1, Math.floor((bottom - top + gap) / (tall + gap)));
-  const at = Math.max(0, list.findIndex((r) => r.id === ui.focus));
-  const from = Math.max(0, Math.min(list.length - room, at - Math.floor(room / 2)));
-  const pages = list.length > room;
-  list.forEach((r, i) => {
-    const y = top + (i - from) * (tall + gap), seen = i >= from && i < from + room;
-    if (!seen) { if (i === from - 1 || i === from + room) { const it = ui.item(r.id, I.x, y, wide, tall, r); if (it.pick || it.changed) r.do?.(it.value); } return; }
-    const it = ui.item(r.id, I.x, y, wide, tall, r), { ctx } = pane;
-    ctx.fillStyle = it.focus ? G.on : G.box; ctx.fillRect(I.x, y, wide, tall);
-    const ink = it.focus ? G.dark : G.ink, mid = y + tall / 2;
-    pane.text(r.say, I.x + 14, mid, { base: 'middle', color: ink, max: r.show ? wide * 0.5 : wide - 28 });
-    if (r.show) pane.text(r.show(it.value ?? r.value), I.x + wide - 14, mid, { base: 'middle', align: 'right', color: ink, max: wide * 0.42 });
-    if (it.pick || it.changed) r.do?.(it.value);
+  const I = pane.inner, tall = Math.max(pane.size('body') * 2.1, pane.touch ? 48 : 40), wide = Math.min(I.w, 900), { ctx } = pane;
+  const seen = ui.list(list, { x: I.x, y: top, w: wide, h: bottom - top, tall }, (r, it, at) => {
+    ctx.fillStyle = it.focus ? G.on : G.box; ctx.fillRect(at.x, at.y, at.w, at.h);
+    const ink = it.focus ? G.dark : G.ink, mid = at.y + at.h / 2;
+    pane.text(r.say, at.x + 14, mid, { base: 'middle', color: ink, max: r.show ? at.w * 0.5 : at.w - 28 });
+    if (r.show) pane.text(r.show(it.value ?? r.value), at.x + at.w - 14, mid, { base: 'middle', align: 'right', color: ink, max: at.w * 0.42 });
   });
-  if (pages) pane.text(`${from + 1} to ${Math.min(list.length, from + room)} of ${list.length}`, I.r, top - 6, { size: 'small', align: 'right', color: G.dim });
+  if (seen.to - seen.from < seen.count) pane.text(`${seen.from + 1} to ${seen.to} of ${seen.count}`, I.r, top - 6, { size: 'small', align: 'right', color: G.dim });
 }
 const say = (row, v) => (row.options ? row.options.find((o) => (o?.value ?? o) === v)?.say ?? String(v) : row.max === 1 ? `${Math.round(v * 100)}%` : `${+(+v).toFixed(2)}`);
 

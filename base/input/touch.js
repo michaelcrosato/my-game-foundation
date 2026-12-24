@@ -12,14 +12,14 @@ export class Touch {
     this.on = false;                                       // true while the game, not a menu, has the fingers
   }
   /** Places everything. Works upright and sideways. A button under a thumb never moves. */
-  arrange(w, h, safe, offers = new Map(), flipped = false) {
+  arrange(w, h, safe, offers = new Map(), flipped = false, helped = true) {
     const L = { buttons: [], sticks: [], safe, w, h, upright: h > w };
     const heldNames = new Set([...this.fingers.values()].filter((f) => f.role === 'button').map((f) => f.name));
     const was = new Map(this.layout.buttons.map((b) => [b.name, b]));
     const side = (x) => (flipped ? w - x : x);
     const floor = h - safe.b - (L.upright ? Math.min(90, h * 0.1) : 18), wall = w - safe.r - 16;
     const acts = Object.values(this.actions);
-    const list = acts.filter((a) => a.kind === 'button' && isButton(a.touch))
+    const list = acts.filter((a) => a.kind === 'button' && isButton(a.touch, helped))
       .filter((a) => !a.touch.offered || offers.has(a.name) || heldNames.has(a.name));
     list.sort((a, b) => rank(a) - rank(b));
     const sticks = acts.filter((a) => a.kind !== 'button' && a.touch === 'stick');
@@ -137,6 +137,6 @@ export class Touch {
   clear(seat) { for (const id of [...this.fingers.keys()]) this.up(id, 0, seat, true); this.gestures = []; }
   take() { const g = this.gestures; this.gestures = []; return g; }
 }
-/** True when an action's touch entry asks for a button on the glass. */
-export const isButton = (t) => !!t && typeof t === 'object' && (t.size !== undefined || !(t.auto || t.tap || t.swipe));
+/** True when an action's touch entry asks for a button on the glass. { auto, size } is one only while touch help is off. */
+export const isButton = (t, helped = true) => !!t && typeof t === 'object' && !t.by && (t.auto ? !!t.size && !helped : t.size !== undefined || !(t.tap || t.swipe));
 const rank = (a) => (a.touch.at ?? ({ big: 1, mid: 2, small: 3 }[a.touch.size ?? 'mid'] + (a.touch.offered ? 0.5 : 0)));

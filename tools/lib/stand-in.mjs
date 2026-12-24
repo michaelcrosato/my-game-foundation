@@ -6,6 +6,7 @@
 
 import { createCanvas, GlobalFonts, Image, loadImage, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas';
 import fs from 'node:fs';
+import { fakeSound } from './fake-sound.mjs';
 
 class Box extends EventTarget {
   constructor(tag = 'div') { super(); this.tagName = tag.toUpperCase(); this.style = {}; this.children = []; this.dataset = {}; this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false }; }
@@ -68,7 +69,12 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
     async load() { this.use(); return this; } };
   env.performance = { now: () => env.time };
   env.setTimeout = setTimeout; env.clearTimeout = clearTimeout;
-  env.requestAnimationFrame = (f) => setTimeout(() => f(env.time), 0); env.cancelAnimationFrame = clearTimeout;
+  // three.js counts its own frames in here, and only draws shadows once for each. run() moves them on with the game's.
+  let waiting = new Map(), ticket = 0;
+  const animate = () => { const now = waiting; waiting = new Map(); for (const f of now.values()) f(env.time); };
+  env.requestAnimationFrame = (f) => { const id = ++ticket; waiting.set(id, f); setTimeout(() => { const g = waiting.get(id); if (g) { waiting.delete(id); g(env.time); } }, 0); return id; };
+  env.cancelAnimationFrame = (id) => waiting.delete(id);
+  Object.assign(env, fakeSound(env));
   env.location = { search, href: 'http://stand-in/', hash: '' };
   const kept = new Map();
   env.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
@@ -110,7 +116,7 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
   // some libraries and games reach for the globals themselves
   const put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   put('window', globalThis); put('self', globalThis); put('document', doc); put('navigator', env.navigator); put('localStorage', env.localStorage); put('location', env.location);
-  put('requestAnimationFrame', env.requestAnimationFrame); put('cancelAnimationFrame', clearTimeout); put('devicePixelRatio', dpr); put('innerWidth', w); put('innerHeight', h);
+  put('requestAnimationFrame', env.requestAnimationFrame); put('cancelAnimationFrame', env.cancelAnimationFrame); put('devicePixelRatio', dpr); put('innerWidth', w); put('innerHeight', h);
   put('Image', Image); put('Path2D', Path2D); put('DOMMatrix', DOMMatrix); put('ImageData', ImageData); put('FontFace', env.FontFace);
   put('HTMLCanvasElement', createCanvas(1, 1).constructor); put('OffscreenCanvas', class { constructor(a, b) { return makeCanvas(a, b); } });
   put('createImageBitmap', async (src) => { const img = src instanceof Blob ? await loadImage(Buffer.from(await src.arrayBuffer())) : src; const c = makeCanvas(img.width, img.height); c.getContext('2d').drawImage(img, 0, 0); c.close = () => {}; return c; });
@@ -118,7 +124,7 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
   performance.now = () => env.time;
 
   /** Moves time on by whole frames. */
-  env.run = (app, frames = 1, dt = 1 / 60) => { for (let i = 0; i < frames; i++) { env.time += dt * 1000; app.frame(dt); } };
+  env.run = (app, frames = 1, dt = 1 / 60) => { for (let i = 0; i < frames; i++) { env.time += dt * 1000; animate(); app.frame(dt); } };
   /** The whole screen as a canvas: the game with its words over it. */
   env.picture = async () => {
     const layers = root.children.filter((c) => c.tagName === 'CANVAS'), W = layers[0].width, H = layers[0].height;

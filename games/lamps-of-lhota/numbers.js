@@ -1,0 +1,21 @@
+// Everything worth tuning by hand. Dev mode makes a slider of each.
+export const numbers = {
+  power: { v: 13, min: 6, max: 24, say: 'Engine' },
+  top: { v: 33, min: 20, max: 50, say: 'Top speed' },
+  brake: { v: 24, min: 10, max: 45, say: 'Brakes' },
+  turn: { v: 25, min: 14, max: 45, say: 'How hard it turns' },
+  sure: { v: 9, min: 3, max: 20, say: 'How quickly it answers' },
+  grip: { v: 17, min: 8, max: 30, say: 'Grip' },
+  inside: { v: 0.42, min: 0, max: 1, say: 'Lamp inside: more grip' },
+  outside: { v: 0.16, min: 0, max: 0.5, say: 'Lamp outside: less grip' },
+  pull: { v: 0.07, min: 0, max: 0.4, say: 'Lamp pulls the nose' },
+  hang: { v: 8.5, min: 3, max: 20, say: 'How quickly it swings' },
+  kick: { v: 2.2, min: 0, max: 6, say: 'How hard a flick throws it' },
+  chain: { v: 1.6, min: 1, max: 4, say: 'Length of the chain' },
+  damp: { v: 0.55, min: 0, max: 3, say: 'How soon it settles' },
+  arm: { v: 3, min: 1, max: 8, say: 'Longest hold' },
+  wind: { v: 0.85, min: 0.2, max: 3, say: 'How fast a hold winds up' },
+  fling: { v: 15, min: 0, max: 40, say: 'How hard it throws you' },
+  mud: { v: 0.6, min: 0.2, max: 1, say: 'Grip off the road' },
+  rivals: { v: 1, min: 0.8, max: 1.15, say: 'How good the others are' },
+};

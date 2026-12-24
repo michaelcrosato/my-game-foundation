@@ -14,7 +14,7 @@ Small finished parts for things that are hard to get right twice. A game imports
 
 ## What may come in
 
-1. **Two unlike games have used it.** One game's part stays in that game.
+1. **Two unlike games have used it.** One game's part stays in that game. (`platform`, `vehicle`, `paths` and `beat` were put here before any game had used them, from what many builders were found writing again and again. The first games that need them decide whether they stay.)
 2. **It is a mechanism, never a signature.** Waves, a path, a jump: yes. A train that crosses the map, a sandstorm that moves the road, a cat that sits on towers: no. When the owner's Geco engine gained a ready-made train and sandstorm, both games built afterwards had a train on the first map and a sandstorm on the second. None of the four before did.
 3. **It has no look, sound, name or story**, and its numbers are arguments.
 4. **It says when to leave it.**

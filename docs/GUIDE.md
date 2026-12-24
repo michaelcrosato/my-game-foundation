@@ -23,7 +23,9 @@ export function step(world, { seats, n, dt, t, tick, rng, options, say, end }) {
 ```
 
 - `n` holds your `numbers`, live. `rng()` is 0 to 1; also `rng.int(6)`, `.range(a, b)`, `.chance(p)`, `.pick(list)`, `.shuffle(list)`, `.weighted([[thing, 3]])`. Never `Math.random()`.
-- `say('hit', { x, y, power })` tells the show and the sounds something happened. `end({ won, score, ... })` ends the play.
+- `say('hit', { x, y, power })` tells the show and the sounds something happened. `end({ won, score, winner, ... })` ends the play; `winner` is a seat, from 0.
+- `offer(i, 'talk', 'Knock')` shows player i that touch button while it does something; `offer(i, 'talk', null)` takes it away.
+- After `end()` nothing steps. With `goesOn: true` in game.js the world runs on until the end screen: a car rolls out, a crowd leaves.
 - `seats[i]` is what player i wants this step:
 
 | | |
@@ -35,6 +37,7 @@ export function step(world, { seats, n, dt, t, tick, rng, options, say, end }) {
 | `.look('look')` | `{ x, y }` radians to turn this step |
 | `.aim('aim', px, py)` | `{ x, y, len }`: which way they aim from (px, py), or null |
 | `.point('point')` | `{ x, y, at }`: 0 to 1 across the view, and the place in the world |
+| `.auto('gas')` | true when the game must do this itself: a touch player, an action with `touch: { auto }` |
 | `.assist` | true for a touch player who has touch help on |
 
 For `aim` and `point`, the show sets `seat.project = (x, y) => ({ x, y })`: from a place on the view (0 to 1) to a place in the world.
@@ -45,11 +48,17 @@ For `aim` and `point`, the show sets `seat.project = (x, y) => ({ x, y })`: from
 export default {
   id, title, stage: 'flat' | 'three',
   seats: { most: 1, dropIn: false },        // most: 2 to 4 gives "play together" and a lobby
-  lasts: 300, linger: 1.2,                  // longest play in seconds; pause before the end screen
+  //  fill: 4, rivals: 'able'                  computer players take the empty seats: a robot's name, a list, or (i, options) => name.
+  //                                           The rules see 4 seats like any others; ctx.people says how many are real
+  lasts: 300, linger: 1.2,                  // longest play in seconds, for the tools; pause before the end screen
+  options: { size: 6 },                     // what a play may be started with: app.play({ options: { size: 8 } })
+  optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
+  hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
   begin, step, bots, score: (result) => result.score,
   views, clips, heard: { hit: 'thud', tick: null }, screens,
   page: { ground: '#101418', ink: '#eee', first: 'Opening the lock gates', about: 'One sentence.' },   // the page before the game is there
+  onScreen(screen, app) {}, onSetting(id, value, app) {}, onJoin(seat, app) {},
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
 };
 ```
@@ -63,17 +72,18 @@ aim:   { kind: 'aim',   mouse: true, pad: 'right', touch: 'stick', say: 'Aim' }
 point: { kind: 'point', mouse: true, pad: 'left',  touch: { tap: true }, say: 'Point' }       // a pointer the pad moves
 throw: { keys: ['Mouse0', 'KeyJ'], pad: ['Pad2'], touch: { size: 'big' }, say: 'Throw' }      // big, mid, small
 talk:  { keys: ['KeyE'], pad: ['Pad3'], touch: { offered: true }, say: 'Talk' }               // shows only when offered
-gas:   { keys: ['KeyW'], pad: ['Pad7'], touch: { auto: 'it drives itself' }, say: 'Go' }      // the rules do it when seat.assist
+gas:   { keys: ['KeyW'], pad: ['Pad7'], touch: { auto: 'it drives itself', size: 'mid' }, say: 'Go' }   // the rules do it when seat.auto('gas'); the size is its button with touch help off
+spot:  { kind: 'point', mouse: true, pad: { by: 'step' }, touch: { tap: true }, say: 'Choose a square' }   // on a pad the action `step` does this job
 pick:  { keys: ['Mouse0', 'Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'Pick' }        // a tap; also { swipe: 'up' }
 ```
 
-`keys2` is the right half when two share a keyboard. Pad0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 8 Create, 9 Options (pause, always), 10 L3, 11 R3, 12 to 15 d-pad, 17 touchpad.
+Keys for sticks: `'WASD'`, `'Arrows'`, `'IJKL'`, `'Sides'` (A D and ← →, when W and S are pedals), joined by +, or `{ up, left, down, right }`. `keys2` is the right half when two share a keyboard. Pad0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 8 Create, 9 Options (pause, always), 10 L3, 11 R3, 12 to 15 d-pad, 17 touchpad.
 
 **Numbers** worth tuning: `{ speed: { v: 4, min: 1, max: 12, say: 'Speed' } }`. Dev mode (from the pause screen: `app.go('dev', { from: 'pause' })`) makes a slider of each. `dev: [{ say: 'Skip to the boss', do: (app) => ... }]` adds buttons.
 
-**Robots** press actions: `able: (world, me, { t, rng, n, memory }) => ({ move: [1, 0], throw: 1, look: [0.02, 0], aim: { x: 1, y: 0 }, point: [0.5, 0.5] })`. A button left out is let go; to press again, let go first. Write four: `able`, `clumsy` (late and imprecise, like a person), `without` (good, but ignores this game's own rule), `idle`.
+**Robots** press actions: `able: (world, me, { t, rng, n, memory }) => ({ move: [1, 0], throw: 1, look: [0.02, 0], aim: { x: 1, y: 0 }, point: [0.5, 0.5] })`. A button left out is let go; to press again, let go first. Write four: `able`, `clumsy` (late and imprecise, like a person), `without` (good, but ignores this game's own rule), `idle`. Two more come with the base and fit any game: `masher` hammers everything, `leaner` holds everything; if one does well the check fails. The mind also gets `actions` and `ctx`.
 
-**Views** are the moments you want to look at: `busy: { seed: 3, bot: 'able', seconds: 40, until: (w) => w.wave === 3, set: (w) => { ... }, screen: 'play' }`. `match: false` for a title with nothing behind it.
+**Views** are the moments you want to look at: `busy: { seed: 3, bot: 'able', seconds: 40, until: (w) => w.wave === 3, set: (w) => { ... }, screen: 'play', after: (app) => { ... } }`. `match: false` for a title with nothing behind it.
 **Clips** are the demo loop on the title and what gets filmed: `{ chase: { seed: 2, bot: 'able', seconds: 9, set(w) {} } }`.
 
 ## The show
@@ -81,12 +91,13 @@ pick:  { keys: ['Mouse0', 'Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'P
 ```js
 export async function make(app, stage, tell) {
   await tell('Laying the rails', 0.3);                     // the loading screen; say what is really happening
-  app.pane.font = '"Own Face", serif';                     // one typeface, on purpose
+  await app.pane.useFace(face, 'serif');                   // one typeface, on purpose: node tools/font.mjs <id> <name> [weight]
   app.sound.define('thud', (ac, out, t, { pitch }) => { ... });   // shelf/synth.js has pieces
   return {
     begin(world) {}, stepped(world, first) {},             // stepped: after each step, to keep places for smooth drawing
     on: { hit(e, app) { ... } },                           // events from say()
     draw(world, alpha, app, dt) {},                        // world is null on the title before any play
+    settle(app) {},                                        // for pictures: see below
   };
 }
 ```
@@ -94,6 +105,9 @@ export async function make(app, stage, tell) {
 - **flat:** `const c = stage.begin()` gives a 2D context in CSS pixels, `stage.w` by `stage.h`. You paint the ground.
 - **three:** `stage.THREE`, `stage.TSL`, `stage.renderer`; `stage.draw(scene, camera)`; `stage.split([{ x, y, w, h, scene, camera }])` for several players; `await stage.ready(scene, camera)` builds shaders behind the loading screen. three.js r186.1 on WebGPU: node materials and TSL, no `ShaderMaterial`, no `EffectComposer`. No lights or tone mapping are set: choose them.
 - **Smooth on fast screens:** `const b = new Blend(); b.keep('boat', [x, y])` in `stepped`, `b.at('boat', alpha)` in `draw`.
+- **settle:** a view is stepped to its moment without drawing, so every event of the last minute reaches `on` at once while `app.hurrying` is true. In `settle`, put springs, puffs, shakes and sliding menus where they'd have ended up. Without it, pictures show a mess that no player sees.
+- **Sounds that last:** `app.sound.steady('engine', (ac, out, t) => { ...; return (v, t) => osc.frequency.setTargetAtTime(v.speed * 4, t, 0.05); })`, then `app.sound.hold('engine', { gain: 0.3, speed })` every frame. They fade by themselves when play stops. `app.sound.ready((ac, buses) => ...)` runs when the browser first allows sound: start music there, on `buses.music`.
+- **3D that catches people out:** `PCFSoftShadowMap` is gone from r186 (use `PCFShadowMap` or `VSMShadowMap`); shadows leak at joints unless `material.shadowSide = THREE.DoubleSide`; three's `mx_worley_noise` crashes the software driver these tools draw with, though not a real card. On the shelf and in three.js, facing 0 looks along -z: `mesh.rotation.y = -face`.
 - `app.settings.shake` (0 to 1) and `app.settings.flashes` (true or false) are the player's: respect them. `app.devices.seats[0].rumble(0.6, 0.3, 120)`.
 
 ## Screens
@@ -112,6 +126,7 @@ title(ui, pane, app) {
 ```
 
 - `ui.item(id, x, y, w, h, { value, min, max, step })` is a slider, `{ value, options }` a list to turn; then `.changed` and `.value`. Also `ui.back`, `ui.tab`, `ui.swiped`.
+- `ui.list(rows, { x, y, w, h, tall, gap }, (row, it, at) => { ...draw one... })` for rows that may not all fit: it scrolls by focus, finger and wheel. Rows are `{ id, do(value), value, options, ... }`; it returns `{ from, to, count }`.
 - `pane.text(words, x, y, { size, weight, color, align, base, max, lines, edge })` fits, wraps and shrinks. `pane.size('small' | 'body' | 'big' | 'huge')`. `pane.place` is `far`, `phone-up` or `phone-side`: lay out for each.
 - `app.settingRows()` with `app.set(id, value)`; `app.controlRows()` with `app.rebind(name)`; `app.play()`, `.again()`, `.resume()`, `.quit()`, `.lobby()`, `.go(name, { from })`, `.fullscreen()`; `app.data` is what `go` passed, and the result on `over`; `app.notice` is a line to show on the pause screen.
 - Touch controls: set `drawsTouch: true` and draw `app.devices.touch.layout`: `sticks`, `buttons` `{ name, say, x, y, r, held }` and `pause`. Hits are already handled.
@@ -124,9 +139,10 @@ title(ui, pane, app) {
 | `node tools/draw.mjs` | random starting points |
 | `node tools/new.mjs <id> --title "..." --stage three` | the folder |
 | `node tools/alike.mjs <id> --idea` | the sheet against every game before it |
-| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers |
-| `node tools/shot.mjs <id> [view] [--big] [--film 2]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/` |
-| `node tools/check.mjs <id>` | everything that can be found without taste |
+| `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
+| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--seats 4 --bot able+clumsy`, `--device touch` |
+| `node tools/shot.mjs <id> [view] [--big] [--film 2]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. title, pause, settings, controls, over, lobby need no view |
+| `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |
 | `node tools/build.mjs <id> [--offline]` | one .html |
 | `node tools/serve.mjs` | a real browser on this computer |

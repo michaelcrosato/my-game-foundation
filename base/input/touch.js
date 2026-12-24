@@ -82,7 +82,10 @@ export class Touch {
       return;
     }
     if (Object.values(this.actions).some((a) => a.touch === 'drag')) f.role = 'drag';
+    this.lead(f, seat);
   }
+  /** Where a game has a pointer, a finger on open glass moves it. */
+  lead(f, seat) { if ((this.points ??= Object.values(this.actions).some((a) => a.kind === 'point')) && f.role !== 'stick' && f.role !== 'button') { seat.pointer.x = f.x / this.layout.w; seat.pointer.y = f.y / this.layout.h; } }
   move(id, x, y, seat) {
     const f = this.fingers.get(id);
     if (!f) return;
@@ -99,6 +102,7 @@ export class Touch {
       f.dx = dx; f.dy = dy;
       seat.axes[f.side === 'L' ? 'touchL' : 'touchR'] = Math.hypot(dx, dy) < 0.12 ? [0, 0] : [dx, dy];
     } else if (f.role === 'drag') { seat.turn.drag[0] += mx; seat.turn.drag[1] += my; }
+    if (this.on) this.lead(f, seat);
     const loose = [...this.fingers.values()].filter((g) => g.role === 'free' || g.role === 'drag' || g.role === 'menu');
     if (loose.length === 2) {
       const apart = Math.hypot(loose[0].x - loose[1].x, loose[0].y - loose[1].y);

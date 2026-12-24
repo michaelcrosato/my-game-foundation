@@ -1,0 +1,295 @@
+// Puts a game on a page: loading, screens, pausing, saves, the demo loop, dev mode, and the door the tools use.
+
+import { Clock } from './clock.js';
+import { readActions, faultsInActions, buttonsOf } from './input/actions.js';
+import { Devices, kindOf } from './input/devices.js';
+import { nameOf } from './input/glyphs.js';
+import { Seat } from './input/seat.js';
+import { Match, Robot, plainNumbers } from './match.js';
+import { Menu } from './menu.js';
+import { Pane } from './pane.js';
+import { Sound } from './sound.js';
+import { Store, SETTINGS } from './store.js';
+import { plain, devScreen } from './plain.js';
+
+export class App {
+  constructor(game, { env = globalThis, root = null } = {}) {
+    this.game = game; this.env = env;
+    const doc = env.document;
+    this.root = root ?? doc.getElementById('game') ?? doc.body;
+    this.store = new Store(env, game.id);
+    this.rows = [...SETTINGS, ...(game.settings ?? [])];
+    this.settings = { ...Object.fromEntries(this.rows.map((r) => [r.id, r.start])), ...(this.store.load('settings', 1) ?? {}) };
+    this.changed = this.store.load('buttons', 1) ?? {};
+    this.numbers = plainNumbers(game.numbers);
+    this.search = new URLSearchParams(env.location?.search ?? '');
+    this.noui = this.search.has('noui');
+    this.errors = []; this.plain = new Set(); this.notice = null;
+    this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
+    this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
+    this.sharp = 1;
+  }
+
+  async open() {
+    const { env, game } = this, doc = env.document;
+    const layer = (z) => { const c = doc.createElement('canvas'); Object.assign(c.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', zIndex: z, display: 'block' }); this.root.appendChild(c); return c; };
+    Object.assign(this.root.style, { touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', overflow: 'hidden' });
+    const under = layer(0), over = layer(1);
+    this.pane = new Pane(env, over);
+    this.actions = readActions(game.actions, this.changed);
+    const faults = faultsInActions(this.actions);
+    if (faults.length) env.console?.warn?.(`${game.title}: controls\n- ${faults.join('\n- ')}`);
+    this.controlFaults = faults;
+    this.devices = new Devices(env, { actions: this.actions, settings: this.settings, root: this.root, most: game.seats?.most ?? 1, onAway: (why, seat) => this.away(why, seat), onJoin: (seat) => game.onJoin?.(seat, this) });
+    this.ui = new Menu(this.devices);
+    this.sound = new Sound(env, this.settings);
+    this.clock = new Clock({ hz: game.step_hz ?? 60, step: () => this.step() });
+    this.fit();
+    env.addEventListener('resize', () => this.fit());
+    this.door();
+    this.last = env.performance.now();
+    if (!this.byHand) this.loop();
+    try {
+      await this.tell('Starting', 0.02);
+      const make = game.stage === 'three' ? (await import('./stage/three.js')).threeStage : (await import('./stage/flat.js')).flatStage;
+      await this.tell(game.stage === 'three' ? 'Starting the 3D engine' : 'Starting', 0.1);
+      this.stage = await make({ canvas: under, env, ...(game.stageOptions ?? {}) });
+      this.fit();
+      this.show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
+      await this.tell('Ready', 1);
+      this.go('title');
+    } catch (e) { this.fail(e); }
+    return this;
+  }
+  /** The loading screen says what is happening, and gets a frame to show it. */
+  tell(say, part) {
+    this.loading = { say, part };
+    if (this.byHand) { this.paint(0); return Promise.resolve(); }
+    return new Promise((ok) => this.env.requestAnimationFrame(() => this.env.setTimeout(ok, 0)));
+  }
+  fail(e) {
+    this.errors.push(e);
+    this.env.console?.error?.(e);
+    if (e.kind === 'no-webgpu') { this.data = { why: 'This game needs WebGPU. A current Chrome, Edge or Safari has it.' }; this.screen = 'cannot'; }
+    else if (this.screen === 'loading') { this.data = { why: `It could not start: ${e.message}` }; this.screen = 'cannot'; }
+  }
+
+  // ---- size ----
+  fit() {
+    const { env, root } = this, w = root.clientWidth || env.innerWidth, h = root.clientHeight || env.innerHeight, real = env.devicePixelRatio || 1;
+    const dpr = Math.min(real, 2);
+    this.w = w; this.h = h;
+    this.pane.fit(w, h, dpr, this.safeArea(), kindOf(this.devices?.seats[0].device) === 'touch');
+    this.stage?.size(w, h, Math.max(0.5, dpr * this.sharp));
+    for (const s of this.devices?.seats ?? []) s.shape = w / h;
+  }
+  safeArea() {
+    if (this.env.safeArea) return this.env.safeArea;
+    if (!this.probe) { this.probe = this.env.document.createElement('div'); this.probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; this.root.appendChild(this.probe); }
+    const s = this.env.getComputedStyle?.(this.probe), n = (v) => parseFloat(v) || 0;
+    return s ? { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) } : { l: 0, t: 0, r: 0, b: 0 };
+  }
+
+  // ---- screens ----
+  go(screen, data = null) {
+    this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
+    if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
+    this.game.onScreen?.(screen, this);
+  }
+  /** Starts a new play. */
+  play({ seed = this.newSeed(), options = {}, seats = null } = {}) {
+    this.demo = null; this.notice = null;
+    this.devices.joining = this.devices.shared && !!this.game.seats?.dropIn;   // nobody joins half way unless the game says so
+    const count = seats ?? (this.devices.shared ? this.devices.seats.length : 1);
+    this.begun = { seed, options, seats: count };
+    this.begin(new Match(this.game, { seed, options, seats: count, numbers: this.numbers }));
+    this.go('play'); this.enter();
+  }
+  /** Several players on one screen: opens the lobby, where a press on any free device joins. */
+  lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
+  newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
+  begin(match) { this.match = match; this.over = 0; this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  again() { this.play({ options: this.begun?.options, seats: this.begun?.seats }); }
+  /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
+  enter() {
+    for (const s of this.devices.seats) s.swallow();
+    this.clock.rest(); this.ui.owner = null; this.notice = null;
+    const mouse = Object.values(this.actions).some((a) => a.kind === 'look' && a.mouse) && kindOf(this.devices.seats[0].device) !== 'touch';
+    this.devices.wantsMouse = mouse;
+    if (mouse && kindOf(this.devices.seats[0].device) === 'keys') this.devices.takeMouse();
+  }
+  resume() { this.go('play'); this.enter(); }
+  pause(seat = null) { if (this.screen !== 'play' || this.demo) return; this.ui.owner = this.devices.shared ? seat : null; this.devices.wantsMouse = false; this.go('pause'); }
+  quit() { this.match = null; this.demo = null; this.devices.wantsMouse = false; this.ui.owner = null; if (this.devices.shared) this.devices.share(false); this.go('title'); }
+  away(why, seat) {
+    if (why === 'hidden') this.sound.sleep(true);
+    if (this.demo) return;
+    if (this.screen === 'play') {
+      this.notice = why === 'controller' ? 'The controller was switched off or lost. Press a button on it to go on.' : null;
+      this.pause(seat ?? null);
+    }
+  }
+
+  // ---- settings and buttons ----
+  settingRows() {
+    const kinds = new Set(Object.values(this.actions).map((a) => a.kind)), touch = kindOf(this.devices.seats[0].device) === 'touch';
+    return this.rows.filter((r) => (!r.show || r.show(kinds, this)) && (!r.touch || touch)).map((r) => ({ ...r, value: this.settings[r.id] }));
+  }
+  set(id, value) { this.settings[id] = value; this.store.save('settings', 1, this.settings); this.sound.level(); this.game.onSetting?.(id, value, this); }
+  /** The Controls screen's rows: what each action is on the keyboard and mouse, and on a controller. */
+  controlRows() {
+    const names = (a, d) => buttonsOf(a, d).map((id) => nameOf(id, this.settings.symbols));
+    return Object.values(this.actions).map((a) => ({ name: a.name, say: a.say, keys: names(a, 'keys'), pad: names(a, 'pad'), touch: a.touch?.auto ?? null, canChange: a.kind === 'button' }));
+  }
+  /** Waits for the next key or button and gives it to an action. If another action had it, they swap. */
+  rebind(name, done = () => {}) {
+    const seat = this.devices.seats[0];
+    this.waiting = name;
+    seat.watch = (id, device) => {
+      const side = kindOf(device) === 'pad' ? 'pad' : kindOf(device) === 'keys' ? 'keys' : null;
+      if (!side) return;
+      seat.watch = null; this.waiting = null;
+      if (id === 'Escape' || id === 'Pad9' || id === 'Pad16') { done(false); return; }
+      const mine = this.actions[name][side], other = Object.values(this.actions).find((a) => a.name !== name && a.kind === 'button' && a[side].includes(id));
+      this.changed[name] = { ...this.changed[name], [side]: [id] };
+      if (other) this.changed[other.name] = { ...this.changed[other.name], [side]: [mine[0], ...other[side].filter((k) => k !== id)].filter(Boolean) };
+      this.applyButtons(); done(true);
+    };
+  }
+  resetButtons() { this.changed = {}; this.applyButtons(); }
+  applyButtons() {
+    const fresh = readActions(this.game.actions, this.changed);
+    for (const k in fresh) { Object.assign(this.actions[k], fresh[k]); delete this.actions[k].ids; }
+    for (const id of Object.values(fresh).flatMap((a) => a.keys ?? [])) this.devices.bound.add(id);
+    this.store.save('buttons', 1, this.changed);
+  }
+  setNumber(name, value) { this.numbers[name] = value; }
+  resetNumbers() { Object.assign(this.numbers, plainNumbers(this.game.numbers)); }
+
+  // ---- time ----
+  loop() {
+    const turn = (now) => { this.env.requestAnimationFrame(turn); if (!this.byHand) this.frame((now - this.last) / 1000), (this.last = now); };
+    this.env.requestAnimationFrame(turn);
+  }
+  frame(seconds) {
+    const dt = Math.min(Math.max(seconds, 0), 0.25);
+    this.frames++;
+    this.pace.push(seconds * 1000); if (this.pace.length > 120) this.pace.shift();
+    this.devices.poll();
+    const seat = this.devices.seats[0], playing = this.screen === 'play', touch = this.devices.touch;
+    if (this.sound.asleep && !this.env.document.hidden) this.sound.sleep(false);
+    const stirs = this.devices.seats.reduce((n, s) => n + s.stirs, 0);
+    if (stirs !== this.stirs) { this.stirs = stirs; this.still = 0; if (this.demo && !this.demo.asked) this.endDemo(); } else this.still += dt;
+    touch.on = playing && !this.demo;
+    if (this.touching !== (kindOf(seat.device) === 'touch')) { this.touching = !this.touching; this.fit(); }
+    if (touch.on) touch.arrange(this.w, this.h, this.pane.safe, seat.offers, this.settings.flipped);
+    this.ui.pausedBy = null;
+    this.ui.read(dt, !playing);
+    if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
+    if (this.screen === 'play' && this.match && !this.held) this.clock.advance(dt);
+    if (this.screen === 'title' && this.game.clips && this.still > 10) this.startDemo();
+    this.keepSharp();
+    this.paint(dt);
+  }
+  step() {
+    const m = this.match;
+    if (!m) return;
+    const seats = this.demo ? this.demo.robots.map((r) => r.intent(m)) : Array.from({ length: m.count }, (_, i) => (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt));
+    if (!this.demo && this.stand) seats.splice(0, this.stand.length, ...this.stand.map((r) => r.intent(m)));
+    for (const e of m.step(seats)) { this.show?.on?.[e.name]?.(e, this); if (this.game.heard?.[e.name] !== null) this.sound.play(this.game.heard?.[e.name] ?? e.name, e); }
+    this.show?.stepped?.(m.world, false);
+    if (this.demo && (this.demo.left -= m.ctx.dt) <= 0) { this.nextClip(); return; }
+    if (m.result && !this.over) this.over = this.env.performance.now();
+    if (m.result && !this.demo) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); } }
+    else this.lingered = 0;
+    if (m.result && this.demo) this.demo.left = Math.min(this.demo.left, 1);
+  }
+  spare(i) { return ((this.spares ??= [])[i] ??= new Seat(i, this.actions, this.settings)); }
+  /** Keeps a slow machine playable by drawing the 3D a little softer. The words stay sharp. */
+  keepSharp() {
+    if (this.stage?.kind !== 'three' || this.game.keepSharp === false || this.byHand || this.pace.length < 120 || this.frames % 60) return;
+    const slow = this.pace.slice().sort((a, b) => a - b)[80];
+    if (slow > 24 && this.sharp > 0.5) { this.sharp = Math.max(0.5, this.sharp * 0.85); this.pace.length = 0; this.fit(); }
+  }
+
+  // ---- the picture ----
+  paint(dt) {
+    const { pane, ui, game } = this;
+    try {
+      if (this.show && this.stage) this.show.draw(this.match?.world ?? null, this.screen === 'play' ? this.clock.alpha : 1, this, dt);
+      pane.clear();
+      if (this.noui && this.screen === 'play') return;
+      const own = game.screens?.[this.screen];
+      if (own) own(ui, pane, this, dt);
+      else if (this.screen === 'dev') devScreen(ui, pane, this);
+      else { this.plain.add(this.screen); (plain[this.screen] ?? plain.other)(ui, pane, this); }
+      if (this.screen === 'play' && !this.demo && this.touching && !game.drawsTouch) { this.plain.add('touch buttons'); plain.touch(pane, this); }
+      if (this.meter) plain.meter(pane, this);
+    } catch (e) { if (this.errors.length < 50) this.fail(e); }
+  }
+
+  // ---- the demo loop, and filming ----
+  clipSetup(clip) { return { seed: clip.seed ?? 1, options: clip.options ?? {}, seats: clip.seats ?? 1, numbers: { ...this.numbers, ...(clip.numbers ?? {}) } }; }
+  startDemo(name = null, asked = null) {
+    const names = Object.keys(this.game.clips ?? {});
+    if (!names.length) return;
+    this.demo = { names, at: name ? names.indexOf(name) : 0, asked };
+    this.runClip();
+  }
+  runClip() {
+    const d = this.demo, name = d.names[d.at], clip = this.game.clips[name];
+    d.name = name; d.left = clip.seconds ?? 8;
+    const match = new Match(this.game, this.clipSetup(clip));
+    clip.set?.(match.world, match.ctx);
+    d.robots = Array.from({ length: match.count }, (_, i) => new Robot(this.game, this.game.bots?.[[clip.bot ?? 'able'].flat()[i % [clip.bot ?? 'able'].flat().length]], i, clip.seed));
+    this.begin(match); this.screen = 'play'; this.ui.leave();
+    this.game.onScreen?.('demo', this);
+  }
+  nextClip() { const d = this.demo; if (d.asked) { const done = d.asked; this.demo = null; this.match = null; this.go('title'); done(); return; } d.at = (d.at + 1) % d.names.length; this.runClip(); }
+  endDemo() { this.demo = null; this.match = null; this.go('title'); }
+
+  // ---- the door: how tools, tests and agents play and look ----
+  door() {
+    const app = this, { env, game } = this;
+    env.attract = { clips: Object.keys(game.clips ?? {}), play: (name) => new Promise((ok) => app.startDemo(name, ok)) };
+    env.__game = {
+      app, id: game.id, title: game.title, views: Object.keys(game.views ?? {}),
+      get screen() { return app.screen; }, get world() { return app.match?.world ?? null; }, get result() { return app.match?.result ?? null; }, get errors() { return app.errors.map(String); },
+      hash: () => app.match?.hash() ?? null,
+      /** Takes time into your own hands: from here only frame() and step() move it. */
+      byHand(on = true) { app.byHand = on; app.last = env.performance.now(); },
+      frame(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) app.frame(dt); },
+      step(n = 1) { for (let i = 0; i < n; i++) app.step(); app.paint(0); },
+      /** Presses an action the way a player would: press('jump'), press('fire', 0.5) */
+      press(name, seconds = 0.05) { const s = app.devices.seats[0], id = s.actions[name] ? `do:${name}` : `do:menu.${name}`; s.set(id, 1, null, true); this.frame(Math.max(1, Math.round(seconds * 60))); s.set(id, 0, null, true); this.frame(1); },
+      /** Lets a robot from game.bots hold the seats, or gives them back with null. */
+      robot(name, seed = 1) { app.stand = name ? [new Robot(game, game.bots[name], 0, seed)] : null; },
+      /** Opens a named view: the same seed, the same robot, the same moment, every time. */
+      async view(name) { await app.openView(name); },
+    };
+  }
+  async openView(name) {
+    const v = this.game.views?.[name];
+    if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys(this.game.views ?? {}).join(', ')}`);
+    this.demo = null; this.stand = null; this.errors.length = 0;
+    const screen = v.screen ?? 'play';
+    if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; } else {
+      const setup = this.clipSetup(v);
+      const match = new Match(this.game, setup);
+      v.set?.(match.world, match.ctx);
+      const minds = [v.bot ?? 'idle'].flat();
+      const robots = Array.from({ length: match.count }, (_, i) => new Robot(this.game, this.game.bots?.[minds[i % minds.length]] ?? (() => ({})), i, v.seed ?? 1));
+      this.begun = setup;
+      this.begin(match);
+      const steps = Math.round((v.seconds ?? 0) / match.ctx.dt);
+      for (let i = 0; i < steps && !match.result; i++) { for (const e of match.step(robots.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); if (v.until?.(match.world)) break; }
+    }
+    this.go(screen, screen === 'over' ? this.match?.result ?? v.data ?? {} : v.data ?? null);
+    await v.after?.(this);
+    if (this.show?.settle) await this.show.settle(this);
+  }
+  fullscreen() { const d = this.env.document; try { (d.fullscreenElement ? d.exitFullscreen() : this.root.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* the browser said no */ } }
+}
+
+/** Opens a game on the page. @returns {Promise<App>} */
+export const start = (game, where) => new App(game, where).open();

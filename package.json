@@ -1,0 +1,28 @@
+{
+  "name": "my-game-foundation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small shared base, control rules and an agent workflow for browser games that don't look alike",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "new": "node tools/new.mjs",
+    "draw": "node tools/draw.mjs",
+    "check": "node tools/check.mjs",
+    "shot": "node tools/shot.mjs",
+    "play": "node tools/play.mjs",
+    "alike": "node tools/alike.mjs",
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.28.2",
+    "three": "0.186.1",
+    "webgpu": "0.6.2"
+  }
+}

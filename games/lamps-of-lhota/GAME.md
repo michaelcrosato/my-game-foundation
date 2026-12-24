@@ -58,12 +58,15 @@ Small two-stroke engines (a pulse through a pipe), a chain running and biting on
 family: one vehicle or craft you steer, in 3D
 hands: swing a hanging weight to the inside of a bend, catch it, let it go
 place: a drained reservoir with its village showing, last evening before the sluices close
+when: October 1956, a Czech valley
 pressure: dusk running out, lap by lap
 matter: black and white photographs snipped out and stood up, bare card behind
 light: a single bulb on a chain, throwing sweeping shadows
+mood: wistful, with a loud race in it
 camera: eight metres behind and four above, leaning with the bulb
 colours: #2b2a2c #efe5cf #1f4454 #ffb24a #b9b5ad
-typeface: Bevan, a 1930s poster slab
+typeface: Bevan, a 1930s poster slab serif
+screens: letters cut from paper, paper tags
 names: Czech first names and house numbers
 rule: what lights your way is also the weight that steers you
 ```

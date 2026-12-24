@@ -1,0 +1,28 @@
+# What the words are set in. Search for a free typeface of this kind by name; never the first one you think of.
+# Groups are dealt evenly, so that a long group can't become the house style.
+
+## without feet
+a narrow grotesque from a timetable
+a wide geometric sans, very heavy
+a rounded sans off a children's cup
+a humanist sans, as on road signs
+an ultra-condensed poster gothic, sky high
+a monospaced face from a terminal
+a squared sans off a racing number
+
+## with feet
+a slab serif from a wood-type poster
+a sharp high-contrast serif from a fashion page
+a plain book serif
+a typewriter with a dirty ribbon
+
+## drawn, cut or built
+a brush script off a shop window
+a marker pen, in a hurry
+a pixel face, eight high
+letters made of pipes, tape or rope, drawn in code
+a stencil
+a stitched or beaded alphabet
+fat balloon letters
+seven segments
+a blackletter used with a straight face

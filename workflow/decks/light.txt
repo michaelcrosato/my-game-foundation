@@ -1,19 +1,31 @@
 # Where the light comes from, and what it does.
+# Groups are dealt evenly, so that a long group can't become the house style.
+
+## from the sky
 flat white overcast, no shadows at all
-one swinging bulb
-low sun through blinds
-light from below, off water
-car headlights passing
 snow light, brighter than the sky
-strip lights, one of them failing
 late afternoon, everything twice as long as it is tall
 the hour after sunset with the street lamps not yet on
 noon straight down
-firelight that moves
 moon through thin cloud
-a skylight that crosses the floor as time passes
 lightning only
-a lamp the player carries
 green light under trees
-dust in a shaft of sun
 dawn from one side, night still on the other
+
+## from a thing
+one swinging bulb
+strip lights, one of them failing
+car headlights passing
+firelight that moves
+a lamp the player carries
+a big screen, changing colour
+stage beams that search
+light from below, off water
+the glow of whatever is most dangerous
+
+## none to speak of
+everything lit evenly, like a diagram
+each thing its own colour, no shade
+black, with only outlines
+colour that means something and light that doesn't
+a scan: what you touch lights up, then fades

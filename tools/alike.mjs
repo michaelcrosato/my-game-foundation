@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, allGames, openGame, PLACES, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
-import { factsOf, shelfOfGames, shared, wordsOf, FACTS } from './lib/facts.mjs';
+import { factsOf, shelfOfGames, shared, wordsOf, FACTS, habits, hasHabit } from './lib/facts.mjs';
 const args = readArgs(), one = args._[0];
 if (args.child) { const s = await sign(args.child); fs.writeSync(1, `\n@@${JSON.stringify(s)}\n`); process.exit(0); }
 
@@ -22,7 +22,10 @@ if (one) {
     worst = Math.max(worst, s.length + (kind ? 1 : 0));
     console.log(`\nLike ${g.title ?? g.id}${kind ? ' (the same kind of game)' : ''}:`); for (const x of s) console.log(`  ${x.fact}: "${x.a}" and "${x.b}"`);
   }
-  if (worst >= 3) { console.log('\nToo close. Change what they share, or say in GAME.md why it must be so.'); process.exitCode = 1; } else console.log(worst ? '\nFar enough apart. Look at what they share all the same.' : 'Unlike every game before it.');
+  const worn = habits(shelfOfGames(one)), mine = worn.filter((h) => hasHabit(me, h.habit));
+  if (mine.length) console.log(`\nHabits it shares with the games before it:\n${mine.map((h) => `  ${h.habit} (${h.in} of the last ${h.of})`).join('\n')}`);
+  const rut = worn.length >= 3 && mine.length > worn.length / 2; if (rut) { console.log(`That is ${mine.length} of the ${worn.length} habits of this shelf. Drop some until it is half or fewer.`); process.exitCode = 1; }
+  if (worst >= 3) { console.log('\nToo close. Change what they share, or say in GAME.md why it must be so.'); process.exitCode = 1; } else if (!rut) console.log(worst ? '\nFar enough apart. Look at what they share all the same.' : '\nUnlike every game before it.');
   if (args.idea) process.exit(process.exitCode ?? 0);
 }
 

@@ -50,12 +50,15 @@ A key's ratchet, a spring running down, stiff cloth wings, feet on slate, a rubb
 family: a board where nothing moves until you do
 hands: wind something up and let it run down
 place: a pigeon loft on the roof of a tram depot, the evening before a storm
+when: about 1900, a city with trams, Europe
 pressure: wind that keeps a timetable
 matter: engraved banknote lines
 light: hatching cut for a light from the top left, then the steel plate in the storm
+mood: dry humour, careful
 camera: straight down, whole board, never moves
 colours: #dfe3cf #1d3b3a #7fa79b #c2391f #6a3f78
-typeface: Diplomata
+typeface: Diplomata, a wide engraved serif
+screens: the face of a banknote
 names: the bearer, the kestrel, the loft, the keeper
 rule: every turn of the key is one beat of everybody's time
 ```

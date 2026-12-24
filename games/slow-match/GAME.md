@@ -66,12 +66,15 @@ A needle popping through tight linen, thread drawn after it, scissors, a match s
 family: one screen, two to four people in the same room
 hands: steer a needle that never stops, cut across behind someone, duck under the cloth
 place: an embroidered map of a market square, twenty to five in the morning
+when: a market morning before 1900, somewhere in Europe
 pressure: a fire that runs along your own thread toward you
 matter: linen, dyed thread, satin stitch, cotton name tapes, scorch marks
 light: a flame crawling along a thread, and dawn through a window
+mood: tense and cheeky, a party
 camera: a wall seen straight on, never moves
 colours: #cdbf9f #66747c #ff8a2a #3a2518 #efe8d8
-typeface: Podkova
+typeface: Podkova, a slab serif
+screens: linen labels with stitched edges
 names: Slow Match; Madder, Woad, Saffron, Gall
 rule: at every crossing the fire changes threads
 ```

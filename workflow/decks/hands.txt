@@ -1,49 +1,63 @@
-# What the player's hands do. One plain verb and its object. Not a genre.
+# What the player's hands do, again and again. The verb the whole game stands on.
+# Groups are dealt evenly, so that a long group can't become the house style.
+
+## fast and strong
+jump between things that won't hold for long
+grab, swing, let go
+slam into it before it slams into you
+dodge late, for more
+fire back what was fired at you
+drift round it without touching
+climb what you build
+kick one thing into another
+throw your weight about
+outrun something that learns
+parry, then hit once
+shoot the thing that holds it up, not the thing
+bounce, and choose the angle
+
+## steady
 balance a load
-herd something that won't listen
 tow something heavier than you
-fold and unfold
-graft one thing onto another
+pour without spilling
+steer something slow to answer
+cut along a line
+thread a line through gaps
 wind something up and let it run down
 listen for the one that's wrong
-pour without spilling
-thread a line through gaps
-stack things that don't fit
-sort before it arrives
-hide in plain sight
-weigh two things against each other
-sweep a space clear
-follow without being noticed
-hand things from one to the next
-dig toward a sound
-patch holes faster than they open
-steer something slow to answer
-aim by bouncing
-cut along a line
-swap places
 carry a flame
-climb what you build
-set things off in order
-bargain with what you have
-trace a path from memory
+sweep a space clear
 hold on and let go
 tune until two things agree
-crowd something into a corner
-draw the ground you walk on
-pull weeds from something precious
-catch and return
-ration what is left
+follow without being noticed
+
+## clever
+fold and unfold
+graft one thing onto another
+stack things that don't fit
+weigh two things against each other
+swap places
+bargain with what you have
 read a pattern and answer it
-push the whole room
 split yourself in two
 lay track in front of something moving
-knock one thing into another
 plant now for later
 unpack in the right order
-tie things together
-shelter others with your body
-copy a movement
-wake things gently
 turn the world instead of yourself
-feed what follows you
 undo what you did
+set things off in order
+
+## with others
+herd something that won't listen
+hand things from one to the next
+patch holes faster than they open
+sort before it arrives
+crowd something into a corner
+shelter others with your body
+feed what follows you
+wake things gently
+push the whole room
+hide in plain sight
+draw the ground you walk on
+trace a path from memory
+copy a movement

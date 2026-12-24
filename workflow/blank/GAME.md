@@ -44,12 +44,15 @@ made: {{date}}
 family:
 hands:
 place:
+when:
 pressure:
 matter:
 light:
+mood:
 camera:
 colours: #000000 #000000 #000000
 typeface:
+screens:
 names:
 rule:
 ```

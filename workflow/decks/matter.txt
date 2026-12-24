@@ -1,41 +1,69 @@
-# What the picture is made of. A craft, a print, a real stuff, with its own faults and habits.
+# What the picture is made of: a real stuff, a machine's picture, or plain shape, with its own faults and habits.
+# Groups are dealt evenly, so that a long group can't become the house style.
+
+## print and paper
 linocut, two inks, badly registered
-enamel shop signs, chipped at the edges
-unglazed clay under one lamp
 cyanotype, white on blue
+wax crayon on brown parcel paper
+sun-faded risograph, two colours and their overlap
+gouache with the brush marks left in
+photographs cut out with scissors
+a blueprint with coffee rings
+cheap comic print, dots and all
+
+## cloth, wood, clay
 quilted cotton with visible stitches
 stained plywood and brass screws
-botanical plates, ink and thin wash
-woven willow and rope
-wax crayon on brown parcel paper
-sand poured in lines
 cut felt on a flannel board
-engraved banknote lines
+woven willow and rope
+knitted wool, seen from close
+unglazed clay under one lamp
+split bamboo and oiled paper
+balsa and tissue, like a model aeroplane
+
+## plastic, rubber, toys
+glossy injection-moulded plastic, with the seam lines
+inflatable vinyl, a little under-pumped
+painted tin toys
+modelling clay with thumb prints
+rubber ducks and bath foam
+candy-coloured acrylic sheet, edges glowing
+soft foam blocks with bites out of them
+wind-up plastic with chrome stickers peeling off
+
+## metal, stone, glass, weather
+rusted corrugated iron and flaking gloss paint
 wet slate and chalk
 stained concrete and moss
-sun-faded risograph, two colours and their overlap
-painted tin toys
-knitted wool, seen from close
-stencilled freight crates
 blown glass with bubbles in it
-model railway card and sawdust trees
-gouache with the brush marks left in
-mosaic of broken plates
-rusted corrugated iron and flaking gloss paint
-a blueprint with coffee rings
-shadow puppets behind cloth
-pressed leaves and handwriting
-printed circuit green, solder and silkscreen
-marbled endpapers
-painted theatre flats, seen slightly from the side
-salt-glazed stoneware
-an embroidered map
-photographs cut out with scissors
 ice with things frozen in it
-soot and tallow
-airbrushed fairground boards
-split bamboo and oiled paper
-graph paper and hard pencil
-cast iron and limewash
-silk scarves
-plaster relief, raked by light
+brushed steel with fingerprints
+hot metal cooling from yellow to black
+wet asphalt and its reflections
+
+## screens and signals
+seven-segment displays and warning lamps
+a thermal camera's false colours
+security footage from six cameras
+radar sweeps on a round green tube
+an arcade cabinet of 1983: few colours, hard pixels, no apologies
+a weather map on the evening news
+stage lighting: beams, haze and black
+LED strips and frosted plastic
+an oscilloscope drawing everything with one beam
+
+## as real as you can
+wet leaves, mud and low cloud, as a camera would see them
+a kitchen seen from table height, photographed with a cheap lens
+desert rock at noon through heat haze
+a street at night after rain, shop light only
+deep water with a torch
+snow in full sun, blue in its shadows
+
+## nothing but shape
+flat colour, no outlines, everything a circle or cut from one
+one thick black line that never lifts
+solid blocks of two colours that swap when you act
+soft gradients with no edges at all
+dots only: thousands, each with a job
+white shapes on white, told apart by shadow

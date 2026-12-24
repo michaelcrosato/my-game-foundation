@@ -59,12 +59,15 @@ Two real tones a hair apart, so the shaking is a true beat and not an effect. Wa
 family: on foot in 3D, through your own eyes
 hands: listen for the one that's wrong, and tap it true
 place: inside a church organ shipped from Hull, on the gallery of a white Dutch church, a June afternoon
+when: a June afternoon in the 1960s or so, a Dutch church
 pressure: warmth: whatever you touch goes sharp until it cools; six o'clock
 matter: stencilled freight crates in raw pine, and spotted organ metal
 light: one patch of sun from a skylight that crosses the floor as time passes, white church through the front pipes
+mood: quiet, careful work with a deadline
 camera: eyes at 1.62 m, on foot
 colours: #c79a62 #a9aca6 #1c1a17 #ece9df #9a2b22
-typeface: Stardos Stencil
+typeface: Stardos Stencil, a stencilled serif
+screens: crate boards and a tuner's paper notes
 names: Sietske, Harlingen, Hull
 rule: a warm pipe lies: tap it, leave it, come back when it is cold
 ```

@@ -32,6 +32,12 @@ export class Pane {
     const l = Math.max(edge, s.l + 8), t = Math.max(edge, s.t + 8), r = Math.max(edge, s.r + 8), b = Math.max(edge, s.b + 8);
     return { x: l, y: t, w: this.w - l - r, h: this.h - t - b, r: this.w - r, b: this.h - b };
   }
+  /** Loads a typeface made by tools/font.mjs and writes with it. More weights of one face: call it for each. */
+  async useFace({ name, data, weight = '400' }, after = 'sans-serif') {
+    const { env } = this, f = new env.FontFace(name, `url(${data})`, { weight: String(weight) });
+    env.document.fonts?.add?.(await f.load());
+    this.font = `"${name}", ${after}`;
+  }
   face(size, weight = '') { return `${weight ? weight + ' ' : ''}${size}px ${this.font ?? 'sans-serif'}`; }
   measure(text, size, weight) { this.ctx.font = this.face(size, weight); return this.ctx.measureText(text).width; }
   /**

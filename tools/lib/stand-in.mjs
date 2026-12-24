@@ -95,6 +95,8 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
   const mouse = { x: w / 2, y: h / 2 };
   env.mouse = {
     move(x, y) { const dx = x - mouse.x, dy = y - mouse.y; mouse.x = x; mouse.y = y; send(env, 'mousemove', { clientX: x, clientY: y, movementX: dx, movementY: dy }); },
+    /** Moves it by so much, as a held pointer does: it has no edges. */
+    by(dx, dy) { send(env, 'mousemove', { clientX: mouse.x, clientY: mouse.y, movementX: dx, movementY: dy }); },
     down(button = 0) { send(root, 'mousedown', { button, clientX: mouse.x, clientY: mouse.y }); },
     up(button = 0) { send(env, 'mouseup', { button, clientX: mouse.x, clientY: mouse.y }); },
     wheel(deltaY) { send(root, 'wheel', { deltaY }); },

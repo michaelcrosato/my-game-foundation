@@ -43,7 +43,7 @@ const HABITS = {
   'purple or violet': (g) => COLOURS(g).some((c) => strong(c) && hue(c) > 295 && hue(c) < 335),
   'letters with feet (serif, slab)': (g) => /serif|slab|didone|roman|antiqua/i.test(g.typeface) && !/sans/i.test(g.typeface),
   'letters without feet (sans, gothic)': (g) => /sans|grotesk|grotesque|gothic|geometric/i.test(g.typeface),
-  'words on paper, card, labels or tags': (g) => /paper|card|label|tag|ticket|note|parchment|page/i.test(g.screens ?? ''),
+  'words on paper, card, labels or tags': (g) => /paper|\bcards?\b|label|\btags?\b|\btickets?\b(?! booth| window)|\bnotes?\b|banknote|parchment|\bpages?\b/i.test(g.screens ?? ''),
   'set before 1970': (g) => { const y = String(g.when).match(/\b1[0-9]{3}\b/)?.[0]; return y ? +y < 1970 : /victorian|medieval|ancient|old|last century|before/i.test(g.when ?? ''); },
   'set in Europe': (g) => /europe|england|english|scotland|dutch|holland|czech|german|french|france|italy|portugal|lisbon|spain|alps|norw|swed|danish|ireland|wales/i.test(`${g.when} ${g.place} ${g.names}`),
   'dusk, dawn or night': (g) => /dusk|dawn|night|evening|moon|before (sun|light)|sunset/i.test(`${g.light} ${g.when}`),

@@ -4,6 +4,7 @@
 // three.js and Rapier load from jsDelivr at the pinned versions, as the owner's game matrix asks. --offline puts them inside.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { ROOT, gameDir, loadGame } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
@@ -42,3 +43,6 @@ const file = path.resolve(args.out && args.out !== true ? args.out : path.join(R
 fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, html);
 const left = [...html.matchAll(/https?:\/\/[^\s"'`)]+/g)].map((m) => m[0]).filter((u) => !/w3\.org|jsdelivr\.net\/npm\/(three|@dimforge)|github\.com|threejs\.org/.test(u));
 console.log(`${path.relative(process.cwd(), file)}, ${(html.length / 1024).toFixed(0)} KB${Object.keys(map).length ? ', loads three.js from jsDelivr' : ', needs no network'}${left.length ? `\nOther addresses in it: ${[...new Set(left)].slice(0, 5).join(', ')}` : ''}`);
+// the file itself is opened and a play started, because a build can break what ran before it
+const run = spawnSync(process.execPath, [path.join(ROOT, 'tools/lib/try-built.mjs'), file], { encoding: 'utf8', timeout: 90000 }), said = run.stdout?.trim().split('\n').at(-1); let got = null; try { got = JSON.parse(said); } catch { /* it said nothing useful */ }
+if (got?.screen === 'play' && !got.errors.length) console.log('Opened it and started a play: no errors. That was the stand-in page, not a real browser.'); else { console.error(`THE BUILT FILE DOES NOT PLAY: ${got ? JSON.stringify(got).slice(0, 700) : run.stderr?.slice(-700) || run.signal}`); process.exitCode = 1; }

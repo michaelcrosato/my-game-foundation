@@ -14,7 +14,7 @@ You decide how. These are the steps that earned their place, in order, and what 
 3. `node tools/new.mjs <id> --title "..." --stage flat|three`, then write `GAME.md`, all of it, one page. Under "The obvious one", write the game anyone would make from this ask. Everything in it goes under "Never".
 4. `node tools/alike.mjs <id> --idea`. Three or more things shared with a past game, or most of the shelf's habits: change them. Fill in the facts honestly, or the tool can't help you.
 
-Don't skip the draw and just "be original". In our test that gave the same game three times out of three; the draw gave eight different ones out of eight (`docs/experiments/ideas.md`). And don't trust "different" by eye: our first four games looked nothing alike, and all four had parchment colours, a red or orange accent, letters with serifs, paper labels, old Europe and handmade stuff (`docs/experiments/four-games.md`).
+Don't skip the draw and just "be original". In our test that gave the same game three times out of three; the draw gave eight different ones out of eight (`docs/experiments/ideas.md`). And don't trust "different" by eye: our first four games looked nothing alike, and all four had parchment colours, a red or orange accent, letters with serifs, paper labels, old Europe and handmade stuff (`docs/experiments/games.md`).
 
 If a person is there, show them the three ideas in a line each and let them choose. If not, choose, and go on.
 

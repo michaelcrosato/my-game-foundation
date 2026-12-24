@@ -55,3 +55,26 @@ test('a sound that breaks is noted once and never stops the game; a steady one f
 test('the rules can offer a touch button, and it is gone in the next play', async () => {
   const { app, env } = await open({ ...bare, step(w, c) { if (c.tick === 1) c.offer(0, 'jump', 'Knock'); } }); app.play({ seed: 1 }); env.run(app, 5); assert.equal(app.devices.seats[0].offers.get('jump'), 'Knock'); app.again(); assert.equal(app.devices.seats[0].offers.size, 0);
 });
+
+test('one thumb anywhere: hold, let go, and a second thumb is a second press', async () => {
+  const seen = []; const { app, env } = await open({ ...bare, actions: { go: { keys: ['Space'], pad: ['Pad0'], touch: { hold: true }, say: 'Go' } }, bots: {}, step(w, { seats }) { seen.push([seats[0].pressed('go'), seats[0].down('go')]); }, begin: () => ({ who: [] }) }, { w: 390, h: 844 });
+  env.finger.down(9, 385, 3); env.finger.cancel(9); app.play({ seed: 1 }); env.run(app, 2); seen.length = 0;
+  env.finger.down(1, 100, 300); env.run(app, 20); assert.equal(seen.filter((s) => s[0]).length, 1); assert.ok(seen.at(-1)[1]);
+  env.finger.down(2, 300, 600); env.run(app, 3); assert.equal(seen.filter((s) => s[0]).length, 2); env.finger.up(1); env.run(app, 3); assert.ok(seen.at(-1)[1], 'the second thumb still holds'); env.finger.up(2); env.run(app, 3); assert.ok(!seen.at(-1)[1]);
+});
+test('a stick may belong to the right thumb', async () => {
+  const { app, env } = await open({ ...bare, bots: {}, begin: () => ({ who: [] }), step() {}, actions: { move: bare.actions.move, other: { kind: 'stick', keys: 'IJKL', pad: 'right', touch: 'stick', touchSide: 'right', say: 'Other' } } }, { w: 844, h: 390 });
+  env.finger.down(9, 840, 3); env.finger.cancel(9); app.play({ seed: 1 }); env.run(app, 2); assert.deepEqual(app.devices.touch.layout.sticks.map((s) => s.side), ['L', 'R']);
+  env.finger.down(1, 700, 300); env.finger.move(1, 740, 300); env.run(app); const it = app.devices.seats[0].sample(1 / 60); assert.ok(it.stick('other').x > 0.5); assert.equal(it.stick('move').len, 0);
+});
+test('a press left over from the game does not pick on the end screen', async () => {
+  const { app, env } = await open({ ...bare, linger: 0, bots: {}, begin: () => ({ who: [] }), step(w, { end, tick }) { if (tick > 5) end({ won: true }); } }); app.play({ seed: 1 }); env.run(app, 12); assert.equal(app.screen, 'over');
+  env.key('Enter'); env.run(app); env.key('Enter', false); env.run(app, 2); assert.equal(app.screen, 'over'); env.run(app, 40); env.key('Enter'); env.run(app, 2); assert.equal(app.screen, 'play');
+});
+test('robots play behind the title in silence, and a real play begins clean', async () => {
+  const { app, env } = await open({ ...bare, behind: 'one' }); env.run(app, 30); assert.equal(app.screen, 'title'); assert.ok(app.match.world.who[0].x > -1 + 0.5 * 0.4); assert.equal(app.sound.heard.length, 0);
+  app.play({ seed: 1 }); env.run(app, 2); assert.equal(app.behind, false); assert.equal(app.match.people, 1); assert.equal(app.rivals[0], null);
+});
+test('what happens far away can be quieter: heard may be a function', async () => {
+  const { app, env } = await open({ ...bare, heard: (e) => (e.seat === 0 ? { as: 'near', gain: 0.5 } : null) }); const got = []; app.sound.play = (n, o) => got.push([n, o.gain]); app.hear({ name: 'jump', seat: 0 }); app.hear({ name: 'jump', seat: 2 }); app.hear({ name: 'fire' }); assert.deepEqual(got, [['near', 0.5]]);
+});

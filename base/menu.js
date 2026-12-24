@@ -16,6 +16,7 @@ export class Menu {
     this.items = []; this.was = [];
     this.focus = null; this.memory = new Map(); this.screen = null;
     this.back = false; this.tab = 0; this.swiped = null; this.pressing = null;
+    this.deaf = 0;                                         // seconds in which presses are left over from the game
     this.owner = null;                                     // the seat whose menu this is, or null for anyone's
   }
   /** Reads this frame's input. Once a frame, before the screens draw. */
@@ -31,6 +32,7 @@ export class Menu {
       if (!seats.includes(s)) continue;
       for (const k in one) if (one[k]) { m[k] = true; if (k !== 'pause') this.by = s; }
     }
+    if (this.deaf > 0) { this.deaf -= dt; for (const k in m) if (k !== 'pause') m[k] = false; D.clicks = []; D.touch.take(); }
     this.now = listening ? m : {};
     this.pause = m.pause;
     this.gestures = D.touch.take();

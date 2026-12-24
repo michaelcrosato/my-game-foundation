@@ -6,6 +6,8 @@ import { newWalker, walk, byCamera, WALK } from '../shelf/walker.js';
 import { newCar, drive, CAR } from '../shelf/vehicle.js';
 import { ease } from '../shelf/camera.js';
 import { Beat } from '../shelf/beat.js';
+import { Band } from '../shelf/band.js';
+import { makeCourse } from '../shelf/course.js';
 const dt = 1 / 60;
 test('paths: goes round walls, says when there is no way, never squeezes past a corner', () => {
   const map = ['.....', '.###.', '...#.', '##.#.', '.....'], cost = (x, y) => (map[y]?.[x] === '.' ? 1 : Infinity);
@@ -35,3 +37,16 @@ test('vehicle: reaches its speed, stops, turns the way it is steered, slides on 
 });
 test('camera easing is the same at 30 and 144 frames a second', () => { const go = (fps) => { let v = 0; for (let i = 0; i < fps; i++) v = ease(v, 10, 0.2, 1 / fps); return v; }; assert.ok(Math.abs(go(30) - go(144)) < 1e-6); });
 test('beat judges early and late', () => { const b = new Beat(120); assert.equal(b.judge(1.02).how, 'perfect'); assert.equal(b.judge(0.92).how, 'good'); assert.ok(b.judge(0.92).off < 0); assert.equal(b.judge(1.25).how, null); });
+
+test('band: every step once and early, none late, and a long sleep skips instead of rattling', () => {
+  const ac = { currentTime: 0, state: 'running' }, got = [], b = new Band({ bpm: 120, per: 4, play: (step, t) => got.push([step, t, ac.currentTime]) }); b.start(ac, null);
+  for (let i = 0; i < 300; i++) { ac.currentTime += i % 50 === 0 ? 0.12 : 1 / 60; b.tick(); }
+  got.forEach(([step, t, now], i) => { assert.equal(step, i); assert.ok(t >= now - 1e-9, 'never in the past'); }); assert.ok(Math.abs(b.beat - (ac.currentTime - 0.06) / 0.5) < 1e-6);
+  const n = got.length; ac.currentTime += 60; b.tick(); assert.ok(got.length - n < 4); assert.ok(got.at(-1)[0] > n + 400);
+});
+test('course: along and across go there and back, round the join too, and a right-hander bends right', () => {
+  const c = makeCourse([[0, 0], [0, -120], [90, -160], [150, -60], [80, 20]]);
+  for (let s = 0; s < c.long; s += 7.3) for (const d of [-4, 0, 3]) { const p = c.place(s, d), f = c.find(p.x, p.z, s + 5); assert.ok(Math.abs(c.ahead(s, f.s)) < 0.4 && Math.abs(f.d - d) < 0.25, `${s} ${d} -> ${f.s} ${f.d}`); }
+  assert.ok(c.at(60).bend > -0.01 && c.samples.length > 50); let sum = 0; for (let s = 0; s < c.long; s++) sum += c.at(s).bend; assert.ok(sum > 5.5 && sum < 7, `once round to the right: ${sum}`); assert.ok(c.ahead(c.long - 3, 4) > 6.9 && c.ahead(4, c.long - 3) < -6.9);
+  const o = makeCourse([[0, 0], [0, -50], [30, -100]], { closed: false }); assert.ok(Math.abs(o.at(0).z) < 0.01 && Math.abs(o.at(o.long).x - 30) < 0.1 && Math.abs(o.at(0).face) < 0.2);
+});

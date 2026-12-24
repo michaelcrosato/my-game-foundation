@@ -94,9 +94,13 @@ export class App {
   go(screen, data = null) {
     if (screen !== 'play') this.sound.quiet();
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
+    this.behind = screen === 'title' && !!this.game.behind && !!this.show;
+    if (this.behind) this.playBehind();
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
   }
+  /** game.behind names a clip that robots play, without a sound, behind the title. The show draws it like any play. */
+  playBehind() { const clip = this.game.clips?.[this.game.behind]; if (!clip) { this.behind = false; return; } const match = new Match(this.game, this.clipSetup(clip)); clip.set?.(match.world, match.ctx); this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); }
   /** Starts a new play. */
   play({ seed = this.newSeed(), options = {}, seats = null } = {}) {
     this.demo = null; this.notice = null;
@@ -110,7 +114,8 @@ export class App {
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
   begin(match, robots = null) { this.match = match; this.over = 0; this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
-  again() { this.play({ options: this.begun?.options, seats: this.begun?.seats }); }
+  /** Another play with the same people and options. again(true) is the very same one: the same seed. */
+  again(same = false) { this.play({ ...(same ? { seed: this.begun?.seed } : {}), options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
   enter() {
     for (const s of this.devices.seats) s.swallow();
@@ -189,7 +194,7 @@ export class App {
     this.ui.pausedBy = null;
     this.ui.read(dt, !playing);
     if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
-    if (this.screen === 'play' && this.match && !this.held) this.clock.advance(dt);
+    if ((this.screen === 'play' || (this.behind && this.screen === 'title')) && this.match && !this.held) this.clock.advance(dt);
     if (this.screen === 'title' && this.game.clips && this.still > 10) this.startDemo();
     this.keepSharp();
     this.paint(dt);
@@ -200,13 +205,25 @@ export class App {
     const seats = Array.from({ length: m.count }, (_, i) => { const robot = this.rivals?.[i] ?? this.stand?.[i]; return robot ? robot.intent(m) : (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt); });
     const events = m.step(seats);
     for (const [i, action, words] of m.offers) this.devices.seats[i]?.offer(action, words);
-    for (const e of events) { this.show?.on?.[e.name]?.(e, this); if (this.game.heard?.[e.name] !== null) this.sound.play(this.game.heard?.[e.name] ?? e.name, e); }
+    for (const e of events) { this.show?.on?.[e.name]?.(e, this); this.hear(e); }
     this.show?.stepped?.(m.world, false);
+    if (this.behind) { if (m.result || (this.game.clips[this.game.behind].seconds ?? 8) < m.ctx.t) this.playBehind(); return; }
     if (this.demo && (this.demo.left -= m.ctx.dt) <= 0) { this.nextClip(); return; }
     if (m.result && !this.over) this.over = this.env.performance.now();
-    if (m.result && !this.demo) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); } }
+    if (m.result && !this.demo) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); this.ui.deaf = 0.5; } }
     else this.lingered = 0;
     if (m.result && this.demo) this.demo.left = Math.min(this.demo.left, 1);
+  }
+  /**
+   * Turns an event into a sound. heard is a table, { hit: 'thud', tick: null, crash: (e, app) => ({ as: 'thud', gain, pan }) },
+   * or one function for them all, so that what happens far away can be quiet or left out.
+   */
+  hear(e) {
+    if (this.behind) return;
+    const h = this.game.heard; let how = typeof h === 'function' ? h(e, this) : h?.[e.name];
+    if (typeof how === 'function') how = how(e, this);
+    if (how === null || (how === undefined && typeof h === 'function')) return;
+    if (how && typeof how === 'object') this.sound.play(how.as ?? e.name, { ...e, ...how }); else this.sound.play(how ?? e.name, e);
   }
   spare(i) { return ((this.spares ??= [])[i] ??= new Seat(i, this.actions, this.settings)); }
   /** Keeps a slow machine playable by drawing the 3D a little softer. The words stay sharp. */
@@ -220,7 +237,7 @@ export class App {
   paint(dt) {
     const { pane, ui, game } = this;
     try {
-      if (this.show && this.stage) this.show.draw(this.match?.world ?? null, this.screen === 'play' ? this.clock.alpha : 1, this, dt);
+      if (this.show && this.stage && !this.blind) this.show.draw(this.match?.world ?? null, this.screen === 'play' || this.behind ? this.clock.alpha : 1, this, dt);
       pane.clear();
       if (this.noui && this.screen === 'play') return;
       const own = game.screens?.[this.screen];
@@ -278,6 +295,7 @@ export class App {
    * `goOn` leaves the robots at the controls, to film what comes next. A screen's own name works without a view.
    */
   async openView(name, goOn = false) {
+    if (name === 'loading' && !this.game.views?.loading) { this.match = null; this.demo = null; this.loading = { say: this.loading.say === 'Ready' ? 'Loading' : this.loading.say, part: 0.6 }; this.go('loading'); return; }
     const bare = ['title', 'settings', 'controls', 'pause', 'over', 'lobby'].includes(name) ? { screen: name, match: ['pause', 'over'].includes(name) } : null;
     const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
     if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys(this.game.views ?? {}).join(', ')}`);

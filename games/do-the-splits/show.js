@@ -12,8 +12,6 @@ import { sounds, playMusic } from './sounds.js';
 import { face } from './type/sedgwick-ave-display-400.js';
 
 export async function make(app, stage, tell) {
-  // the base forgets touchSide when it reads the actions, and the right thumb's stick with it: put it back
-  app.actions.right.touchSide = 'right';
   await app.pane.useFace(face, 'cursive');
   await tell('Hoisting Signal No. 1', 0.05);
   const { THREE } = stage, r = stage.renderer; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;

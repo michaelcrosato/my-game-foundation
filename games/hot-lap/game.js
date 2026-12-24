@@ -10,7 +10,7 @@ export default {
   lasts: 300, linger: 2.6, goesOn: true,
   options: { cold: 0 },
   actions: {
-    steam: { keys: ['Space', 'Mouse0', 'KeyW', 'ArrowUp'], pad: ['Pad0', 'Pad7', 'Pad5', 'Pad2'], touch: { size: 'big' }, say: 'Whistle' },
+    steam: { keys: ['Space', 'Mouse0', 'KeyW', 'ArrowUp'], pad: ['Pad0', 'Pad7', 'Pad5', 'Pad2'], touch: { hold: true }, say: 'Whistle' },
   },
   numbers: {
     speed: { v: 11, min: 6, max: 18, say: 'Running speed' }, quicken: { v: 0.55, min: 0, max: 1, say: 'Faster with each valve' },

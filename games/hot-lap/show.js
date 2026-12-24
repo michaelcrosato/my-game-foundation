@@ -11,14 +11,6 @@ export async function make(app, stage, tell) {
   await tell('Looking for a match', 0.4);
   await app.pane.useFace(face);
   makeSounds(app.sound); const music = band(app.sound);
-  // One thumb, anywhere: the base puts a big button in a corner, so it is stretched over the whole glass. Pause is asked first.
-  const touch = app.devices.touch, arrange = touch.arrange.bind(touch);
-  touch.arrange = (...a) => { const L = arrange(...a); for (const b of L.buttons) Object.assign(b, { x: L.w / 2, y: L.h / 2, r: Math.hypot(L.w, L.h), lost: false }); return L; };
-
-  // Thumbs may overlap: the newest one has the whistle, and the one before can leave without stopping it.
-  const down = touch.down.bind(touch);
-  touch.down = (id, x, y, t, seat) => { for (const f of touch.fingers.values()) if (f.role === 'button') { f.role = 'spent'; seat.set('touch:steam', 0, 'touch', true); } down(id, x, y, t, seat); };
-
   let st = null, extra = null;                             // st: what the picture remembers. extra: the kettle that runs behind the title
   const blend = new Blend();
   const fresh = () => { blend.clear(); return { cam: null, bits: [], lean: 0, squash: 0, squashV: 0, lid: 0, lidV: 0, run: 0, shake: 0, thaw: [], t: 0, beat: 0, wheels: 0, still: 0, ride: false, knock: 0 }; };

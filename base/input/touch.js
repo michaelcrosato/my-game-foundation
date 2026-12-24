@@ -73,7 +73,7 @@ export class Touch {
       const d = Math.hypot(b.x - x, b.y - y) - b.r;
       if (d < gap) { gap = d; best = b; }
     }
-    if (best) { f.role = 'button'; f.name = best.name; best.held = true; seat.set(`touch:${best.name}`, 1, 'touch', true); return; }
+    if (best) { best.held = true; this.hold(f, best.name, seat); return; }
     const leftHalf = (this.flipped ? w - x : x) < w * (this.layout.upright ? 0.5 : 0.45);
     for (const s of this.layout.sticks) {
       if ((s.side === 'L') !== leftHalf || y < h * (this.layout.upright ? 0.45 : 0.25)) continue;
@@ -81,9 +81,13 @@ export class Touch {
       Object.assign(f, { role: 'stick', side: s.side, ox: x, oy: y, dx: 0, dy: 0, reach: s.r });
       return;
     }
+    const whole = Object.values(this.actions).find((a) => a.touch?.hold);
+    if (whole) { this.hold(f, whole.name, seat); return; }   // one thumb, anywhere on the glass
     if (Object.values(this.actions).some((a) => a.touch === 'drag')) f.role = 'drag';
     this.lead(f, seat);
   }
+  /** A finger takes a button. A second one on the same button is a new press, and the button stays down till the last lifts. */
+  hold(f, name, seat) { f.role = 'button'; f.name = name; seat.set(`touch:${name}`, 0, 'touch', true); seat.set(`touch:${name}`, 1, 'touch', true); }
   /** Where a game has a pointer, a finger on open glass moves it. */
   lead(f, seat) { if ((this.points ??= Object.values(this.actions).some((a) => a.kind === 'point')) && f.role !== 'stick' && f.role !== 'button') { seat.pointer.x = f.x / this.layout.w; seat.pointer.y = f.y / this.layout.h; } }
   move(id, x, y, seat) {
@@ -115,7 +119,7 @@ export class Touch {
     const f = this.fingers.get(id);
     if (!f) return;
     this.fingers.delete(id); this.apart = 0;
-    if (f.role === 'button') seat.set(`touch:${f.name}`, 0, 'touch', true);
+    if (f.role === 'button' && ![...this.fingers.values()].some((g) => g.role === 'button' && g.name === f.name)) seat.set(`touch:${f.name}`, 0, 'touch', true);
     if (f.role === 'stick') seat.axes[f.side === 'L' ? 'touchL' : 'touchR'] = [0, 0];
     if (lost || f.role === 'button') return;
     if (f.role === 'pause') { if (f.far < 24) seat.tap('touch:pause', 'touch'); return; }
@@ -138,5 +142,5 @@ export class Touch {
   take() { const g = this.gestures; this.gestures = []; return g; }
 }
 /** True when an action's touch entry asks for a button on the glass. { auto, size } is one only while touch help is off. */
-export const isButton = (t, helped = true) => !!t && typeof t === 'object' && !t.by && (t.auto ? !!t.size && !helped : t.size !== undefined || !(t.tap || t.swipe));
+export const isButton = (t, helped = true) => !!t && typeof t === 'object' && !t.by && (t.auto ? !!t.size && !helped : t.size !== undefined || !(t.tap || t.swipe || t.hold));
 const rank = (a) => (a.touch.at ?? ({ big: 1, mid: 2, small: 3 }[a.touch.size ?? 'mid'] + (a.touch.offered ? 0.5 : 0)));

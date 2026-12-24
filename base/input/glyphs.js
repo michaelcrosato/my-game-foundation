@@ -33,7 +33,7 @@ export function nameOf(id, symbols = 'ps') {
   return id.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
 }
 
-/** Strokes the four PlayStation shapes as paths, because many typefaces lack them. True when it drew one. */
+/** Strokes the four PlayStation shapes and the arrows as paths, because many typefaces lack them. True when it drew one. */
 export function strokeSymbol(ctx, text, x, y, size) {
   const r = size * 0.36;
   ctx.beginPath();
@@ -41,6 +41,7 @@ export function strokeSymbol(ctx, text, x, y, size) {
   else if (text === '○') ctx.arc(x, y, r * 1.12, 0, Math.PI * 2);
   else if (text === '□') ctx.rect(x - r, y - r, r * 2, r * 2);
   else if (text === '△') { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y + r * 0.85); ctx.lineTo(x - r * 1.2, y + r * 0.85); ctx.closePath(); }
+  else if ('←→↑↓'.includes(text) && text.length === 1) { const [dx, dy] = { '←': [-1, 0], '→': [1, 0], '↑': [0, -1], '↓': [0, 1] }[text], q = r * 0.7; ctx.moveTo(x - dx * r, y - dy * r); ctx.lineTo(x + dx * r, y + dy * r); ctx.moveTo(x + dx * r - (dx + dy) * q, y + dy * r - (dy + dx) * q); ctx.lineTo(x + dx * r, y + dy * r); ctx.lineTo(x + dx * r - (dx - dy) * q, y + dy * r - (dy - dx) * q); }
   else return false;
   ctx.stroke();
   return true;

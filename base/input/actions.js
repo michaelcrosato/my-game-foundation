@@ -50,7 +50,7 @@ export function readActions(given, changed = {}) {
     const own = changed[name] ?? {}, by = {};
     a = { ...a };
     for (const d of ['keys', 'pad', 'touch']) if (a[d]?.by) { by[d] = a[d].by; if (d !== 'touch') delete a[d]; }
-    const act = { name, kind: a.kind ?? 'button', say: a.say ?? name, touch: a.touch ?? null, when: a.when ?? 'play', seat: a.seat, by };
+    const act = { name, kind: a.kind ?? 'button', say: a.say ?? name, touch: a.touch ?? null, touchSide: a.touchSide ?? null, when: a.when ?? 'play', seat: a.seat, by };
     if (act.kind === 'button') {
       act.keys = [own.keys ?? a.keys ?? []].flat();
       act.keys2 = [own.keys2 ?? a.keys2 ?? []].flat();   // the right half, when two share one keyboard
@@ -107,7 +107,7 @@ export function faultsInActions(actions) {
       if (!keys.length && !act.mouse && !act.by.keys) faults.push(`"${act.name}" can't be done with keys or mouse.`);
       if (!act.pad && !act.dpad && !act.by.pad) faults.push(`"${act.name}" can't be done with a controller.`);
     }
-    if (act.touch === null) faults.push(`"${act.name}" says nothing about touch. Give it touch: 'stick', 'drag', { size }, { offered: true }, or { auto: 'how the game does it' }.`);
+    if (act.touch === null) faults.push(`"${act.name}" says nothing about touch. Give it touch: 'stick', 'drag', { size }, { hold: true }, { tap: true }, { offered: true }, or { auto: 'how the game does it' }.`);
     for (const [d, other] of Object.entries(act.by)) {
       const o = actions[other], there = o && (d === 'touch' ? o.touch && !o.by.touch : d === 'pad' ? (o.kind === 'button' ? o.pad.length : o.pad || o.dpad) : o.kind === 'button' ? o.keys.length : o.mouse || Object.values(o.dirs).flat().length);
       if (!there) faults.push(`"${act.name}" leaves ${{ keys: 'keys and mouse', pad: 'the controller', touch: 'touch' }[d]} to "${other}", which ${o ? "isn't there on it either" : "doesn't exist"}.`);

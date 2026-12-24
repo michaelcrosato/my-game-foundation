@@ -28,7 +28,7 @@ for (const f of faultsInActions(readActions(game.actions))) fail(`Controls: ${f}
 for (const f of sheetFaults(readSheet(dir), dir)) tell(f.kind, f.text);
 for (const file of fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /rules[^/]*\.js$/.test(f))) {
   const code = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
-  for (const [bad, why] of [[/Math\.random/, 'Math.random(): use rng, or two plays with one seed differ'], [/Date\.now|performance\.now/, "the real clock: use t and dt"], [/\bdocument\b|\bwindow\b|\bnavigator\b/, 'the page: rules must run without one'], [/three\b['"/]/, 'three.js: rules hold plain numbers, the show draws them']]) if (bad.test(code)) fail(`${file} uses ${why}.`);
+  for (const [bad, why] of [[/Math\.random/, 'Math.random(): use rng, or two plays with one seed differ'], [/Date\.now|performance\.now/, "the real clock: use t and dt"], [/(?<![\w.$])(document|window|navigator)\s*(\.|\[|\?\.)/, 'the page: rules must run without one'], [/three\b['"/]/, 'three.js: rules hold plain numbers, the show draws them']]) if (bad.test(code)) fail(`${file} uses ${why}.`);
 }
 const bots = game.bots ?? {}, lasts = Math.min(+(game.lasts ?? 180), 1200), most = game.seats?.most ?? 1;
 if (!bots.able) fail('There is no bots.able. A game needs a robot that can play it, or nobody knows it can be finished.');
@@ -54,6 +54,7 @@ else {
   const score = (n) => { const v = table[n].map((r) => (game.score ? game.score(r.match.result ?? {}, r) : r.match.result?.score ?? (r.match.result?.won ? 1 : 0))); return v.reduce((s, x) => s + x, 0) / v.length; };
   for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
   if (Object.values(game.actions).some((a) => a.touch?.auto) && over('able')) { const t = Array.from({ length: 3 }, (_, i) => playOut(game, { seed: `c${i}`, bot: 'able', seconds: lasts, device: 'touch' })); if (!t.some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?'); }
+  for (const o of game.tries ?? []) { const r = Array.from({ length: 3 }, (_, i) => playOut(game, { seed: `c${i}`, bot: 'able', seconds: lasts, options: o })), b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
   if (!bots.clumsy) look('No bots.clumsy (late, imprecise). The able robot shows it can be done, not that a person can.');
   if (!bots.without) look("No bots.without: a robot that plays well but ignores the game's main idea. If it does as well as the able one, the idea doesn't matter yet.");
@@ -99,7 +100,7 @@ async function onePlace(at) {
   const screens = ['title', 'play', 'pause', 'settings', 'controls', 'over', ...((game.seats?.most ?? 1) > 1 ? ['lobby'] : [])];
   const small = new Map();
   const seen = async (where) => {
-    env.run(app, 2); await app.show?.settle?.(app); env.run(app, 1); errors(where);
+    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; env.run(app, 1); errors(where);
     const least = phone ? 12 : at === 'tv' ? 22 : 13, W = app.w, H = app.h, words = pane.log.filter((t) => t.alpha > 0.3 && t.full.trim());
     for (const t of words) {
       const q = `"${t.full.length > 40 ? t.full.slice(0, 40) + '…' : t.full}"`;
@@ -127,6 +128,7 @@ async function onePlace(at) {
   const shown = await env.picture(), px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
   for (let i = 0; i < px.length; i += 4 * 97) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
   if (hi - lo < 12) fail(`${at}: the picture is one flat colour. Nothing is being drawn, or there is no light.`);
+  await app.openView('loading'); app.held = true; await seen('the loading screen'); app.held = false;
   for (const s of screens) {
     if (s === 'play') continue;
     if (s === 'over' && Object.values(game.views ?? {}).some((v) => v.screen === 'over')) continue;   // a view shows it with a real result
@@ -163,6 +165,7 @@ async function onePlace(at) {
   };
   const first = app.ui.focus;
   for (let i = 0; i < 6 && app.screen !== 'play'; i++) press('Enter', 0, app.ui.focus);
+  if (app.behind) fail('The play behind the title never ends when a play begins.');
   if (app.screen !== 'play') fail(`${at}: picking "${first}" on the title, and what comes first after it, never starts a play.`);
   else {
     // 3. every action, pressed on the real device, arrives in the rules
@@ -180,6 +183,7 @@ async function onePlace(at) {
         else if (k) { env.key(k); env.run(app, 3); env.key(k, false); }
         if (a.mouse) { env.mouse.move(300, 300); env.mouse.move(500, 380); env.run(app, 2); env.mouse.move(640, 330); }
       } else if (isButton(a.touch, app.settings.assists !== false)) { seat.offer(a.name, a.say); env.run(app, 1); const b = app.devices.touch.layout.buttons.find((x) => x.name === a.name); if (b && !b.lost) { env.finger.down(2, b.x, b.y); env.run(app, 3); env.finger.up(2); } seat.offer(a.name, null); }
+      else if (a.touch?.hold) { env.finger.down(2, app.w * 0.6, app.h * 0.4); env.run(app, 3); env.finger.up(2); }
       else if (a.touch?.tap) { env.finger.down(2, app.w * 0.6, app.h * 0.3); env.run(app, 1); env.finger.up(2); }
       else if (a.touch?.swipe) { const w = a.touch.swipe, x = app.w * 0.7, y = app.h * 0.3, q = { left: [-90, 0], right: [90, 0], up: [0, -90], down: [0, 90], any: [90, 0] }[w]; env.finger.down(2, x, y); env.run(app, 1); env.finger.move(2, x + q[0], y + q[1]); env.run(app, 1); env.finger.up(2); }
       else if (a.touch === 'stick') { const right = a.kind === 'aim' || a.touchSide === 'right', x = app.w * (right ? 0.8 : 0.2), y = app.h * 0.8; env.finger.down(2, x, y); env.finger.move(2, x + 50, y); env.run(app, 3); env.finger.up(2); }

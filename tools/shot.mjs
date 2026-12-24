@@ -1,7 +1,7 @@
 // Takes pictures of a game's named views, at a TV, a laptop and a phone held both ways, and puts them on one sheet.
 //   node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]
 // --big also saves each picture whole. --film N takes eight frames across N seconds, to look at movement: the robot plays on.
-// title, settings, controls, pause, over and lobby work as views without being named in game.js.
+// title, settings, controls, pause, over, lobby and loading work as views without being named in game.js.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, ROOT, loadGame, gameDir, takeUp } from './lib/open.mjs';
@@ -41,6 +41,7 @@ for (const v of views) {
   await app.openView(v, !!args.film);
   const from = env.time;
   env.time = 100000; app.held = !args.film;                  // hold the world still while the picture settles
+  app.blind = true; env.run(app, 45); app.blind = false;     // what a screen fades or slides in with has finished
   env.run(app, 3);
   if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 20) / n)); for (let i = 0; i < n; i++) { await keep(`${v}-${i}`); env.run(app, wait, 1 / 20); } } else await keep(v);
   env.time = Math.max(from, env.time); app.held = false;

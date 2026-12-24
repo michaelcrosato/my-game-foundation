@@ -1,5 +1,6 @@
 // Makes one .html file of a game.
-//   node tools/build.mjs <game> [--offline] [--out file.html] [--min]
+//   node tools/build.mjs <game> [--offline] [--out file.html] [--min] [--artifact]
+// --artifact adds the line claude.ai asks of a page that is published there.
 // three.js and Rapier load from jsDelivr at the pinned versions, as the owner's game matrix asks. --offline puts them inside.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +24,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>${esc(game.title)}</title>
-${page.about ? `<meta name="description" content="${esc(page.about)}">\n` : ''}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+${page.about ? `<meta name="description" content="${esc(page.about)}">\n` : ''}${args.artifact ? `<meta name="claude:search" content="${esc(`${game.title}, a browser game. ${page.about ?? ''} Plays on a controller, keyboard and mouse, or touch.`)}">\n` : ''}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:${esc(page.ground ?? '#3a3a3a')};color:${esc(page.ink ?? '#e4e4e4')};overscroll-behavior:none}#game{position:fixed;inset:0}#first{position:absolute;left:6vw;bottom:8vh;font:18px sans-serif}</style>
 ${Object.keys(map).length ? `<script type="importmap">${JSON.stringify({ imports: map })}</script>\n` : ''}</head>

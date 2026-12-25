@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { standIn } from '../tools/lib/stand-in.mjs';
 import { App } from '../base/app.js';
 import bare from './fixtures/bare.js';
+import posts from './fixtures/posts/game.js';
 
 /** A dot that runs right and says something each half second. The show keeps a spring, a trail and dice of its own, only in draw(). */
 const kept = () => { const k = { x: 0, trail: [], puffs: [], frames: 0, late: 0, dice: 0 }; return k; };
@@ -25,6 +26,12 @@ test('a view: what the show keeps in draw() is where a player would see it, and 
   await app.openView('there'); assert.ok(app.match.world.x > 4 && app.match.world.x < 4 + 1.5 / 60, `${app.match.world.x}`);
   await app.openView('short'); assert.equal(app.match.tick, 30); assert.equal(seen.frames, 30);
   await app.openView('end'); assert.equal(app.screen, 'over'); assert.ok(app.data.won);
+});
+test('a view can show what comes after the end, however long the end screen waits; a game that stops there stays there', async () => {
+  const go = async (more) => { const env = await standIn({ w: 640, h: 360 }), app = new App({ ...posts, ...more }, { env, root: env.root }); app.byHand = true; await app.open(); return app; }, app = await go();
+  await app.openView('end'); assert.ok(app.match.result.won && app.match.world.rain < 0.05); assert.equal(app.screen, 'play');
+  await app.openView('rain'); assert.ok(Math.abs(app.match.world.rain - 3) < 0.05, `${app.match.world.rain}`); assert.equal(app.screen, 'play', 'though a player would have the end screen by now');
+  const still = await go({ goesOn: false }); await still.openView('rain'); assert.ok(still.match.result.won && still.match.world.rain < 0.05);
 });
 test('a view is the same each time, played on or not, and dice in the show too', async () => {
   const { app, seen, env } = await open({ views: { run: { seconds: 5, bot: 'able' } }, bots: { able: (w, me, { rng, memory }) => ({ move: [(memory.way = (memory.way ?? 0) * 0.9 + rng() * 0.1), 0] }) } });

@@ -48,6 +48,7 @@ For `aim` and `point`, the show sets `seat.project = (x, y) => ({ x, y })`: from
 export default {
   id, title, stage: 'flat' | 'three',
   seats: { most: 1, dropIn: false },        // most: 2 to 4 gives "play together" and a lobby
+  //  together: true                           they play with each other, not against: nobody asks for a winner
   //  fill: 4, rivals: 'able'                  computer players take the empty seats: a robot's name, a list, or (i, options) => name.
   //                                           The rules see 4 seats like any others; ctx.people says how many are real
   lasts: 300, linger: 1.2,                  // longest play in seconds, for the tools; pause before the end screen
@@ -84,9 +85,10 @@ Keys for sticks: `'WASD'`, `'Arrows'`, `'IJKL'`, `'Sides'` (A D and ← →, whe
 
 **Numbers** worth tuning: `{ speed: { v: 4, min: 1, max: 12, say: 'Speed' } }`. Dev mode makes a slider of each: press ` , or both sticks in, or three fingers, while the game is paused. It is yours, not the player's: no menu of a finished game names it. `dev: [{ say: 'Skip to the boss', do: (app) => ... }]` adds buttons.
 
-**Robots** press actions: `able: (world, me, { t, rng, n, memory }) => ({ move: [1, 0], throw: 1, look: [0.02, 0], aim: { x: 1, y: 0 }, point: [0.5, 0.5] })`. A button left out is let go; to press again, let go first. Write four: `able`, `clumsy` (late and imprecise, like a person), `without` (good, but ignores this game's own rule), `idle`. Two more come with the base and fit any game: `masher` hammers everything, `leaner` holds everything; if one does well the check fails. The mind also gets `actions` and `ctx`.
+**Robots** press actions: `able: (world, me, { t, rng, n, memory }) => ({ move: [1, 0], throw: 1, look: [0.02, 0], aim: { x: 1, y: 0 }, point: [0.5, 0.5] })`. A button left out is let go; to press again, let go first. Write four: `able`, `clumsy` (late and imprecise, like a person), `without` (good, but ignores this game's own rule), `idle`. More come with the base and fit any game: `masher` hammers everything, `leaner` holds everything; if one does well the check fails. The mind also gets `actions`, `ctx` and `game`.
+**`late`** is your own `able` with a new player's hands: it sees a quarter of a second late, changes its mind four times a second at most, presses a little early or late and now and then not at all. You write nothing for it; it needs an `able` that decides from the `world` it is given, and keeps what it remembers in `memory`. The check says how it does beside `able`, start by start, and which level is the wall. `practised` is the same player after an evening (`--bot practised`): a level that stops `late` and not `practised` can be learnt, but isn't a first level. Both play as boldly as `able` does, where a person would slow down, so in a race they look worse than people are. The numbers are `HANDS` in `base/match.js`.
 
-**Views** are the moments you want to look at: `busy: { seed: 3, bot: 'able', seconds: 40, until: (w) => w.wave === 3, set: (w) => { ... }, screen: 'play', after: (app) => { ... } }`. `match: false` for a title with nothing behind it.
+**Views** are the moments you want to look at: `busy: { seed: 3, bot: 'able', seconds: 40, until: (w) => w.wave === 3, set: (w) => { ... }, screen: 'play', after: (app) => { ... } }`. `match: false` for a title with nothing behind it. `later: 2` goes on for two seconds after `until` came true or the play ended, to see the crowd leave or the rain start (after an end, only with `goesOn`). A player sees `linger` seconds of that before the end screen.
 **Clips** are the demo loop on the title and what gets filmed: `{ chase: { seed: 2, bot: 'able', seconds: 9, set(w) {} } }`.
 
 ## The show
@@ -143,7 +145,7 @@ title(ui, pane, app) {
 | `node tools/new.mjs <id> --title "..." --stage three` | the folder |
 | `node tools/alike.mjs <id> --idea` | the sheet against every game before it |
 | `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
-| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch` |
+| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked |
 | `node tools/feel.mjs <id> [action] [--no-pictures] [--set speed=5]` | what a press does, measured: how soon the world, the screen and a sound answer, how it grows, overshoots and stops, what gets no answer. Curves in `out/<id>/feel.png`. In 3D it watches the camera too, and if show.js returns `hero: () => ({ x, y, z })`, whether it loses the player |
 | `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view |
 | `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known |

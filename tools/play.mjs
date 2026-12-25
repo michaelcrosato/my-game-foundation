@@ -1,15 +1,18 @@
 // Plays a game with robots, many times, with no picture. How long it lasts, who wins, what happens, whether it's fair.
-//   node tools/play.mjs <game> [--bot able,clumsy,idle,masher,leaner] [--seeds 20] [--seconds 240] [--set speed=5] [--with skill=2]
+//   node tools/play.mjs <game> [--bot able,clumsy,late,masher] [--seeds 20] [--seconds 240] [--set speed=5] [--with skill=2] [--limit 180]
 //   node tools/play.mjs <game> --seats 4 --bot able+clumsy      robots mixed round the seats; wins are counted seat by seat
 // --set changes a number, --with an option of the play, --device touch plays as a phone does, with the game's touch help.
 // Every level at once: --with level=0..5 plays each of the six, --with tries each start that `tries` in game.js names, and the first level too.
-// masher (hammers everything) and leaner (holds everything) come with the base. Robots show that a game can be finished
-// and where nothing happens. They can't show that it is fun.
+// These come with the base: masher (hammers everything), leaner (holds everything), late (the game's able robot with a new
+// player's eyes and thumbs) and practised (the same after an evening of it). late plays unasked beside the game's own.
+// Plays go side by side. After --limit seconds it stops and says what it left out.
+// Robots show that a game can be finished and where nothing happens. They can't show that it is fun.
 import { loadGame } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
-import { playOut, plainNumbers, ANY_BOTS } from '../base/match.js';
+import { playsOf } from './lib/plays.mjs';
+import { plainNumbers, ANY_BOTS } from '../base/match.js';
 const args = readArgs(), id = args._[0];
-if (!id) { console.log('node tools/play.mjs <game> [--bot able,clumsy,masher] [--seeds 20] [--seconds 240] [--seats 1] [--set name=value] [--with option=value | option=0..5 | tries] [--device touch]'); process.exit(1); }
+if (!id) { console.log('node tools/play.mjs <game> [--bot able,clumsy,masher] [--seeds 20] [--seconds 240] [--seats 1] [--set name=value] [--with option=value | option=0..5 | tries] [--device touch] [--limit 180]'); process.exit(1); }
 const game = await loadGame(id), numbers = plainNumbers(game.numbers);
 const pairs = (t) => (t ? String(t).split(',').map((p) => p.split('=')) : []), stop = (t) => { console.error(t); process.exit(1); };
 for (const [k, v] of pairs(args.set)) { if (!(k in numbers)) stop(`No number called "${k}". There are: ${Object.keys(numbers).join(', ')}`); numbers[k] = +v; }
@@ -21,22 +24,25 @@ else for (const [k, v = 'true'] of pairs(args.with)) {
   const run = v.match(/^(\d+)\.\.(\d+)$/), values = run ? Array.from({ length: Math.max(0, run[2] - run[1]) + 1 }, (_, i) => +run[1] + i) : [v === 'true' ? true : v === 'false' ? false : v === '' || Number.isNaN(+v) ? v : +v];
   starts = starts.flatMap((o) => values.map((x) => ({ ...o, [k]: x })));
 }
-const bots = args.bot ? String(args.bot).split(',') : Object.keys(game.bots ?? {}), seeds = +(args.seeds ?? 20), seconds = +(args.seconds ?? game.lasts ?? 240), seats = +(args.seats ?? 1);
+const bots = args.bot ? String(args.bot).split(',') : [...Object.keys(game.bots ?? {}), ...(game.bots?.able ? ['late'] : [])], seeds = +(args.seeds ?? 20), seconds = +(args.seconds ?? game.lasts ?? 240), seats = +(args.seats ?? 1);
 for (const b of bots.flatMap((x) => x.split('+'))) if (!game.bots?.[b] && !ANY_BOTS[b]) stop(`No robot called "${b}". There are: ${Object.keys({ ...game.bots, ...ANY_BOTS }).join(', ')}`);
 const mid = (l) => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : NaN; };
-for (const options of starts) for (const bot of bots) {
-  const runs = [], heard = {}, bad = [], bySeat = {}, t0 = process.hrtime.bigint();
-  for (let i = 1; i <= seeds; i++) {
-    const r = playOut(game, { seed: args.seed ?? i, seats, bot: bot.split('+'), seconds, numbers, options, device: args.device ?? null });
-    runs.push(r); if (r.bad) bad.push(`seed ${i}: ${r.bad}`);
-    for (const k in r.heard) heard[k] = (heard[k] ?? 0) + r.heard[k] / seeds;
-    const w = r.match.result?.winner; if (w != null) bySeat[w] = (bySeat[w] ?? 0) + 1;
-  }
-  const over = runs.filter((r) => r.over), won = over.filter((r) => r.match.result.won), keys = new Set(over.flatMap((r) => Object.keys(r.match.result).filter((k) => typeof r.match.result[k] === 'number' && k !== 'seconds' && k !== 'winner')));
-  const fast = (runs.reduce((s, r) => s + r.seconds, 0) / (Number(process.hrtime.bigint() - t0) / 1e9)) | 0;
-  console.log(`\n${starts.length > 1 ? `${Object.entries(options).map(([k, v]) => `${k} ${v}`).join(', ') || 'as it starts'} · ` : ''}${bot}: ${over.length} of ${seeds} ended, ${won.length} won${over.length ? `, half were over by ${mid(over.map((r) => r.seconds)).toFixed(0)} s` : ''} (${fast}x real time)`);
-  if (Object.keys(bySeat).length) console.log(`  wins by seat: ${Array.from({ length: runs[0].match.count }, (_, i) => `${i + 1} (${i < seats ? bot.split('+')[i % bot.split('+').length] : 'computer'}) ${bySeat[i] ?? 0}`).join(', ')}`);
-  for (const k of keys) { const v = over.map((r) => r.match.result[k]).filter((x) => typeof x === 'number'); console.log(`  ${k}: ${Math.min(...v).toFixed(1)} to ${Math.max(...v).toFixed(1)}, middle ${mid(v).toFixed(1)}${v.length < over.length ? ` (in ${v.length} of ${over.length})` : ''}`); }
+// The plays go side by side, the first of every row before the second of any, so that when time is up each row has some.
+const all = playsOf(id), limit = +(args.limit ?? 180), rows = starts.flatMap((options) => bots.map((bot) => ({ options, bot, runs: [] }))), broke = (e) => { all.close(); stop(e.stack ?? String(e)); };
+const jobs = Array.from({ length: seeds }, (_, i) => rows.map((row) => all.play({ seed: args.seed ?? i + 1, seats, bot: row.bot.split('+'), seconds, numbers, options: row.options, device: args.device ?? null }).then((r) => { if (r) row.runs.push({ ...r, seed: args.seed ?? i + 1 }); }, broke))).flat();
+const clock = setTimeout(() => all.close(), limit * 1000); await Promise.all(jobs); clearTimeout(clock); all.close();
+const nameOf = (row) => `${starts.length > 1 ? `${Object.entries(row.options).map(([k, v]) => `${k} ${v}`).join(', ') || 'as it starts'} · ` : ''}${row.bot}`;
+for (const row of rows) {
+  const { bot, runs } = row, of = runs.length, heard = {}, bySeat = {}; if (!of) continue;
+  runs.sort((a, b) => a.seed - b.seed);
+  for (const r of runs) { for (const k in r.heard) heard[k] = (heard[k] ?? 0) + r.heard[k] / of; if (r.winner != null) bySeat[r.winner] = (bySeat[r.winner] ?? 0) + 1; }
+  const over = runs.filter((r) => r.over), won = over.filter((r) => r.won), keys = new Set(over.flatMap((r) => Object.keys(r.numbers).filter((k) => k !== 'seconds' && k !== 'winner'))), bad = runs.filter((r) => r.bad).map((r) => `seed ${r.seed}: ${r.bad}`);
+  const fast = (runs.reduce((s, r) => s + r.seconds, 0) / (runs.reduce((s, r) => s + r.ms, 0) / 1000)) | 0;
+  console.log(`\n${nameOf(row)}: ${over.length} of ${of} ended, ${won.length} won${over.length ? `, half were over by ${mid(over.map((r) => r.seconds)).toFixed(0)} s` : ''} (${fast}x real time)`);
+  if (Object.keys(bySeat).length) console.log(`  wins by seat: ${Array.from({ length: runs[0].count }, (_, i) => `${i + 1} (${i < seats ? bot.split('+')[i % bot.split('+').length] : 'computer'}) ${bySeat[i] ?? 0}`).join(', ')}`);
+  for (const k of keys) { const v = over.map((r) => r.numbers[k]).filter((x) => x !== undefined); console.log(`  ${k}: ${Math.min(...v).toFixed(1)} to ${Math.max(...v).toFixed(1)}, middle ${mid(v).toFixed(1)}${v.length < over.length ? ` (in ${v.length} of ${over.length})` : ''}`); }
   console.log(`  each play: ${Object.entries(heard).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v < 10 ? v.toFixed(1) : Math.round(v)}`).join(', ') || 'nothing was said'}`);
   if (bad.length) { console.log(`  BROKEN NUMBERS: ${bad.join('; ')}`); process.exitCode = 1; }
 }
+const got = rows.map((r) => r.runs.length), left = rows.length * seeds - got.reduce((a, b) => a + b, 0), none = rows.filter((r) => !r.runs.length);
+if (left) console.log(`\nTime was up after ${limit} s: ${left} of ${rows.length * seeds} plays were left out. ${none.length ? `Never played: ${none.map(nameOf).join('; ')}. ` : ''}${none.length < rows.length ? `Each row above has ${Math.min(...got.filter(Boolean))} to ${Math.max(...got)} of its ${seeds}. ` : ''}For all of them: --limit ${Math.ceil(limit * rows.length * seeds / Math.max(1, rows.length * seeds - left) / 10) * 11}. Or ask for fewer: --seeds, --bot.`);

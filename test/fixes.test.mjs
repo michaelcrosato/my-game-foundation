@@ -71,6 +71,16 @@ test('a press left over from the game does not pick on the end screen', async ()
   const { app, env } = await open({ ...bare, linger: 0, bots: {}, begin: () => ({ who: [] }), step(w, { end, tick }) { if (tick > 5) end({ won: true }); } }); app.play({ seed: 1 }); env.run(app, 12); assert.equal(app.screen, 'over');
   env.key('Enter'); env.run(app); env.key('Enter', false); env.run(app, 2); assert.equal(app.screen, 'over'); env.run(app, 40); env.key('Enter'); env.run(app, 2); assert.equal(app.screen, 'play');
 });
+test('a stick or d-pad held since play moves nothing on the end screen until it has been let go', async () => {
+  const rows = ['next', 'again', 'quit'], over = (ui) => { ui.begin('over', { first: 'next' }); rows.forEach((id, i) => ui.item(id, 100, 100 + i * 60, 200, 50)); };
+  const { app, env } = await open({ ...bare, linger: 0, bots: {}, screens: { over }, begin: () => ({ who: [] }), step(w, { end, tick }) { if (tick > 20) end({ won: true }); } }), pad = env.pad(0);
+  const held = { stick: [() => pad.stick('L', 0, 1), () => pad.stick('L', 0, 0)], dpad: [() => pad.set(13), () => pad.set(13, 0)], key: [() => env.key('KeyS'), () => env.key('KeyS', false)] };
+  for (const [how, [push, letGo]] of Object.entries(held)) {
+    app.play({ seed: 1 }); env.run(app, 2); push(); env.run(app, 120); assert.equal(app.screen, 'over'); assert.equal(app.ui.focus, 'next', `${how}: held for a second and a half`);
+    if (how === 'stick') { pad.stick('L', 0, 0.5); env.run(app, 2); push(); env.run(app, 2); assert.equal(app.ui.focus, 'next', 'half way back is not let go'); }
+    letGo(); env.run(app, 2); push(); env.run(app, 2); assert.equal(app.ui.focus, 'again', `${how}: a new push moves it`); env.run(app, 26); assert.equal(app.ui.focus, 'quit', `${how}: and repeats while held`); letGo(); env.run(app, 2); app.quit(); env.run(app, 2); app.ui.memory.clear();
+  }
+});
 test('robots play behind the title in silence, and a real play begins clean', async () => {
   const { app, env } = await open({ ...bare, behind: 'one' }); env.run(app, 30); assert.equal(app.screen, 'title'); assert.ok(app.match.world.who[0].x > -1 + 0.5 * 0.4); assert.equal(app.sound.heard.length, 0);
   app.play({ seed: 1 }); env.run(app, 2); assert.equal(app.behind, false); assert.equal(app.match.people, 1); assert.equal(app.rivals[0], null);

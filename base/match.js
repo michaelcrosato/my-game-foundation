@@ -2,7 +2,7 @@
 // The app runs one in step with the screen. The tools run thousands, as fast as they go. It is the same code.
 
 import { makeRng } from './rng.js';
-import { Seat } from './input/seat.js';
+import { Seat, Intent } from './input/seat.js';
 import { readActions } from './input/actions.js';
 
 /** { speed: 4, jump: { v: 9, min: 4, max: 16, say: 'Jump height' } } -> the plain values the rules read */
@@ -73,22 +73,73 @@ export function badNumber(value, path = 'world', depth = 0) {
 
 /** A player made of code. It holds a real seat and presses real actions, so what it can do a player can. */
 export class Robot {
-  /** @param {(world:any, me:number, o:{rng:any, n:any, t:number, memory:any, ctx:any})=>any} mind */
+  /** @param {(world:any, me:number, o:{rng:any, n:any, t:number, memory:any, ctx:any, actions:any, game:any})=>any} mind */
   constructor(game, mind, index = 0, seed = 1, device = null) {
     this.seat = new Seat(index, readActions(game.actions), {}); this.seat.device = device;
     this.mind = mind; this.index = index; this.memory = {}; this.rng = makeRng(`robot/${seed}/${index}`);
   }
   intent(match) {
-    this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx, actions: this.seat.actions }) ?? {});
+    this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx, actions: this.seat.actions, game: match.game }) ?? {});
     return this.seat.sample(match.ctx.dt);
   }
 }
 
-// Two robots that fit any game: one hammers everything, one leans on everything. If either does well, the game has a hole.
+/** Plain data again, all the way down: a world as it is now, to look at later. */
+export const copyOf = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(copyOf) : Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : structuredClone(v));
+
+/**
+ * What a person's eyes and thumbs do, in seconds. Pressing at the sight of something simple takes 0.2 to 0.3 s, and a choice
+ * longer. But people learn to play ahead: they press for where things will be, and are out by some hundredths, not by a quarter.
+ * sees: how old what they see is. change: the least time between two decisions. thumb: how early or late a press lands, at most.
+ * push: how far off a stick is pushed, as a part of its way. miss: how many presses never happen.
+ */
+export const HANDS = {
+  late: { sees: 0.25, change: 0.25, thumb: 0.12, push: 0.15, miss: 0.06 },          // someone new to the game
+  practised: { sees: 0.2, change: 0.2, thumb: 0.05, push: 0.08, miss: 0.02 },     // after an evening of it
+};
+/**
+ * The game's own able mind with a person's hands. It is shown the world as it was, played on in its head with the real rules to
+ * where its thumbs are now: it knows what its own hands did, as anyone does, and what anyone or anything else did only when it sees it.
+ * (Without that it steers by what it hasn't felt yet, swings from side to side and calls half of all games hopeless.)
+ * What it can't tell you: it plays as boldly as the able one, where a person with slow hands slows down. And a surprise that the
+ * world already holds, like a timer about to go off, it sees coming a moment early.
+ */
+const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
+  const { ctx, rng, actions, game } = o, now = ctx.tick, steps = (s) => Math.round(s / ctx.dt), ahead = steps(thumb), none = () => {};
+  // seen: worlds on their way to its eyes. world, at: the one in its head, and the step it has got to. thumbs: what each will do, and at which step
+  const m = (o.memory.hands ??= { at: 0, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, press: -99, stick: 0 });
+  const thumbsAt = (step) => Object.fromEntries(Object.entries(m.thumbs).map(([a, list]) => [a, list.findLast((x) => x[0] <= step)?.[1]]));
+  if (now) m.did[(now - 1) % 256] = ctx.seats;
+  if (now % steps(change) === 0) m.seen.push([now, copyOf(world), ctx.seats]);
+  if (m.seen[0]?.[0] <= now - steps(sees)) { [m.at, m.world, m.others] = m.seen.shift(); m.seat = new Seat(me, actions, {}); m.seat.want(thumbsAt(now - 1)); m.seat.sample(ctx.dt); }
+  for (; m.at < now + ahead; m.at++) {
+    let mine = m.did[m.at % 256]?.[me]; if (m.at >= now) { m.seat.want(thumbsAt(m.at)); mine = m.seat.sample(ctx.dt); }
+    game.step(m.world, { ...ctx, rng, t: m.at * ctx.dt, tick: m.at, seats: Array.from({ length: ctx.count }, (_, i) => (i === me ? mine : m.others?.[i] ?? new Intent())), say: none, offer: none, end: none });
+  }
+  const t = m.at * ctx.dt, want = game.bots?.able?.(m.world, me, { ...o, t, ctx: { ...ctx, t, tick: m.at }, memory: m.own }) ?? {};
+  const slip = () => now + Math.round(rng() * 2 * ahead), off = () => 1 + (rng() * 2 - 1) * push, fresh = now >= m.stick; if (fresh) m.stick = now + steps(change);
+  for (const { name, kind } of Object.values(actions)) {
+    const w = want[name], list = m.thumbs[name], put = (step, v) => list.push([Math.max(step, list.at(-1)?.[0] ?? 0), v]);
+    if (kind === 'button') {
+      const last = list.at(-1) ?? [0, 0];
+      if (!!w === !!m.was[name]) { if (last[1] && w && fresh && +w !== last[1]) put(slip(), +w); }                      // a trigger, pulled further or less far
+      else if (!w) { if (last[1]) put(Math.max(slip(), last[0] + steps(0.05)), 0); }
+      else { const step = Math.max(slip(), m.press + steps(change)); if (step <= now + 2 * steps(change) + 2 * ahead && rng() >= miss) put((m.press = step), +w); }   // the thumbs work through what they were told, up to a point
+      m.was[name] = w;
+    } else if (kind === 'look') put(m.at, w && [w[0] * off(), w[1] * off()]);
+    else if (fresh) { const [x, y] = Array.isArray(w) ? w : [w?.x, w?.y]; put(slip(), w && (kind === 'point' ? [x + (off() - 1) * 0.1, y + (off() - 1) * 0.1] : [x * off(), y * off()])); }
+    while (list[1]?.[0] < now) list.shift();
+  }
+  return thumbsAt(now);
+};
+
+// The robots that fit any game: one hammers everything, one leans on everything, and if either does well the game has a hole.
+// `late` and `practised` are the game's own able mind with a person's hands: what they can't do, few people will.
 const some = (rng, a) => (a.kind === 'button' ? rng() < 0.5 : a.kind === 'look' ? [(rng() - 0.5) * 0.12, (rng() - 0.5) * 0.06] : a.kind === 'point' ? [rng(), rng()] : [rng() * 2 - 1, rng() * 2 - 1]);
 export const ANY_BOTS = {
   masher: (world, me, { rng, memory: m, t, actions }) => { if (!(t < m.next)) { m.next = t + 0.05 + rng() * 0.2; m.want = Object.fromEntries(Object.values(actions).map((a) => [a.name, some(rng, a)])); } return m.want; },
   leaner: (world, me, { rng, memory: m, t, actions }) => { if (!(t < m.next)) { m.next = t + 3 + rng() * 5; m.way = [rng() * 2 - 1, rng() * 2 - 1]; } return Object.fromEntries(Object.values(actions).map((a) => [a.name, a.kind === 'button' ? 1 : a.kind === 'look' ? [m.way[0] * 0.01, 0] : a.kind === 'point' ? [m.way[0] / 2 + 0.5, m.way[1] / 2 + 0.5] : m.way])); },
+  late: handsOf(HANDS.late), practised: handsOf(HANDS.practised),
 };
 export const mindOf = (game, name) => game.bots?.[name] ?? ANY_BOTS[name] ?? (() => ({}));
 /** Which robot plays an empty place: seats.rivals is a name, a list of names, or (i, options) => name. */

@@ -75,20 +75,20 @@ async function robots() {
   } catch (e) { look(`A play can't be saved in the middle: ${e.message}`); }
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
   const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
-  const of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...ANY_BOTS };
-  const played = Object.keys(table).map((bot) => many(of, { bot, score: true }).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
-  const touched = helps ? many(3, { device: 'touch' }) : null, tried = (game.tries ?? []).map((options) => many(3, { options }));
-  const crowd = most > 1 ? many(1, { seed: 's', seats: most }) : null, equal = most > 1 ? many(args.quick ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
-  for (const p of [touched, crowd, equal, ...tried]) p?.catch(() => {});                  // one that breaks is told where it is waited for
+  const { practised, ...any } = ANY_BOTS, of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...any };
+  const played = Object.keys(table).map((bot) => many(bot === 'late' ? of * 2 : of, { bot, score: true }).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
+  const touched = helps ? many(3, { device: 'touch' }) : null, tries = game.tries ?? [], tried = tries.map((options) => many(3, { options, score: true })), slow = tries.map((options) => many(args.quick ? 2 : 5, { options, score: true, bot: 'late' }));
+  const crowd = most > 1 ? many(1, { seed: 's', seats: most }) : null, together = !!game.seats?.together, equal = most > 1 ? many(args.quick || together ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
+  for (const p of [touched, crowd, equal, ...tried, ...slow]) p?.catch(() => {});                  // one that breaks is told where it is waited for
   await Promise.all(played);
-  const plays = Object.values(table).flat(), ms = plays.reduce((s, r) => s + r.ms, 0) / plays.reduce((s, r) => s + r.steps, 0);
+  const plays = Object.entries(table).filter(([n]) => n !== 'late').flatMap(([, rs]) => rs), ms = plays.reduce((s, r) => s + r.ms, 0) / plays.reduce((s, r) => s + r.steps, 0);
   if (ms > 3) look(`One step of the rules takes ${ms.toFixed(1)} ms here. A phone has about 8 ms for everything.`);
-  const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => table[n].reduce((s, r) => s + r.score, 0) / of;
+  const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => table[n].reduce((s, r) => s + r.score, 0) / table[n].length;
   if (!over('able')) fail(`The able robot never reached an end in ${lasts} s. Can the game be finished? (game.lasts sets how long a play may take.)`);
   if (table.able.some((r) => r.says) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
   for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
   if (helps && over('able') && !(await touched).some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?');
-  for (const [i, o] of (game.tries ?? []).entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
+  for (const [i, o] of tries.entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
   if (!bots.clumsy) look('No bots.clumsy (late, imprecise). The able robot shows it can be done, not that a person can.');
   if (!bots.without) look("No bots.without: a robot that plays well but ignores the game's main idea. If it does as well as the able one, the idea doesn't matter yet.");
@@ -96,11 +96,35 @@ async function robots() {
     const a1 = score('able'), w1 = score('without');
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }
-  say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${of} won, ${over(n)}/${of} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
+  say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
+  if (over('able')) await slowHands([{}, ...tries], [table.able, ...await Promise.all(tried)], [table.late, ...await Promise.all(slow)], many);
   if (most > 1) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
-    const by = {}; let games = 0; for (const { winner: w } of await equal) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
-    if (!games) look(`With ${most} players no play says who won. Give end() a winner: the seat's number, from 0.`); else { say(`${most} equal robots: wins by seat ${Array.from({ length: most }, (_, i) => by[i] ?? 0).join(', ')} of ${games}`); const top = Math.max(...Object.values(by)); if (games >= 20 && top > games * (1 / most + 0.3)) look(`One seat wins ${top} of ${games} plays between equal robots. Is its starting place better?`); } }
+    const by = {}, rs = await equal; let games = 0; for (const { winner: w } of rs) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
+    if (together) { say(`${most} together: ${rs.filter((x) => x.won).length} of ${rs.length} won, ${rs.filter((x) => x.over).length} ended`); if (over('able') && !rs.some((x) => x.over)) fail(`With ${most} players together no play reaches an end.`); }
+    else if (!games) look(`With ${most} players no play says who won. Give end() a winner: the seat's number, from 0. Or say seats: { together: true } if they play together.`); else { say(`${most} equal robots: wins by seat ${Array.from({ length: most }, (_, i) => by[i] ?? 0).join(', ')} of ${games}`); const top = Math.max(...Object.values(by)); if (games >= 20 && top > games * (1 / most + 0.3)) look(`One seat wins ${top} of ${games} plays between equal robots. Is its starting place better?`); } }
   all.close();
+}
+
+/** How a new player's hands do beside perfect ones, start by start: `late` against `able`. A level can be fine for the one and a wall for the other. */
+async function slowHands(starts, able, late, many) {
+  const mean = (l) => l.reduce((s, x) => s + x, 0) / (l.length || 1), wins = (rs) => rs.filter((r) => (rs.says ? r.won : r.over)).length, about = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'the first';
+  const rows = starts.map((o, i) => {
+    const a = able[i], l = late[i]; a.says = l.says = a.some((r) => r.says);
+    const share = (wins(l) / l.length) / (wins(a) / a.length || 1), time = mean(l.map((r) => r.seconds)) / mean(a.map((r) => r.seconds)), score = mean(a.map((r) => r.score)) > 0 ? mean(l.map((r) => r.score)) / mean(a.map((r) => r.score)) : 1;
+    // how far behind: by how much longer it takes, since falls cost time, or by the score where nobody wins or loses; and by how few get there at all
+    const slower = a.says ? time : 1 / Math.max(score, 0.05);
+    return { o, a, l, share, slower, behind: slower / Math.max(share, 0.05), how: `${wins(l)}/${l.length} ${a.says ? 'won' : 'ended'} in ${mean(l.map((r) => r.seconds)).toFixed(0)} s (${mean(a.map((r) => r.seconds)).toFixed(0)})` };
+  });
+  const worst = rows.slice().sort((x, y) => y.behind - x.behind)[0], first = rows[0], told = new Set(), far = (r) => (r.share < 0.9 ? `${r.a.says ? 'wins' : 'ends'} ${wins(r.l)} of ${r.l.length}, able ${wins(r.a)} of ${r.a.length}` : r.a.says ? `takes ${r.slower.toFixed(1)} times as long as able` : `scores ${mean(r.l.map((x) => x.score)).toFixed(1)}, able ${mean(r.a.map((x) => x.score)).toFixed(1)}`);
+  say(`late, the able robot with a new player's hands: ${rows.map((r) => `${rows.length > 1 ? `${about(r.o)} ` : ''}${r.how}`).join('; ')}. In brackets, able.${rows.length > 1 ? ` Hardest for it is ${about(worst.o)}: it ${far(worst)}.` : ''}`);
+  // The first minute is for slow hands, so the first start is told sooner than a later one. 1.8 comes from one game: late took 2.1 times as long
+  // as able on a first level that two players called far too steep, and 1.5 times once it was eased. 3 is a guess: levels of 2 to 3 are common
+  const stuck = (r, times) => r.share < 0.5 || r.slower >= times;
+  for (const r of [first, worst]) {
+    if (told.has(r) || !stuck(r, r === first ? 1.8 : 3)) continue; told.add(r);
+    const p = await many(r.l.length, { options: r.o, bot: 'practised', score: true }); p.says = r.a.says;
+    look(`${rows.length > 1 ? `${r === first ? 'The first start' : `${about(r.o)} is the wall: it`}` : 'The game'} may be too hard for new hands: late ${far(r)}. After practice: ${wins(p)} of ${p.length} in ${mean(p.map((x) => x.seconds)).toFixed(0)} s.`);
+  }
 }
 
 async function onePlace(at) {

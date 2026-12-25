@@ -42,7 +42,7 @@ Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down t
 - **They always know why they're going on.** The big one, the moon, the last bell is in sight from the first second, and every win changes the place. One marker at a time, and it doesn't hop about.
 - **Reasons for another go:** three things to do in each part (get through, find them all, be quick), something that opens, a best to beat, and for the good ones something harder.
 - **The first ten seconds:** they see where they are, who they are and what they want, often the big thing waiting at the end. A sign shows the right button at the spot where it's needed and goes once it's been used.
-- The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't. Levels chosen by an option go in `tries` in game.js, or nothing but the first is ever checked: `--with tries` plays them all.
+- The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't. `late` comes free: your able robot with a new player's hands. On the first level it should take well under twice as long as `able`; on a later one, three times as long is a wall. Levels chosen by an option go in `tries` in game.js, or nothing but the first is ever checked: `--with tries` plays them all.
 
 This is the cheapest moment to change your mind. Use it.
 

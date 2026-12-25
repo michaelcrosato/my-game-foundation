@@ -5,7 +5,8 @@
 //   - a tap shorter than a step still counts as one press, and a press is never counted twice;
 //   - taking up another device lets go of the first, so nothing stays held behind;
 //   - losing focus lets go of everything;
-//   - a button that closed a menu does nothing in the game until it is let go.
+//   - a button that closed a menu does nothing in the game until it is let go;
+//   - a stick or button held since play does nothing in a menu until it is let go.
 
 import { MENU_ACTIONS } from './actions.js';
 import { nameOf } from './glyphs.js';
@@ -198,29 +199,33 @@ export class Seat {
   // ---- what the menus read, once a frame ----
   menu(dt) {
     const out = {};
-    const st = this.axes.pad, tilt = { left: st[0] < -0.6, right: st[0] > 0.6, up: st[1] < -0.6, down: st[1] > 0.6 };
+    const st = this.axes.pad; if (Math.hypot(st[0], st[1]) < 0.3) this.stickWaits = false;
+    const go = !this.stickWaits, tilt = { left: go && st[0] < -0.6, right: go && st[0] > 0.6, up: go && st[1] < -0.6, down: go && st[1] > 0.6 };
     for (const [name, ids] of Object.entries(MENU_ACTIONS)) {
       const last = this.menus.get(name) ?? { n: 0, t: 0, tilt: false };
       let n = 0;
       for (const id of [...ids, `do:menu.${name}`]) n += this.buttons.get(id)?.n ?? 0;
+      const down = this.strength(ids) >= 0.5, waits = !!last.waits && down;
       let hit = n > last.n, t = 0;
       if (name in tilt) {                                  // directions repeat while held
         if (tilt[name] && !last.tilt) hit = true;
-        if (tilt[name] || this.strength(ids) >= 0.5) {
+        if (tilt[name] || (down && !waits)) {
           t = last.t + dt;
           if (t > 0.42) { hit = true; t -= 0.11; }
         }
       }
-      this.menus.set(name, { n, t, tilt: tilt[name] ?? false });
+      this.menus.set(name, { n, t, tilt: tilt[name] ?? false, waits });
       out[name] = hit;
     }
     return out;
   }
+  /** A menu opens: what is held now was held in the game. It does nothing here until it is let go, a stick until it is back in the middle. */
   menusCaughtUp() {
+    this.stickWaits = Math.hypot(this.axes.pad[0], this.axes.pad[1]) >= 0.3;
     for (const [name, ids] of Object.entries(MENU_ACTIONS)) {
       let n = 0;
       for (const id of [...ids, `do:menu.${name}`]) n += this.buttons.get(id)?.n ?? 0;
-      this.menus.set(name, { n, t: 0, tilt: true });
+      this.menus.set(name, { n, t: 0, tilt: false, waits: this.strength(ids) >= 0.5 });
     }
   }
 

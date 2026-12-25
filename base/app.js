@@ -218,7 +218,7 @@ export class App {
     if (this.behind) { if (m.result || (this.game.clips[this.game.behind].seconds ?? 8) < m.ctx.t) this.playBehind(); return; }
     if (this.demo && (this.demo.left -= m.ctx.dt) <= 0) { this.nextClip(); return; }
     if (m.result && !this.over) this.over = this.env.performance.now();
-    if (m.result && !this.demo) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); this.ui.deaf = 0.5; } }
+    if (m.result && !this.demo && !this.arriving) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); this.ui.deaf = 0.5; } }
     else this.lingered = 0;
     if (m.result && this.demo) this.demo.left = Math.min(this.demo.left, 1);
   }
@@ -322,22 +322,24 @@ export class App {
   /** Plays a view up to its moment: once by itself, to learn when that is and what the robots did, then again with the show. */
   playTo(name, v, data, goOn) {
     const setup = this.clipSetup(v), fresh = () => { const m = new Match(this.game, setup); v.set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', v.seed ?? 1)]; };
-    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? 0) / first.ctx.dt), did = []; let there = !v.until;
-    while (did.length < steps && !first.result) { did.push(minds.map((r) => r.intent(first))); first.step(did.at(-1)); if (v.until?.(first.world)) { there = true; break; } }
+    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? 0) / first.ctx.dt), did = [], runs = (m) => !m.result || (v.later && this.game.goesOn); let there = !v.until;
+    const one = () => { did.push(minds.map((r) => r.intent(first))); first.step(did.at(-1)); };
+    while (did.length < steps && !first.result) { one(); if (v.until?.(first.world)) { there = true; break; } }
     if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${v.seconds ?? 0} s${first.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
+    for (let left = Math.round((v.later ?? 0) / first.ctx.dt); left > 0 && runs(first); left--) one();     // the crowd leaves, it starts to rain
     const [match, robots] = fresh();
     this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
     // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough
     this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })));
-    this.hurrying = true;
-    while (match.tick < did.length - LEAD && !match.result) { for (const e of match.step(this.rivals.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); }
+    this.hurrying = this.arriving = true;                      // arriving: the end screen waits, however long after the end the moment is
+    while (match.tick < did.length - LEAD && runs(match)) { for (const e of match.step(this.rivals.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); }
     this.hurrying = false;
     this.go('play', data);
     const { held, quiet } = this; this.held = false; this.quiet = this.sound.deaf = true;
     try {
       // a show may slow the clock for a blow, so there can be more frames than steps. If it stops the clock, the rest is only stepped
-      for (let i = 0; match.tick < did.length && !match.result; i++) { this.clock.most = Math.min(6, did.length - match.tick); if (i < LEAD * 4) this.frame(1 / 60); else this.step(); }
-    } finally { this.clock.most = 6; this.held = held; this.quiet = quiet; this.sound.deaf = false; }
+      for (let i = 0; match.tick < did.length && runs(match); i++) { this.clock.most = Math.min(6, did.length - match.tick); if (i < LEAD * 4) this.frame(1 / 60); else this.step(); }
+    } finally { this.arriving = false; this.clock.most = 6; this.held = held; this.quiet = quiet; this.sound.deaf = false; }
     this.rivals = goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)); this.over = this.lingered = 0;
   }
   /** Quiet, frames go by and the show draws them, but nobody will look: the canvases and the graphics card are asked for next to nothing. */

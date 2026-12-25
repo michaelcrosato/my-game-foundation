@@ -23,7 +23,7 @@ export function step(world, { seats, n, dt, t, tick, rng, options, say, end }) {
 ```
 
 - `n` holds your `numbers`, live. `rng()` is 0 to 1; also `rng.int(6)`, `.range(a, b)`, `.chance(p)`, `.pick(list)`, `.shuffle(list)`, `.weighted([[thing, 3]])`. Never `Math.random()`.
-- `say('hit', { x, y, power })` tells the show and the sounds something happened. `end({ won, score, winner, ... })` ends the play; `winner` is a seat, from 0.
+- `say('hit', { x, y, power })` tells the show and the sounds something happened; the event's `name` is always its own, so call a thing's name something else in there. `end({ won, score, winner, ... })` ends the play; `winner` is a seat, from 0.
 - `offer(i, 'talk', 'Knock')` shows player i that touch button while it does something; `offer(i, 'talk', null)` takes it away.
 - After `end()` nothing steps. With `goesOn: true` in game.js the world runs on until the end screen: a car rolls out, a crowd leaves.
 - `seats[i]` is what player i wants this step:
@@ -52,6 +52,7 @@ export default {
   //                                           The rules see 4 seats like any others; ctx.people says how many are real
   lasts: 300, linger: 1.2,                  // longest play in seconds, for the tools; pause before the end screen
   options: { size: 6 },                     // what a play may be started with: app.play({ options: { size: 8 } })
+  tries: [{ size: 4 }, { size: 8 }],        // every other way to start that has to work: see Levels
   optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
   hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
@@ -62,6 +63,8 @@ export default {
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
 };
 ```
+
+**Levels** that are chosen by an option, `options: { level: 0 }`, need two more lines, or the tools only ever play the first. `tries: [{ level: 1 }, { level: 2 }]` names the others: the check has the able robot finish each, and `node tools/play.mjs <id> --with tries` plays them all with every robot (`--with level=0..5` for a run of them). And a view for each, `cave: { seconds: 20, bot: 'able', options: { level: 2 } }`: words and pictures are only checked where a view goes.
 
 **Actions.** One list for every device; see `docs/CONTROLS.md` for which buttons.
 
@@ -97,7 +100,7 @@ export async function make(app, stage, tell) {
     begin(world) {}, stepped(world, first) {},             // stepped: after each step, to keep places for smooth drawing
     on: { hit(e, app) { ... } },                           // events from say()
     draw(world, alpha, app, dt) {},                        // world is null on the title before any play
-    settle(app) {},                                        // for pictures: see below
+    settle(app) {},                                        // for pictures, seldom needed: see below
   };
 }
 ```
@@ -105,7 +108,7 @@ export async function make(app, stage, tell) {
 - **flat:** `const c = stage.begin()` gives a 2D context in CSS pixels, `stage.w` by `stage.h`. You paint the ground.
 - **three:** `stage.THREE`, `stage.TSL`, `stage.renderer`; `stage.draw(scene, camera)`; `stage.split([{ x, y, w, h, scene, camera }])` for several players; `await stage.ready(scene, camera)` builds shaders behind the loading screen. three.js r186.1 on WebGPU: node materials and TSL, no `ShaderMaterial`, no `EffectComposer`. No lights or tone mapping are set: choose them.
 - **Smooth on fast screens:** `const b = new Blend(); b.keep('boat', [x, y])` in `stepped`, `b.at('boat', alpha)` in `draw`.
-- **settle:** a view is stepped to its moment without drawing, so every event of the last minute reaches `on` at once while `app.hurrying` is true. In `settle`, put springs, puffs, shakes and sliding menus where they'd have ended up. Without it, pictures show a mess that no player sees.
+- **Pictures of a moment:** a view is stepped to a second and a half before it without drawing, and every event up to there reaches `on` at once while `app.hurrying` is true: skip puffs, shakes and sounds then. The rest goes frame by frame with `draw` called as in play, so trails, springs and the camera are where a player would see them. Something that takes longer than that to come right can be put in its place by `settle(app)`, which comes last.
 - **Sounds that last:** `app.sound.steady('engine', (ac, out, t) => { ...; return (v, t) => osc.frequency.setTargetAtTime(v.speed * 4, t, 0.05); })`, then `app.sound.hold('engine', { gain: 0.3, speed })` every frame. They fade by themselves when play stops. `app.sound.ready((ac, buses) => ...)` runs when the browser first allows sound: start music there, on `buses.music`.
 - **3D that catches people out:** `PCFSoftShadowMap` is gone from r186 (use `PCFShadowMap` or `VSMShadowMap`); shadows leak at joints unless `material.shadowSide = THREE.DoubleSide`; three's `mx_worley_noise` crashes the software driver these tools draw with, though not a real card. On the shelf and in three.js, facing 0 looks along -z: `mesh.rotation.y = -face`.
 - `app.settings.shake` (0 to 1) and `app.settings.flashes` (true or false) are the player's: respect them. `app.devices.seats[0].rumble(0.6, 0.3, 120)`.
@@ -140,10 +143,10 @@ title(ui, pane, app) {
 | `node tools/new.mjs <id> --title "..." --stage three` | the folder |
 | `node tools/alike.mjs <id> --idea` | the sheet against every game before it |
 | `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
-| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--seats 4 --bot able+clumsy`, `--device touch` |
+| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch` |
 | `node tools/feel.mjs <id> [action] [--no-pictures] [--set speed=5]` | what a press does, measured: how soon the world, the screen and a sound answer, how it grows, overshoots and stops, what gets no answer. Curves in `out/<id>/feel.png`. In 3D it watches the camera too, and if show.js returns `hero: () => ({ x, y, z })`, whether it loses the player |
-| `node tools/shot.mjs <id> [view] [--big] [--film 2]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. title, pause, settings, controls, over, lobby need no view |
-| `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste |
+| `node tools/shot.mjs <id> [view] [--big] [--film 2]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view |
+| `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known |
 | `node tools/hear.mjs <id> [--mix [clip or view or seconds]]` | the real sound with no speakers: each sound's shape and spectrogram, or all of it as a player hears it, .wav files, and what ears would complain about |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |
 | `node tools/build.mjs <id> [--offline]` | one .html |

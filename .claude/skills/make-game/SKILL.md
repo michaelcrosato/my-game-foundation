@@ -39,7 +39,7 @@ Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down t
 - **A mistake costs seconds.** A safe spot before each hard bit, back in play in under a second, no black screens, nothing done twice.
 - **Reasons for another go:** three things to do in each part (get through, find them all, be quick), something that opens, a best to beat, and for the good ones something harder.
 - **The first ten seconds:** they see where they are, who they are and what they want, often the big thing waiting at the end. A sign shows the right button at the spot where it's needed and goes once it's been used.
-- The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't.
+- The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't. Levels chosen by an option go in `tries` in game.js, or nothing but the first is ever checked: `--with tries` plays them all.
 
 This is the cheapest moment to change your mind. Use it.
 
@@ -56,7 +56,7 @@ This is the cheapest moment to change your mind. Use it.
 
 ## 5. Check, play, look, fix. Two or three rounds
 
-1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It's slow for a big 3D game: `--quick --at laptop` while you work, all four places once at the end.
+1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It says each thing as it finds it, and takes a minute or two for a big 3D game: `--quick --at laptop` while you work, all four places once at the end.
 2. The `play-it` skill, then `look-at-it`, each with a fresh agent that hasn't seen your code, if you can start one.
 3. Fix the worst thing first, not the easiest. Look again. Keep the best round, not the last.
 

@@ -9,7 +9,7 @@ const at = (as, more = {}) => (e) => ({ as, pan: pan(e), pitch: 0.94 + ((e.x ?? 
 export default {
   id: 'thirsty-work', title: 'Thirsty Work',
   stage: 'three',
-  seats: { most: 2, dropIn: false },
+  seats: { together: true, most: 2, dropIn: false },
   lasts: 560, linger: 5.2, goesOn: true,
   options: { level: 0 },
   tries: [{ level: 1 }, { level: 2 }],

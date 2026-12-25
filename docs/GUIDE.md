@@ -143,6 +143,7 @@ title(ui, pane, app) {
 | `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--seats 4 --bot able+clumsy`, `--device touch` |
 | `node tools/shot.mjs <id> [view] [--big] [--film 2]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. title, pause, settings, controls, over, lobby need no view |
 | `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste |
+| `node tools/hear.mjs <id> [--mix [clip or view or seconds]]` | the real sound with no speakers: each sound's shape and spectrogram, or all of it as a player hears it, .wav files, and what ears would complain about |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |
 | `node tools/build.mjs <id> [--offline]` | one .html |
 | `node tools/serve.mjs` | a real browser on this computer |

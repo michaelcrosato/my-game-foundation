@@ -12,7 +12,7 @@ A small base for browser games, and a way of working that keeps them from lookin
 | `base/` | What every game needs: steps, seats and actions, menus' behaviour, words that fit, sound buses, saves, demo loop, dev mode |
 | `shelf/` | Optional parts for hard things. `shelf/README.md` says what may come in |
 | `workflow/` | The decks of starting points, the blank game, ready prompts |
-| `tools/` | Play, look, check, compare, build. All run in Node with no browser |
+| `tools/` | Play, look, listen, check, compare, build. All run in Node with no browser |
 | `games/` | One folder a game. Made to be different, not to be copied |
 | `docs/` | GUIDE (the API), CONTROLS (the owner's rules), FINDINGS (what the search found), WHY (what this is and isn't), experiments |
 

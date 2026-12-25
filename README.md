@@ -25,7 +25,7 @@ Then, in Claude Code: *"Make me a game where ..."*
 | [base/](base) | what every game needs and nobody sees: steps, controls on every device, menus' behaviour, saves, sound, robots. About 1,900 lines |
 | [shelf/](shelf) | optional parts: driving, walking, jumping, roads, paths, cameras, music in time |
 | [workflow/](workflow) | the decks that start each game somewhere else, a blank game, prompts to paste |
-| [tools/](tools) | play it with robots, take pictures, check it, compare it, build it |
+| [tools/](tools) | play it with robots, take pictures, listen to it, check it, compare it, build it |
 | [games/](games) | the six |
 
 ## Read

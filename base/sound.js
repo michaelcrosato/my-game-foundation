@@ -24,8 +24,11 @@ export class Sound {
         this.ac = new this.Context();
         this.master = this.ac.createGain();
         this.limit = this.ac.createDynamicsCompressor();
-        this.limit.threshold.value = -6; this.limit.ratio.value = 12; this.limit.attack.value = 0.002; this.limit.release.value = 0.2;
-        this.master.connect(this.limit); this.limit.connect(this.ac.destination);
+        // knee 0, or it is no limiter: a compressor starts softly unless told not to, and what comes in at 2 goes out at about 1.7 and
+        // crackles. It also lifts everything to make up for what it takes, so `back` takes that off again: a soft sound leaves as it came.
+        this.limit.threshold.value = -6; this.limit.knee.value = 0; this.limit.ratio.value = 12; this.limit.attack.value = 0.002; this.limit.release.value = 0.2;
+        const back = this.ac.createGain(); back.gain.value = 10 ** (-0.6 * 5.5 / 20);
+        this.master.connect(this.limit); this.limit.connect(back); back.connect(this.ac.destination);
         this.buses = {};
         for (const bus of ['music', 'effects', 'voice']) { this.buses[bus] = this.ac.createGain(); this.buses[bus].connect(this.master); }
         this.level();

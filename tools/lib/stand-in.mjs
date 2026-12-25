@@ -2,7 +2,7 @@
 // and take real pictures of it. 2D is drawn by Skia (@napi-rs/canvas), 3D by Dawn, the WebGPU that Chrome itself uses.
 //
 // What it can't tell you: how a real browser lays out DOM and CSS (there is none here), how fast a real graphics card
-// is, how it sounds, how it feels. For those, open the built file in a browser and play it.
+// is, how it feels. For those, open the built file in a browser and play it. For how it sounds: tools/hear.mjs.
 
 import { createCanvas, GlobalFonts, Image, loadImage, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas';
 import fs from 'node:fs';
@@ -49,9 +49,9 @@ const send = (target, type, more = {}) => { const e = new Event(type, { cancelab
 
 /**
  * Puts the stand-in where a browser's globals would be. One per process.
- * @param {{ w?:number, h?:number, dpr?:number, gpu?:boolean, safe?:{l:number,t:number,r:number,b:number}, search?:string }} o
+ * @param {{ w?:number, h?:number, dpr?:number, gpu?:boolean, safe?:{l:number,t:number,r:number,b:number}, search?:string, sound?:(env:any)=>object }} o
  */
-export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = { l: 0, t: 0, r: 0, b: 0 }, search = '' } = {}) {
+export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = { l: 0, t: 0, r: 0, b: 0 }, search = '', sound = fakeSound } = {}) {
   const env = new EventTarget();
   const doc = new Box('document'), root = new Box('div');
   Object.assign(env, { innerWidth: w, innerHeight: h, devicePixelRatio: dpr, safeArea: safe, time: 1000, document: doc, root, console });
@@ -74,7 +74,7 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
   const animate = () => { const now = waiting; waiting = new Map(); for (const f of now.values()) f(env.time); };
   env.requestAnimationFrame = (f) => { const id = ++ticket; waiting.set(id, f); setTimeout(() => { const g = waiting.get(id); if (g) { waiting.delete(id); g(env.time); } }, 0); return id; };
   env.cancelAnimationFrame = (id) => waiting.delete(id);
-  Object.assign(env, fakeSound(env));
+  Object.assign(env, sound(env));                        // tools/hear.mjs puts a real sound engine here
   env.location = { search, href: 'http://stand-in/', hash: '' };
   const kept = new Map();
   env.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };

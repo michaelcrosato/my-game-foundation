@@ -10,6 +10,7 @@
     "draw": "node tools/draw.mjs",
     "check": "node tools/check.mjs",
     "shot": "node tools/shot.mjs",
+    "hear": "node tools/hear.mjs",
     "play": "node tools/play.mjs",
     "alike": "node tools/alike.mjs",
     "build": "node tools/build.mjs",
@@ -22,6 +23,7 @@
     "@dimforge/rapier3d-compat": "0.21.0",
     "@napi-rs/canvas": "1.2.1",
     "esbuild": "0.28.2",
+    "node-web-audio-api": "2.3.0",
     "three": "0.186.1",
     "webgpu": "0.6.2"
   }

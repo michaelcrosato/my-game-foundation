@@ -18,8 +18,8 @@ export class Match {
     this.ctx = {
       rng: makeRng(`${game.id}/${seed}`), n: this.n, dt: 1 / (game.step_hz ?? 60), t: 0, tick: 0,
       options: { ...game.options, ...options }, seats: [], count: this.count, people: this.people,
-      /** Tell the show something happened: a sound, a spark, a shake. Never changes the rules. */
-      say(name, data = {}) { m.events.push({ name, ...data }); },
+      /** Tell the show something happened: a sound, a spark, a shake. Never changes the rules. The name comes last: data may hold a `name` of its own, and would take its place. */
+      say(name, data = {}) { m.events.push({ ...data, name }); },
       /** Shows player i a touch button only while it does something: offer(i, 'use', 'Knock'), then offer(i, 'use', null). */
       offer(i, action, words) { m.offers.push([i, action, words]); },
       /** The play is over. The first result stands. */

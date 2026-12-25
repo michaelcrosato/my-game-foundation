@@ -24,6 +24,9 @@ test('a match is the same every time, and can be saved in the middle', () => {
   const half = playOut(bare, { seed: 5, seconds: 2 }).match, back = Match.load(bare, half.save()); assert.equal(back.hash(), half.hash());
   back.step([]); half.step([]); assert.equal(back.hash(), half.hash());
 });
+test('an event keeps its own name, whatever the data calls itself', () => {
+  const game = { ...bare, step(w, { say }) { say('caught', { name: 'Ada', by: 2 }); } }; assert.deepEqual(new Match(game).step([]), [{ name: 'caught', by: 2 }]);
+});
 test('a world with a broken number is found, with the place', () => { assert.equal(badNumber({ a: [{ x: 1 }, { x: NaN }] }), 'world.a[1].x'); assert.equal(badNumber({ a: 1 }), null); assert.notEqual(hashOf({ a: 1 }), hashOf({ a: 2 })); });
 test('saves are brought up to date step by step, and a browser that refuses storage is no crash', () => {
   const box = new Map(), env = { localStorage: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: (k) => box.delete(k) } }, s = new Store(env, 'g');

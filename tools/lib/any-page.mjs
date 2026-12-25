@@ -57,6 +57,7 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
   let done = false; opening.then(() => { done = true; });
   const until = real.now() + 90000, door = () => globalThis.__game;
   while (real.now() < until && !errors.length) { await frame(1 / 60); await breathe(4); if (done && (door() ? !['loading'].includes(door().screen) : env.time > 4000)) break; }
+  await page.run(0.5);                                       // a title needs a few frames before it hears a press
   return page;
 }
 
@@ -76,7 +77,9 @@ export async function act(page, words, each = async () => {}) {
     else if (verb === 'click') { if (a.length > 1) { env.mouse.move(n(0) * W(), n(1) * H()); await page.run(0.03); } env.mouse.down(0); await page.run(0.05); env.mouse.up(0); await page.run(0.05); }
     else if (verb === 'finger') { const id = n(0, 1), x = n(1, 0.5) * W(), y = n(2, 0.5) * H(), s = +(a.at(-1)); env.finger.down(id, x, y); await page.run(0.03); if (a.length > 4) env.finger.move(id, n(3) * W(), n(4) * H()); await page.run(a.length === 4 || a.length > 5 ? s : 0.05); env.finger.up(id); await page.run(0.03); }
     else if (verb === 'press') { const id = n(0, 1); env.finger.down(id, n(1, 0.5) * W(), n(2, 0.5) * H()); await page.run(0.03); } else if (verb === 'drag') env.finger.move(n(0, 1), n(1, 0.5) * W(), n(2, 0.5) * H()); else if (verb === 'lift') env.finger.up(n(0, 1));
-    else throw new Error(`I don't know "${verb}". Use wait, tap, hold, down, up, stick, mouse, look, click, finger, press, drag, lift.`);
+    else if (verb === 'view') { const d = globalThis.__game; if (!d) throw new Error('Only a game made on this base has named views.'); await d.view(a[0], a[1] === 'on'); await page.run(0.3); }
+    else if (verb === 'robot') { const d = globalThis.__game; if (!d) throw new Error('Only a game made on this base has robots.'); d.robot(a[0]); await page.run(n(1, 3)); d.robot(null); }
+    else throw new Error(`I don't know "${verb}". Use wait, tap, hold, down, up, stick, mouse, look, click, finger, press, drag, lift, view, robot.`);
     await each(step);
   }
 }

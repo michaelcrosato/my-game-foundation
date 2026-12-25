@@ -114,7 +114,7 @@ export const screens = {
     fog(pane, app, 0.8); const I = pane.inner, s = pane.size('huge'); ui.begin('pause', { first: 'resume' });
     cut(pane, 'Off the boil', I.x, I.y + s, Math.min(s, I.w * 0.16), 2);
     let top = I.y + s * 1.5; if (app.notice) { pane.text(app.notice, I.x, top + pane.size('body') * 0.4, { size: 'body', color: WARN, max: I.w * 0.9, lines: 2 }); top += pane.size('body') * 3; }
-    choices(ui, pane, app, [{ id: 'resume', say: 'Back to it', do: () => app.resume() }, { id: 'again', say: 'Start again', do: () => app.again() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, { id: 'dev', say: 'Dev mode', do: () => app.go('dev', { from: 'pause' }) }, { id: 'quit', say: 'Leave the palm house', do: () => app.quit() }], { x: Math.max(2, I.x - 18), y: top, w: Math.min(I.w + 18, 620), h: I.b - top });
+    choices(ui, pane, app, [{ id: 'resume', say: 'Back to it', do: () => app.resume() }, { id: 'again', say: 'Start again', do: () => app.again() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, { id: 'quit', say: 'Leave the palm house', do: () => app.quit() }], { x: Math.max(2, I.x - 18), y: top, w: Math.min(I.w + 18, 620), h: I.b - top });
     if (ui.back || ui.pause || ui.swiped) app.resume();
   },
   settings(ui, pane, app) {

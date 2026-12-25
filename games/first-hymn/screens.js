@@ -143,7 +143,7 @@ export const screens = {
   pause(ui, pane, app, dt) {
     const M = menuLid(app, 0.36, 'LID DOWN', dt); ui.begin('pause', { first: 'resume' }); let y = M.top;
     if (app.notice) { const r = pane.text(app.notice, M.x + 2, y + M.body, { size: 'small', color: RED, max: M.w, lines: 3 }); y = M.snap(y + r.h + M.body * 1.1); }
-    rows(ui, app, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, { id: 'again', say: 'Start from four', do: () => app.again() }, { id: 'quit', say: 'Leave the organ', do: () => app.quit() }, { id: 'dev', say: 'Workshop numbers', do: () => app.go('dev', { from: 'pause' }) }], M.x, y, M.w, { size: M.body * 1.06, tall: M.tall, bottom: M.bottom });
+    rows(ui, app, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, { id: 'again', say: 'Start from four', do: () => app.again() }, { id: 'quit', say: 'Leave the organ', do: () => app.quit() }, ], M.x, y, M.w, { size: M.body * 1.06, tall: M.tall, bottom: M.bottom });
     if (ui.back || ui.pause || ui.swiped) app.resume();
   },
   settings(ui, pane, app, dt) {

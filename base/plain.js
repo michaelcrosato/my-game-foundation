@@ -58,7 +58,7 @@ export const plain = {
     rows(ui, pane, app, [
       { id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'again', say: 'Start again', do: () => app.again() },
       { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) },
-      { id: 'dev', say: 'Dev mode', do: () => app.go('dev', { from: 'pause' }) }, { id: 'quit', say: 'Leave the game', do: () => app.quit() },
+      { id: 'quit', say: 'Leave the game', do: () => app.quit() },
     ], top, I.b);
     if (ui.back || ui.pause || ui.swiped) app.resume();
   },

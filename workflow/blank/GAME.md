@@ -2,27 +2,35 @@
 
 made: {{date}}
 
-<!-- One page. Write it before any code. tools/check.mjs reads it. -->
+<!-- Half a page to a page, before any code. tools/check.mjs reads it. -->
 
-## The idea
+## The game
 
-<!-- What the player does, in one sentence with a verb. Then the one rule only this game has, and what it makes a player do that they'd do in no other game. -->
+<!-- What I do and what I'm after, in one plain sentence a child would follow. -->
 
-## The obvious one
+## The toy
 
-<!-- The game anyone would make from this brief: its place, its colours, its hero, its twist, its title screen. Write it down so that you can leave it. -->
+<!-- The main move, and why it's fun with no goal at all. What more push gives. What it chains with. -->
 
-## The place
+## The first ten seconds
 
-<!-- One particular place, at a time, in a weather. Why this happens there. -->
+<!-- What they see, what they want, what they do first. -->
+
+## What's new, and when
+
+<!-- A list, one line for each level, area or minute: the new thing to play with | its colours, light and hour. -->
 
 ## The look
 
-<!-- The real material, craft or place it is drawn from, with that material's own faults. Where the light comes from. At most five colours, each with its job. The camera: how far, how high, how it moves, and what it never does. How the screens (title, HUD, pause, end) are made of the same stuff, and where they sit. -->
+<!-- A place people want to be. The style. How you, the floor, the danger and the goal come apart at a glance. The camera. Where the title, the HUD and the menus sit. -->
 
-## Never
+## What a mistake costs, what a good go earns
 
-<!-- What this game may not have: the clichés of its kind, everything from "The obvious one", and the last games' looks. -->
+<!-- Where you come back and how fast. What there is to find, beat and open. -->
+
+## Not again
+
+<!-- At most three things to stay off, because the last games had them. -->
 
 ## The controls
 
@@ -30,11 +38,11 @@ made: {{date}}
 
 ## What it sounds like
 
-<!-- What the sounds are made of. Things from the place, not beeps. -->
+<!-- What the sounds are made of, and the music if there is any. -->
 
 ## Finished means
 
-<!-- Things that can be counted or seen: a play lasts 6 to 10 minutes; the able robot wins 7 of 10, the clumsy one 3; a stranger knows what to do in 20 seconds. -->
+<!-- Things that can be counted or seen: a first play lasts 6 to 10 minutes; the able robot wins 7 of 10, the clumsy one 3; a stranger knows what to do in 20 seconds. -->
 
 ## Facts
 

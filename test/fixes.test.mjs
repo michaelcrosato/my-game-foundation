@@ -78,3 +78,14 @@ test('robots play behind the title in silence, and a real play begins clean', as
 test('what happens far away can be quieter: heard may be a function', async () => {
   const { app, env } = await open({ ...bare, heard: (e) => (e.seat === 0 ? { as: 'near', gain: 0.5 } : null) }); const got = []; app.sound.play = (n, o) => got.push([n, o.gain]); app.hear({ name: 'jump', seat: 0 }); app.hear({ name: 'jump', seat: 2 }); app.hear({ name: 'fire' }); assert.deepEqual(got, [['near', 0.5]]);
 });
+test('a menu that moves when a finger lands still picks what the finger landed on', async () => {
+  const picked = [], title = (ui, pane) => { ui.begin('title'); const y = pane.touch ? 500 : 300; for (const [i, id] of ['play', 'settings'].entries()) if (ui.item(id, 100, y + i * 60, 200, 60).pick) picked.push(id); };
+  const { app, env } = await open({ ...bare, screens: { title } }); env.run(app, 2);
+  env.finger.down(1, 150, 320); env.run(app, 3); env.finger.up(1); env.run(app, 2);
+  assert.deepEqual(picked, ['play']);
+});
+test('dev mode opens with a knock while paused, and only then', async () => {
+  const { app, env } = await open(bare); env.key('Backquote'); env.run(app); assert.equal(app.screen, 'title');
+  app.play({ seed: 1 }); env.run(app, 2); app.pause(); env.run(app); env.key('Backquote'); env.run(app); assert.equal(app.screen, 'dev');
+  app.go('pause'); env.run(app); env.pad(0).set(10); env.run(app); env.pad(0).set(11); env.run(app); assert.equal(app.screen, 'dev');
+});

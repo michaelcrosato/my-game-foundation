@@ -76,10 +76,11 @@ export class Menu {
     // a finger: lifts to pick, drags a slider
     for (const f of D.touch.fingers.values()) {
       if (f.role !== 'menu') continue;
-      const on = this.at(f.sx, f.sy);
+      if (f.on === undefined || f.screen !== screen) { f.on = this.at(f.sx, f.sy)?.id ?? null; f.screen = screen; }   // what it landed on, even if the menu moves under it
+      const on = this.was.find((i) => i.id === f.on);
       if (on) { this.pressing = on.id; this.focus = on.id; if (on.dial && f.far > 8) this.slide = { id: on.id, x: f.x }; }
     }
-    for (const g of this.gestures ?? []) if (g.kind === 'tap') { const on = this.at(g.x, g.y); this.pressing = null; if (on && !on.off) { this.picked = on.id; this.pickX = g.x; this.focus = on.id; } }
+    for (const g of this.gestures ?? []) if (g.kind === 'tap') { const on = g.on === undefined ? this.at(g.x, g.y) : this.was.find((i) => i.id === g.on); this.pressing = null; if (on && !on.off) { this.picked = on.id; this.pickX = g.x; this.focus = on.id; } }
     if (!D.touch.fingers.size && !D.seats.some((s) => s.buttons.get('Mouse0')?.v)) this.pressing = null;
   }
   at(x, y) { for (let i = this.was.length - 1; i >= 0; i--) { const r = this.was[i]; if (r.away) continue; if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return r; } return null; }

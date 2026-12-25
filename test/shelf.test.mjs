@@ -50,3 +50,16 @@ test('course: along and across go there and back, round the join too, and a righ
   assert.ok(c.at(60).bend > -0.01 && c.samples.length > 50); let sum = 0; for (let s = 0; s < c.long; s++) sum += c.at(s).bend; assert.ok(sum > 5.5 && sum < 7, `once round to the right: ${sum}`); assert.ok(c.ahead(c.long - 3, 4) > 6.9 && c.ahead(4, c.long - 3) < -6.9);
   const o = makeCourse([[0, 0], [0, -50], [30, -100]], { closed: false }); assert.ok(Math.abs(o.at(0).z) < 0.01 && Math.abs(o.at(o.long).x - 30) < 0.1 && Math.abs(o.at(0).face) < 0.2);
 });
+
+test('platform: a raft carries, a lift lifts, a door pushes, and a jump keeps the raft\'s speed', () => {
+  const none = () => 0, raft = { x: 0, y: 5, w: 3, h: 0.5, vx: 2, vy: 0 }, b = newBody(1.5, 4.9), dt = 1 / 60, still = { x: 0, jump: false, held: false };
+  for (let i = 0; i < 60; i++) { raft.x += raft.vx * dt; moveBody(b, still, none, dt, RUN, [raft]); }
+  assert.equal(b.on, 0); assert.ok(Math.abs(b.x - raft.x - 1.5) < 0.2, `${b.x} ${raft.x}`); assert.equal(b.y, 5);
+  moveBody(b, { x: 0, jump: true, held: true }, none, dt, RUN, [raft]); assert.ok(b.vx > 1.5 && !b.ground);
+  const lift = { x: 0, y: 8, w: 3, h: 0.5, vx: 0, vy: -3 }, c = newBody(1, 8); for (let i = 0; i < 60; i++) { lift.y += lift.vy * dt; moveBody(c, still, none, dt, RUN, [lift]); } assert.ok(Math.abs(c.y - lift.y) < 1e-6 && c.ground);
+  const floor = (x, y) => (y >= 5 ? 1 : 0), door = { x: 3, y: 2, w: 1, h: 3, vx: -2, vy: 0 }, d = newBody(2, 5); for (let i = 0; i < 60; i++) { door.x += door.vx * dt; moveBody(d, still, floor, dt, RUN, [door]); } assert.ok(d.x + d.w / 2 <= door.x + 1e-6 && d.ground, `${d.x} ${door.x}`);
+});
+test('walker: a belt and a lift carry whoever stands on them', () => {
+  const flat = () => 0, still = { x: 0, z: 0 }, dt = 1 / 60, belt = { x: 0, z: 0, hx: 20, hz: 2, top: 0.3, belt: { x: 3, z: 0 } }, b = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) walk(b, still, flat, [belt], dt); assert.ok(Math.abs(b.x - 3) < 0.15, String(b.x)); assert.equal(b.on, 0);
+  const lift = { x: 0, z: 0, hx: 2, hz: 2, top: 0.3, vy: 2 }, c = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) { lift.top += lift.vy * dt; walk(c, still, flat, [lift], dt); } assert.ok(Math.abs(c.y - lift.top) < 1e-6 && c.ground);
+});

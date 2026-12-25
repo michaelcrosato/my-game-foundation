@@ -69,6 +69,7 @@ export class Devices {
     on(env, 'keydown', (e) => {
       if (typing(e) || e.ctrlKey || e.metaKey) return;
       learnKey(e.code, e.key);
+      if (e.code === 'Backquote' && !this.bound.has('Backquote')) { this.knock = true; return; }
       if (this.bound.has(e.code)) e.preventDefault?.();
       if (e.repeat) return;
       this.press(this.deviceOfKey(e.code), e.code, 1);
@@ -167,6 +168,7 @@ export class Devices {
       let seat = this.seatOf(device);
       if (!seat && b.some((v, i) => v >= 0.5 && i !== 16)) seat = this.claim(device);
       if (!seat) continue;
+      if (b[10] >= 0.5 && b[11] >= 0.5) { if (!this.knocked) this.knock = true; this.knocked = true; } else this.knocked = false;
       b.forEach((v, i) => { if (i !== 16) seat.set(`Pad${i}`, v, device); });
       seat.setAxes(pad.axes, device);
     }

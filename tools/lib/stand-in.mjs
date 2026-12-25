@@ -92,20 +92,27 @@ export async function standIn({ w = 1280, h = 720, dpr = 1, gpu = false, safe = 
 
   // ---- hands ----
   env.key = (code, down = true, more = {}) => send(env, down ? 'keydown' : 'keyup', { code, key: more.key ?? (/^Key/.test(code) ? code[3].toLowerCase() : code), repeat: false, ctrlKey: false, metaKey: false, ...more });
-  const mouse = { x: w / 2, y: h / 2 };
+  const mouse = { x: w / 2, y: h / 2 }, fingers = new Map();
+  /** As in a page: first the canvas on top, then the box round it, the document and the window. */
+  const up = (type, more) => { const top = root.children.filter((c) => c.tagName === 'CANVAS').at(-1); for (const t of [top, root, doc, env]) if (t) send(t, type, more); };
+  const touch = (pointer, type, id, x, y) => {
+    const f = fingers.get(id) ?? { identifier: id, x0: x, y0: y }; Object.assign(f, { clientX: x, clientY: y, pageX: x, pageY: y }); fingers.set(id, f);
+    up(pointer, { pointerType: 'touch', pointerId: id, isPrimary: id === 1, button: 0, clientX: x, clientY: y });
+    if (/end|cancel/.test(type)) fingers.delete(id);
+    const all = [...fingers.values()]; up(type, { changedTouches: [f], touches: all, targetTouches: all });
+  };
   env.mouse = {
-    move(x, y) { const dx = x - mouse.x, dy = y - mouse.y; mouse.x = x; mouse.y = y; send(env, 'mousemove', { clientX: x, clientY: y, movementX: dx, movementY: dy }); },
+    move(x, y) { const dx = x - mouse.x, dy = y - mouse.y; mouse.x = x; mouse.y = y; const at = { clientX: x, clientY: y, movementX: dx, movementY: dy }; up('pointermove', { ...at, pointerType: 'mouse', pointerId: 1000 }); up('mousemove', at); },
     /** Moves it by so much, as a held pointer does: it has no edges. */
-    by(dx, dy) { send(env, 'mousemove', { clientX: mouse.x, clientY: mouse.y, movementX: dx, movementY: dy }); },
-    down(button = 0) { send(root, 'mousedown', { button, clientX: mouse.x, clientY: mouse.y }); },
-    up(button = 0) { send(env, 'mouseup', { button, clientX: mouse.x, clientY: mouse.y }); },
-    wheel(deltaY) { send(root, 'wheel', { deltaY }); },
+    by(dx, dy) { up('mousemove', { clientX: mouse.x, clientY: mouse.y, movementX: dx, movementY: dy }); },
+    down(button = 0) { const at = { button, buttons: 1 << button, clientX: mouse.x, clientY: mouse.y }; up('pointerdown', { ...at, pointerType: 'mouse', pointerId: 1000 }); up('mousedown', at); },
+    up(button = 0) { const at = { button, buttons: 0, clientX: mouse.x, clientY: mouse.y }; up('pointerup', { ...at, pointerType: 'mouse', pointerId: 1000 }); up('mouseup', at); if (button === 0) up('click', at); },
+    wheel(deltaY) { up('wheel', { deltaY, clientX: mouse.x, clientY: mouse.y }); },
   };
   env.finger = {
-    down(id, x, y) { send(root, 'pointerdown', { pointerType: 'touch', pointerId: id, clientX: x, clientY: y }); },
-    move(id, x, y) { send(root, 'pointermove', { pointerType: 'touch', pointerId: id, clientX: x, clientY: y }); },
-    up(id) { send(root, 'pointerup', { pointerType: 'touch', pointerId: id, clientX: 0, clientY: 0 }); },
-    cancel(id) { send(root, 'pointercancel', { pointerType: 'touch', pointerId: id, clientX: 0, clientY: 0 }); },
+    down(id, x, y) { touch('pointerdown', 'touchstart', id, x, y); }, move(id, x, y) { touch('pointermove', 'touchmove', id, x, y); },
+    up(id) { const t = fingers.get(id); touch('pointerup', 'touchend', id, t?.clientX ?? 0, t?.clientY ?? 0); if (t && Math.hypot(t.clientX - t.x0, t.clientY - t.y0) < 10) up('click', { button: 0, clientX: t.clientX, clientY: t.clientY }); },
+    cancel(id) { touch('pointercancel', 'touchcancel', id, 0, 0); },
   };
   env.pad = (i = 0) => {
     const p = (pads[i] ??= { index: i, id: 'DualSense Wireless Controller (stand-in)', mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ value: 0, pressed: false })), rumbles: [], vibrationActuator: { playEffect: (k, o) => { p.rumbles.push(o); return Promise.resolve(); } } });

@@ -1,48 +1,63 @@
 ---
 name: make-game
-description: Makes a browser game on this foundation, from a wish to a finished .html that doesn't look like the last one. Use it when someone asks for a new game, or for a big new part of one.
+description: Makes a browser game on this foundation, from a wish to a finished .html that people want another go at and that isn't the last game again. Use it when someone asks for a new game, or for a big new part of one.
 ---
 
 # Make a game
 
-You decide how. These are the steps that earned their place, in order, and what each is for. Read `docs/GUIDE.md` once before code.
+What counts, in this order: it's fun in the first half minute; they want another go; they'd show a friend a picture of it; it's its own thing. **Original comes last in that row.** The first version of this guide put the idea first, and in a blind test its games were called the most original every time and lost every time, because the idea got in the way of the hands and one clever look ran from end to end (`docs/experiments/with-and-without.md`).
 
-## 1. Find a game nobody else would make
+You have good taste. Use it. These steps are what made the difference between games that won and games that lost. Read `docs/GUIDE.md` once before code.
 
-1. Take what the person asked for as fixed. Run `node tools/draw.mjs`, with `--keep "place=..., family=..."` for what they already chose. It deals three random hands, and prints what past games have worn thin.
-2. From each hand think out one game that fits the ask. Drop a card that fights the others, but not one because it is unlike you: that card is the point. Pick the one that would be best to **play**: its one rule should be something the hands feel in the first minute.
-3. `node tools/new.mjs <id> --title "..." --stage flat|three`, then write `GAME.md`, all of it, one page. Under "The obvious one", write the game anyone would make from this ask. Everything in it goes under "Never".
-4. `node tools/alike.mjs <id> --idea`. Three or more things shared with a past game, or most of the shelf's habits: change them. Fill in the facts honestly, or the tool can't help you.
+## 1. A spark. Ten minutes, no more
 
-Don't skip the draw and just "be original". In our test that gave the same game three times out of three; the draw gave eight different ones out of eight (`docs/experiments/ideas.md`). And don't trust "different" by eye: our first four games looked nothing alike, and all four had parchment colours, a red or orange accent, letters with serifs, paper labels, old Europe and handmade stuff (`docs/experiments/games.md`).
+1. What the person asked for is fixed. Run `node tools/draw.mjs`: three sparks (a place, something for the hands, something that pushes back) and a list of what's on the shelf already.
+2. From each spark think of the game that would be the most fun to **hold**. Keep one card of it or only the smell of it: a spark is a push away from your first thought, not a rule.
+3. Take the one where moving is a pleasure with no goal at all, where people would like to be, and whose goal you could tell a child in one plain sentence. If two are close, take the one unlike the shelf.
+4. `node tools/new.mjs <id> --title "..." --stage flat|three`, fill in `GAME.md` (half a page), then `node tools/alike.mjs <id> --idea`.
 
-If a person is there, show them the three ideas in a line each and let them choose. If not, choose, and go on.
+A person is there? Show them the three in a line each and let them choose.
 
-## 2. Grey first, whole
+## 2. The toy
 
-Write the rules and the four robots. Draw it in plain shapes. The whole play must be there from start to end, on every device, before anything is pretty.
+Only the main move, in a grey room, until you'd fiddle with it for a minute without being asked.
 
-- `node tools/play.mjs <id>`: does the able robot finish, does the clumsy one sometimes, does the one that ignores your rule do worse? If it doesn't do worse, the rule doesn't matter yet: fix the rule, not the robot.
-- Play it yourself through the actions and read the numbers. Is there a dull stretch? Is there one thing that always wins?
+- It answers in the same frame, and more push gives more: hold longer, fall further, turn tighter.
+- It starts, overshoots and settles. The body leans, stretches, trails.
+- A second move chains with the first, and chaining is better than either.
+- It shows where it will go: an arc, a landing mark, a target that lights up.
+- **Nothing in it makes the player stand and wait.** A clever rule that stops the hands is a bad rule. Bend it until it pushes them on.
+
+Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down the numbers you'll keep.
+
+## 3. The whole way through, still grey
+
+- **Every goal is made of the main move.** In a flying game each goal is a turn; in a fighting game each door is a fight.
+- **Something new every minute, and each level or area brings two things: a new toy and a new look.** Write the list in GAME.md before building any of it.
+- **A mistake costs seconds.** A safe spot before each hard bit, back in play in under a second, no black screens, nothing done twice.
+- **Reasons for another go:** three things to do in each part (get through, find them all, be quick), something that opens, a best to beat, and for the good ones something harder.
+- **The first ten seconds:** they see where they are, who they are and what they want, often the big thing waiting at the end. A sign shows the right button at the spot where it's needed and goes once it's been used.
+- The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't.
 
 This is the cheapest moment to change your mind. Use it.
 
-## 3. The hardest picture, finished
+## 4. The look
 
-Choose the one view that sells the game. Build that at final quality: light, material, movement, sound. Then look (`look-at-it`). When it holds, make the rest match it.
+- **Somewhere people want to be.** Any style at all, but with the whole range: light and dark, warm and cool, near, middle and far, big and small. Not one tint over everything, and not one material for everything.
+- **Squint.** You, the floor, the drop, the danger and the goal must come apart at once, by light and dark first and colour second.
+- **Each area has its own colours, light and hour.** Progress can be seen: grey turns to colour, the sun moves, the place fills up.
+- **Things answer.** What you hit folds, wobbles, flies off, and stays that way. Big hits get big pictures.
+- **The title is the best picture in the game:** the place, you, and what you're after, with the name part of the scene. Its menu says Start.
+- **The camera** never goes under the floor, into a wall or behind a pillar, and never loses you: near things in the way fade or it moves.
+- One typeface chosen for this game: `node tools/font.mjs <id> <package> [weight]`. Every event has a sound.
+- Words are plain. "Wake all eight islands before sunset", not a riddle. What a button does, said the way you'd say it aloud.
 
-- The look comes from the material and place on the sheet, with their faults. Colours from what they really look like.
-- Title, HUD, pause and end screens are made of the same stuff and sit where this game wants them. No game here may have "logo in the middle, big Play button, three small ones under it" because the last one had.
-- One typeface, chosen for this game, of the kind on the card. `node tools/font.mjs <id> <package> [weight]` fetches a free one and puts it in the game.
-- Every event has a sound made of things in the place.
-- Movement matters as much as the picture: things start, overshoot, settle, and answer a press in the same frame.
+## 5. Check, play, look, fix. Two or three rounds
 
-## 4. Check, play, look, fix. Twice
+1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It's slow for a big 3D game: `--quick --at laptop` while you work, all four places once at the end.
+2. The `play-it` skill, then `look-at-it`, each with a fresh agent that hasn't seen your code, if you can start one.
+3. Fix the worst thing first, not the easiest. Look again. Keep the best round, not the last.
 
-1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK.
-2. The `play-it` skill, then the `look-at-it` skill, each with a fresh agent that hasn't seen your code.
-3. Fix the worst thing first. Look again. **Two rounds, three at most.** Keep the best round, not the last.
+## 6. Hand it over
 
-## 5. Hand it over
-
-`node tools/alike.mjs`, `node tools/build.mjs <id>`, `npm test`. Then say, in this order: what the game is and its one rule; what you checked, with numbers; what you did not or could not check; what is still weak. Anything the base made hard, and anything two games have now both written, goes in `workflow/notes.md` as one line.
+`node tools/alike.mjs`, `node tools/build.mjs <id>`, `npm test`. Then say, in this order: what you do in it; what you checked, with numbers; what you did not or could not check; what is still weak. Anything the base made hard, and anything two games have now both written, goes in `workflow/notes.md` as one line.

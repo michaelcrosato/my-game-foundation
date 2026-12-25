@@ -41,6 +41,7 @@ export class App {
     if (faults.length) env.console?.warn?.(`${game.title}: controls\n- ${faults.join('\n- ')}`);
     this.controlFaults = faults;
     this.devices = new Devices(env, { actions: this.actions, settings: this.settings, root: this.root, most: game.seats?.most ?? 1, onAway: (why, seat) => this.away(why, seat), onJoin: (seat) => game.onJoin?.(seat, this) });
+    if (env.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches) this.devices.seats[0].use('touch');   // a phone is laid out as one from its first picture
     this.ui = new Menu(this.devices);
     this.sound = new Sound(env, this.settings); this.sound.failed = (e) => this.fail(e);
     this.clock = new Clock({ hz: game.step_hz ?? 60, step: () => this.step() });
@@ -191,6 +192,9 @@ export class App {
     touch.on = playing && !this.demo;
     if (this.touching !== (kindOf(seat.device) === 'touch')) { this.touching = !this.touching; this.fit(); }
     if (touch.on) touch.arrange(this.w, this.h, this.pane.safe, seat.offers, this.settings.flipped, this.settings.assists !== false);
+    // dev mode is for whoever makes the game: ` or both sticks pressed in, or three fingers, while paused. Players don't see it.
+    if (this.screen === 'pause' && (this.devices.knock || touch.fingers.size >= 3)) { touch.clear(seat); this.go('dev', { from: 'pause' }); }
+    this.devices.knock = false;
     this.ui.pausedBy = null;
     this.ui.read(dt, !playing);
     if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
@@ -309,8 +313,9 @@ export class App {
       this.begun = setup;
       this.begin(match, goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)));
       this.hurrying = true;
-      const steps = Math.round((v.seconds ?? 0) / match.ctx.dt);
-      for (let i = 0; i < steps && !match.result; i++) { for (const e of match.step(robots.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); if (v.until?.(match.world)) break; }
+      const steps = Math.round((v.seconds ?? 0) / match.ctx.dt); let there = !v.until;
+      for (let i = 0; i < steps && !match.result; i++) { for (const e of match.step(robots.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); if (v.until?.(match.world)) { there = true; break; } }
+      if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${v.seconds ?? 0} s${match.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
       this.hurrying = false;
     }
     this.go(screen, screen === 'over' ? this.match?.result ?? v.data ?? {} : v.data ?? null);

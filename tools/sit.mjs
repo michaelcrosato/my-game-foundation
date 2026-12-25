@@ -4,6 +4,7 @@
 //   node tools/sit.mjs end <name>
 // What hands can do: wait 0.5 · tap Space · hold KeyW KeyD 1.5 · down KeyW / up KeyW · mouse 0.5 0.5 · look 200 -40 (pixels) · click 0.5 0.8
 //   tap Pad0 · stick L 0 -1 1.5 (side, x, y, seconds) · finger 1 0.2 0.8 0.35 0.8 1 (id, from x y, to x y, seconds) · press/drag/lift for longer ones
+//   games made here also know: view busy (a named view, then play on from it) · robot able 5 (a robot holds the controls for 5 seconds)
 // Keys by their code (KeyA, ArrowLeft, Space, Enter, Escape, Mouse0). Places are 0 to 1 across the screen. Every `do` answers with a picture to open.
 // --film N gives N pictures spread over the whole of what you did, on one sheet: to see movement.
 import fs from 'node:fs';
@@ -60,4 +61,4 @@ if (what === 'serve') {                                    // the process that k
 } else usage();
 
 /** How many seconds a line of hands takes, near enough to space a film. */
-function lengthOf(words) { let t = 0; for (const s of String(words).split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)) { const [v, ...a] = s.split(/\s+/), num = a.filter((x) => /^[\d.]+$/.test(x)).map(Number); t += v === 'wait' ? num[0] ?? 0.5 : v === 'hold' ? (num.at(-1) ?? 0.5) + 0.02 : v === 'stick' ? (a[3] ? +a[3] : 0) : v === 'finger' ? (a.length > 5 || a.length === 4 ? num.at(-1) : 0.05) + 0.06 : v === 'look' ? 0.2 : v === 'tap' || v === 'click' ? 0.13 : 0.03; } return Math.max(t, 0.1); }
+function lengthOf(words) { let t = 0; for (const s of String(words).split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)) { const [v, ...a] = s.split(/\s+/), num = a.filter((x) => /^[\d.]+$/.test(x)).map(Number); t += v === 'wait' ? num[0] ?? 0.5 : v === 'hold' ? (num.at(-1) ?? 0.5) + 0.02 : v === 'stick' ? (a[3] ? +a[3] : 0) : v === 'finger' ? (a.length > 5 || a.length === 4 ? num.at(-1) : 0.05) + 0.06 : v === 'robot' ? num[0] ?? 3 : v === 'view' ? 0.3 : v === 'look' ? 0.2 : v === 'tap' || v === 'click' ? 0.13 : 0.03; } return Math.max(t, 0.1); }

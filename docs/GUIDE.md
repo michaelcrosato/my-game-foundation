@@ -79,7 +79,7 @@ pick:  { keys: ['Mouse0', 'Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'P
 
 Keys for sticks: `'WASD'`, `'Arrows'`, `'IJKL'`, `'Sides'` (A D and ← →, when W and S are pedals), joined by +, or `{ up, left, down, right }`. `keys2` is the right half when two share a keyboard. Pad0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 8 Create, 9 Options (pause, always), 10 L3, 11 R3, 12 to 15 d-pad, 17 touchpad.
 
-**Numbers** worth tuning: `{ speed: { v: 4, min: 1, max: 12, say: 'Speed' } }`. Dev mode (from the pause screen: `app.go('dev', { from: 'pause' })`) makes a slider of each. `dev: [{ say: 'Skip to the boss', do: (app) => ... }]` adds buttons.
+**Numbers** worth tuning: `{ speed: { v: 4, min: 1, max: 12, say: 'Speed' } }`. Dev mode makes a slider of each: press ` , or both sticks in, or three fingers, while the game is paused. It is yours, not the player's: no menu of a finished game names it. `dev: [{ say: 'Skip to the boss', do: (app) => ... }]` adds buttons.
 
 **Robots** press actions: `able: (world, me, { t, rng, n, memory }) => ({ move: [1, 0], throw: 1, look: [0.02, 0], aim: { x: 1, y: 0 }, point: [0.5, 0.5] })`. A button left out is let go; to press again, let go first. Write four: `able`, `clumsy` (late and imprecise, like a person), `without` (good, but ignores this game's own rule), `idle`. Two more come with the base and fit any game: `masher` hammers everything, `leaner` holds everything; if one does well the check fails. The mind also gets `actions` and `ctx`.
 

@@ -94,7 +94,7 @@ export const screens = {
     dim(pane, 0.52); heading(pane, 'Needles down'); const I = pane.inner;
     if (app.notice) pane.text(app.notice, I.x, I.y + pane.size('big') * 2.4, { size: 'body', color: '#fff1d6', max: I.w * 0.8, lines: 3 });
     ui.begin('pause', { first: 'resume' });
-    hem(ui, pane, app, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'again', say: 'Start over', do: () => app.again() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, ...(pane.touch ? [] : [{ id: 'dev', say: 'Dev mode', do: () => app.go('dev', { from: 'pause' }) }]), { id: 'quit', say: 'Leave', do: () => app.quit() }]);
+    hem(ui, pane, app, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'again', say: 'Start over', do: () => app.again() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, ...(pane.touch ? [] : []), { id: 'quit', say: 'Leave', do: () => app.quit() }]);
     if (app.screen === 'pause' && (ui.back || ui.pause || ui.swiped)) app.resume();
   },
 

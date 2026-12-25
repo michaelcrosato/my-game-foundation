@@ -4,8 +4,8 @@ Small finished parts for things that are hard to get right twice. A game imports
 
 | Part | What it does | Use it when | Leave it when |
 |---|---|---|---|
-| `platform.js` | A body that runs and jumps on squares | There is a floor, seen from the side | You swim, fly, climb freely, or look from above |
-| `walker.js` | A body on foot in 3D: ground height, steps, posts, boxes; turning a stick by the camera | First or third person on foot | Loose piles, ragdolls, moving floors: use Rapier |
+| `platform.js` | A body that runs and jumps on squares, and rides rafts, lifts and doors | There is a floor, seen from the side | You swim, fly, climb freely, or look from above |
+| `walker.js` | A body on foot in 3D: ground height, steps, posts, boxes, belts and lifts that carry it; turning a stick by the camera | First or third person on foot | Loose piles, ragdolls: use Rapier |
 | `vehicle.js` | Anything that goes where its nose points and can slide | Karts, trucks, boats, sleds | You need suspension, rolling over, trains, bikes that balance |
 | `camera.js` | Easing at any frame rate, following without going through walls, shaking | Any moving 3D camera | A fixed view |
 | `paths.js` | The cheapest way across squares, everything in reach, crowd flow | Boards, dungeons, towers | Open ground |

@@ -125,7 +125,7 @@ export class Touch {
     if (f.role === 'pause') { if (f.far < 24) seat.tap('touch:pause', 'touch'); return; }
     const dx = f.x - f.sx, dy = f.y - f.sy, took = t - f.t;
     if (f.far < 12 && took < 350) {
-      this.gestures.push({ kind: 'tap', x: f.x, y: f.y });
+      this.gestures.push({ kind: 'tap', x: f.x, y: f.y, on: f.on });
       if (f.role !== 'menu') this.press((a) => a.touch?.tap, seat, f);
     } else if (Math.hypot(dx, dy) > 44 && took < 380) {
       const way = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';

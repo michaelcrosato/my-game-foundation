@@ -1,9 +1,10 @@
 // A body that walks in 3D over a ground height and round solid shapes: upright boxes and posts, and steps it can climb.
 // Use it for first and third person on foot. For piles of loose things use Rapier. For vehicles use shelf/vehicle.js.
 //   ground(x, z) -> height; solids: [{ x, z, r, top? }] posts and [{ x, z, hx, hz, turn?, top?, base? }] boxes, top = how high it reaches
+//   A solid that moves gives its speed, { vx, vy, vz }, and one whose top runs, like a belt, gives { belt: { x, z } }: both carry whoever stands on them.
 
 export const WALK = { speed: 4.5, sprint: 1.6, go: 40, stop: 50, air: 0.35, jump: 5.2, fall: 14, step: 0.45, steep: 1.1, r: 0.35, tall: 1.7, late: 0.1, early: 0.12 };
-export const newWalker = (x, z, y = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, face: 0, ground: true, late: 0, early: 0 });
+export const newWalker = (x, z, y = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, face: 0, ground: true, late: 0, early: 0, on: -1 });
 
 /** `want` is { x, z, jump, sprint } in world directions: turn the stick by the camera first, with byCamera(). */
 export function walk(b, want, ground, solids, dt, n = WALK) {
@@ -15,6 +16,11 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
   b.late = b.ground ? n.late : Math.max(0, b.late - dt); b.early = want.jump ? n.early : Math.max(0, b.early - dt);
   let jumped = false, landed = 0;
   if (b.early > 0 && b.late > 0) { b.vy = n.jump; b.late = b.early = 0; b.ground = false; jumped = true; }
+  const ride = b.on >= 0 && (b.ground || jumped) ? solids[b.on] : null;
+  if (ride) {
+    const cx = (ride.vx ?? 0) + (ride.belt?.x ?? 0), cz = (ride.vz ?? 0) + (ride.belt?.z ?? 0);
+    if (jumped) { b.vx += cx; b.vz += cz; b.vy += Math.max(0, ride.vy ?? 0); } else { b.x += cx * dt; b.z += cz * dt; if (ride.top !== undefined && Math.abs(ride.top - b.y) < 1) b.y = ride.top; }
+  }
   const parts = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vz) * dt) / (n.r * 0.6))), t = dt / parts;
   for (let i = 0; i < parts; i++) {
     const ox = b.x, oz = b.z;
@@ -22,10 +28,11 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
     if (b.ground && ground(b.x, b.z) - b.y > n.steep * Math.hypot(b.x - ox, b.z - oz) + n.step) { b.x = ox; b.z = oz; b.vx = b.vz = 0; }   // too steep to walk up
     for (const s of solids) push(b, s, n);
   }
-  let floor = ground(b.x, b.z);
-  for (const s of solids) if (s.top !== undefined && over(b, s, n.r * 0.6) && s.top <= b.y + n.step + 1e-6) floor = Math.max(floor, s.top);
+  let floor = ground(b.x, b.z), on = -1;
+  solids.forEach((s, i) => { if (s.top !== undefined && over(b, s, n.r * 0.6) && s.top <= b.y + n.step + 1e-6 && s.top >= floor) { floor = s.top; on = i; } });
   if (b.ground && !jumped && b.y - floor <= n.step && b.vy <= 0) { b.y = floor; b.vy = 0; }     // keep the feet on steps and slopes, going down too
   else { b.vy -= n.fall * dt; b.y += b.vy * dt; if (b.y <= floor) { landed = b.ground ? 0 : -b.vy; b.y = floor; b.vy = 0; b.ground = true; } else b.ground = false; }
+  b.on = b.ground ? on : -1;
   return { jumped, landed };
 }
 const local = (b, s) => { const a = s.turn ?? 0, c = Math.cos(a), q = Math.sin(a), dx = b.x - s.x, dz = b.z - s.z; return [dx * c - dz * q, dx * q + dz * c, c, q]; };

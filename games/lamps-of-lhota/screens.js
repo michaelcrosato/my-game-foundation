@@ -106,7 +106,7 @@ export const screens = {
   pause(ui, pane, app, dt) {
     const I = pane.inner, up = pane.place === 'phone-up', to = up ? pane.w : pane.place === 'far' ? pane.w * 0.46 : pane.w * 0.6; page(pane, up ? to + 30 : to); ui.begin('pause', { first: 'resume' }); const s = pane.size('big');
     scrap(pane, 'Lamps held', I.x, I.y, { size: s }); if (app.notice) pane.text(app.notice, I.x, I.y + s * 2.5, { size: 'small', color: LAMP, max: to - I.x * 1.6, lines: 2 });
-    strips(ui, pane, dt, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'again', say: 'Start the race again', do: () => race(app) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, ...(app.search.has('dev') ? [{ id: 'dev', say: 'Dev mode', do: () => app.go('dev', { from: 'pause' }) }] : []), { id: 'quit', say: 'Leave the race', do: () => app.quit() }], I.x + 6, I.y + s * (app.notice ? 4 : 2.6), to - I.x * 2, I.b);
+    strips(ui, pane, dt, [{ id: 'resume', say: 'Go on', do: () => app.resume() }, { id: 'again', say: 'Start the race again', do: () => race(app) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'pause' }) }, ...(app.search.has('dev') ? [] : []), { id: 'quit', say: 'Leave the race', do: () => app.quit() }], I.x + 6, I.y + s * (app.notice ? 4 : 2.6), to - I.x * 2, I.b);
     if (ui.back || ui.pause || ui.swiped) app.resume();
   },
   settings(ui, pane, app, dt) {

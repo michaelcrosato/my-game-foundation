@@ -7,21 +7,27 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, loadGame, gameDir, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
+import { playsOf } from './lib/plays.mjs';
 import { playOut, Match, Robot, badNumber, ANY_BOTS } from '../base/match.js';
 import { Intent } from '../base/input/seat.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
 import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
 
-const args = readArgs(), id = args._[0];
+const args = readArgs(), id = args._[0], say = (o) => { console.log(o); };
 if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
-// One cause is told once, with every place it shows: `where` is added to a list instead of making a new line.
-const found = [], tell = (kind, text, where = null) => { const same = found.find((f) => f.text === text); if (!same) found.push({ kind, text, where: where ? [where].flat() : [] }); else for (const w of [where ?? []].flat()) if (!same.where.includes(w)) same.where.push(w); };
+// One cause is told once, as soon as it is known. Where else it shows is added to a list, which is told at the end.
+const found = [], told = (f) => { const w = f.where; return `${f.kind}  ${f.text}${w.length ? `  [${w.slice(0, 4).join('; ')}${w.length > 4 ? `; and ${w.length - 4} more` : ''}]` : ''}`; };
+const tell = (kind, text, where = null) => {
+  const list = [where ?? []].flat(), same = found.find((f) => f.text === text), fresh = same ? list.filter((w) => !same.where.includes(w)) : list;
+  if (same && !fresh.length) return;
+  if (same) same.where.push(...fresh); else { found.push({ kind, text, where: [...list], first: list.length }); if (!args.child) say(told(found.at(-1))); }
+  if (args.child) fs.writeSync(1, `\n@@${JSON.stringify([kind, text, fresh])}\n`);          // at once: a crash loses what is only in memory
+};
 const fail = (t, w) => tell('FAIL', t, w), look = (t, w) => tell('LOOK', t, w);
 const game = await loadGame(id), dir = gameDir(id);
-const say = (o) => { console.log(o); };
 
-if (args.child) { await onePlace(String(args.at)); fs.writeSync(1, `\n@@${JSON.stringify(found)}\n`); process.exit(0); }
+if (args.child) { await onePlace(String(args.at)); fs.writeSync(1, '\n@@done\n'); process.exit(0); }
 
 // ---- without a picture ----
 for (const f of faultsInActions(readActions(game.actions))) fail(`Controls: ${f}`);
@@ -32,7 +38,32 @@ for (const file of fs.readdirSync(dir, { recursive: true }).map(String).filter((
 }
 const bots = game.bots ?? {}, lasts = Math.min(+(game.lasts ?? 180), 1200), most = game.seats?.most ?? 1;
 if (!bots.able) fail('There is no bots.able. A game needs a robot that can play it, or nobody knows it can be finished.');
-else {
+if (!Object.keys(game.views ?? {}).length) fail('The game names no views, so nobody can look at it. Name the title, the start, the busiest moment, the end.');
+if (!Object.keys(game.clips ?? {}).length) look('No clips: the title has no demo loop and there is nothing to film.');
+
+// ---- with a picture, each place in a process of its own, and the robots' plays beside them ----
+const places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
+// a show draws the same world in every place, so each view and screen is drawn in one of them, dealt round; the words are looked at in all. The tv has the clips to draw
+const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places;
+const placed = places.map((at) => new Promise((ok) => {
+  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', '--turn', dealt.indexOf(at), '--of', dealt.length, ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', err = '', done = false;
+  p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) tell(...JSON.parse(l.slice(2))); });
+  p.stderr.on('data', (d) => { err += d; });
+  p.on('close', (code, signal) => {
+    if (!done) fail(`${at}: it crashed (${signal ?? code}).${signal === 'SIGSEGV' ? " The software graphics driver fell over: a shader it can't do, like mx_worley_noise." : ''} ${err.split('\n').filter((l) => /Error|at .*games/.test(l)).slice(0, 4).join(' | ')}`);
+    ok();
+  });
+}));
+if (bots.able) await robots().catch((e) => fail(`The rules break: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
+await Promise.all(placed);
+const spread = found.filter((f) => f.where.length > f.first);
+if (spread.length) { say('\nAnd in more places than said above:'); for (const f of spread) say(told(f)); }
+const bad = found.filter((f) => f.kind === 'FAIL').length;
+say(bad ? `\n${bad} to fix, ${found.length - bad} to look at.` : `\nNothing broken${found.length ? `, ${found.length} to look at` : ''}. Now look at it (tools/shot.mjs) and play it: this can't tell you if it is good.`);
+process.exit(bad ? 1 : 0);
+
+async function robots() {
   const a = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) }), b = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) });
   if (a.match.hash() !== b.match.hash()) fail('Two plays with the same seed and the same robot end differently. Something in the rules is not seeded.');
   try {
@@ -42,19 +73,22 @@ else {
     for (let i = 0; i < 60; i++) { m.step([new Intent()]); back.step([new Intent()]); }
     if (m.hash() !== back.hash()) look('A play saved in the middle goes on differently. The world holds something that is not plain data (a class, a Map, an outside variable).');
   } catch (e) { look(`A play can't be saved in the middle: ${e.message}`); }
-  const run = (bot, n = args.quick ? 3 : 8) => Array.from({ length: n }, (_, i) => playOut(game, { seed: `c${i}`, bot, seconds: lasts }));
-  const t0 = Date.now(), table = {};
-  for (const name of [...Object.keys(bots), ...Object.keys(ANY_BOTS)]) table[name] = run(name);
-  const steps = Object.values(table).flat().reduce((s, r) => s + r.match.tick, 0), ms = (Date.now() - t0) / steps;
+  // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
+  const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
+  const of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...ANY_BOTS };
+  const played = Object.keys(table).map((bot) => many(of, { bot, score: true }).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
+  const touched = helps ? many(3, { device: 'touch' }) : null, tried = (game.tries ?? []).map((options) => many(3, { options }));
+  const crowd = most > 1 ? many(1, { seed: 's', seats: most }) : null, equal = most > 1 ? many(args.quick ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
+  for (const p of [touched, crowd, equal, ...tried]) p?.catch(() => {});                  // one that breaks is told where it is waited for
+  await Promise.all(played);
+  const plays = Object.values(table).flat(), ms = plays.reduce((s, r) => s + r.ms, 0) / plays.reduce((s, r) => s + r.steps, 0);
   if (ms > 3) look(`One step of the rules takes ${ms.toFixed(1)} ms here. A phone has about 8 ms for everything.`);
-  const won = (n) => table[n]?.filter((r) => r.match.result?.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, of = table.able.length;
-  for (const [n, rs] of Object.entries(table)) { const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${n} robot a number breaks (NaN or endless) at ${b2.bad}.`); }
+  const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => table[n].reduce((s, r) => s + r.score, 0) / of;
   if (!over('able')) fail(`The able robot never reached an end in ${lasts} s. Can the game be finished? (game.lasts sets how long a play may take.)`);
-  if (table.able.some((r) => 'won' in (r.match.result ?? {})) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
-  const score = (n) => { const v = table[n].map((r) => (game.score ? game.score(r.match.result ?? {}, r) : r.match.result?.score ?? (r.match.result?.won ? 1 : 0))); return v.reduce((s, x) => s + x, 0) / v.length; };
+  if (table.able.some((r) => r.says) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
   for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
-  if (Object.values(game.actions).some((a) => a.touch?.auto) && over('able')) { const t = Array.from({ length: 3 }, (_, i) => playOut(game, { seed: `c${i}`, bot: 'able', seconds: lasts, device: 'touch' })); if (!t.some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?'); }
-  for (const o of game.tries ?? []) { const r = Array.from({ length: 3 }, (_, i) => playOut(game, { seed: `c${i}`, bot: 'able', seconds: lasts, options: o })), b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
+  if (helps && over('able') && !(await touched).some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?');
+  for (const [i, o] of (game.tries ?? []).entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
   if (!bots.clumsy) look('No bots.clumsy (late, imprecise). The able robot shows it can be done, not that a person can.');
   if (!bots.without) look("No bots.without: a robot that plays well but ignores the game's main idea. If it does as well as the able one, the idea doesn't matter yet.");
@@ -63,44 +97,29 @@ else {
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }
   say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${of} won, ${over(n)}/${of} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
-  if (most > 1) { const r = playOut(game, { seed: 's', seats: most, bot: 'able', seconds: lasts }); if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
-    const by = {}; let games = 0; for (let i = 0; i < (args.quick ? 8 : 24); i++) { const w = playOut(game, { seed: `s${i}`, seats: most, bot: 'able', seconds: lasts }).match.result?.winner; if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; } }
+  if (most > 1) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
+    const by = {}; let games = 0; for (const { winner: w } of await equal) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
     if (!games) look(`With ${most} players no play says who won. Give end() a winner: the seat's number, from 0.`); else { say(`${most} equal robots: wins by seat ${Array.from({ length: most }, (_, i) => by[i] ?? 0).join(', ')} of ${games}`); const top = Math.max(...Object.values(by)); if (games >= 20 && top > games * (1 / most + 0.3)) look(`One seat wins ${top} of ${games} plays between equal robots. Is its starting place better?`); } }
+  all.close();
 }
-if (!Object.keys(game.views ?? {}).length) fail('The game names no views, so nobody can look at it. Name the title, the start, the busiest moment, the end.');
-if (!Object.keys(game.clips ?? {}).length) look('No clips: the title has no demo loop and there is nothing to film.');
-
-// ---- with a picture, each place in a process of its own ----
-const places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
-await Promise.all(places.map((at) => new Promise((ok) => {
-  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
-  let out = '', err = '';
-  p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; });
-  p.on('exit', (code, signal) => {
-    const m = out.match(/\n@@(.*)\n/);
-    if (m) for (const f of JSON.parse(m[1])) tell(f.kind, f.text, f.where);
-    else fail(`${at}: it crashed (${signal ?? code}).${signal === 'SIGSEGV' ? " The software graphics driver fell over: a shader it can't do, like mx_worley_noise." : ''} ${err.split('\n').filter((l) => /Error|at .*games/.test(l)).slice(0, 4).join(' | ')}`);
-    ok();
-  });
-})));
-found.sort((a, b) => a.kind.localeCompare(b.kind));
-for (const f of found) { const w = f.where; say(`${f.kind}  ${f.text}${w.length ? `  [${w.slice(0, 4).join('; ')}${w.length > 4 ? `; and ${w.length - 4} more` : ''}]` : ''}`); }
-const bad = found.filter((f) => f.kind === 'FAIL').length;
-say(bad ? `\n${bad} to fix, ${found.length - bad} to look at.` : `\nNothing broken${found.length ? `, ${found.length} to look at` : ''}. Now look at it (tools/shot.mjs) and play it: this can't tell you if it is good.`);
-process.exit(bad ? 1 : 0);
 
 async function onePlace(at) {
-  const place = PLACES[at], phone = place.device === 'touch', { env, app } = await openGame(id, place);
+  const place = PLACES[at], phone = place.device === 'touch', { env, app } = await openGame(id, place, { quiet: true });
   const pane = app.pane; pane.log = [];
+  // Drawing 3D is nearly all the work here, and one picture in each place is looked at. So frames go by quietly: the show draws, the
+  // graphics card isn't asked. Now and then it is, since a fault in a shape, a material or a shader shows only then, but on a small canvas.
+  if (app.stage.kind === 'three') { const { size, renderer } = app.stage; app.stage.size = function (...a) { size.apply(this, a); renderer.setPixelRatio(0.25); }; renderer.setPixelRatio(0.25); }
+  const aloud = () => { app.quiet = false; env.run(app, 1); app.quiet = true; };
+  let count = 0; const myTurn = () => count++ % args.of === +args.turn;
   const errors = (where) => { if (app.errors.length) { for (const e of app.errors) if (/^Sound "/.test(e.message)) fail(`${e.message}. ${e.stack?.split('\n').find((l) => /games/.test(l))?.trim().replace(/file:\/\/\S*\/games/, 'games') ?? ''}`); const app0 = app.errors.filter((e) => !/^Sound "/.test(e.message)); app.errors.length = 0; app.errors.push(...app0); }
     if (app.errors.length) { fail(`${at}, ${where}: ${app.errors[0].stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ')}`); app.errors.length = 0; } };
   app.sound.wake();                                        // no sound here, but every note is built and checked
   takeUp(env, app, place.device); errors('opening');
   // 1. every view and screen: words and things to press
-  const screens = ['title', 'play', 'pause', 'settings', 'controls', 'over', ...((game.seats?.most ?? 1) > 1 ? ['lobby'] : [])];
+  const last = Object.keys(game.views ?? {}).length - 1, screens = ['title', 'play', 'pause', 'settings', 'controls', 'over', ...((game.seats?.most ?? 1) > 1 ? ['lobby'] : [])];
   const small = new Map();
-  const seen = async (where) => {
-    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; env.run(app, 1); errors(where);
+  const seen = async (where, draw) => {
+    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; if (draw) aloud(); else env.run(app, 1); errors(where);
     const least = phone ? 12 : at === 'tv' ? 22 : 13, W = app.w, H = app.h, words = pane.log.filter((t) => t.alpha > 0.3 && t.full.trim());
     for (const t of words) {
       const q = `"${t.full.length > 40 ? t.full.slice(0, 40) + '…' : t.full}"`;
@@ -124,16 +143,16 @@ async function onePlace(at) {
       for (const t of words) if (t.full !== b.say && t.straight && Math.hypot(Math.max(t.x, Math.min(b.x, t.x + t.w)) - b.x, Math.max(t.y, Math.min(b.y, t.y + t.h)) - b.y) < b.r * 0.7 && !(Math.abs(t.x + t.w / 2 - b.x) < b.r && Math.abs(t.y + t.h / 2 - b.y) < b.r)) look(`${at}, ${where}: "${t.full.slice(0, 30)}" is under the "${b.name}" button.`);
     }
   };
-  for (const v of Object.keys(game.views ?? {})) { try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } app.held = true; await seen(`view ${v}`); app.held = false; }
+  for (const [i, v] of Object.keys(game.views ?? {}).entries()) { const draw = myTurn(); app.blind = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; }
   const shown = await env.picture(), px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
-  for (let i = 0; i < px.length; i += 4 * 97) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
+  for (let i = 0; i < px.length; i += 4 * 7) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
   if (hi - lo < 12) fail(`${at}: the picture is one flat colour. Nothing is being drawn, or there is no light.`);
-  await app.openView('loading'); app.held = true; await seen('the loading screen'); app.held = false;
+  await app.openView('loading'); app.held = true; await seen('the loading screen', myTurn()); app.held = false;
   for (const s of screens) {
     if (s === 'play') continue;
     if (s === 'over' && Object.values(game.views ?? {}).some((v) => v.screen === 'over')) continue;   // a view shows it with a real result
     if (s === 'title') app.quit(); else if (s === 'lobby') app.lobby(); else { if (!app.match) app.play({ seed: 1 }); app.go(s, s === 'over' ? app.match.result ?? { won: true, score: 1200, seconds: 95 } : { from: 'pause' }); }
-    await seen(`the ${s} screen`);
+    await seen(`the ${s} screen`, myTurn());
     if (s !== 'title' && s !== 'lobby') { for (let i = 0; i < app.ui.items.length + 2; i++) { app.ui.focus = app.ui.items[Math.min(i, app.ui.items.length - 1)]?.id ?? null; env.run(app, 1); errors(`the ${s} screen`); } }
     if (!app.ui.items.length && s !== 'over') fail(`${at}: the ${s} screen has nothing to choose. Use ui.begin() and ui.item(), so every device can work it.`);
   }
@@ -198,7 +217,7 @@ async function onePlace(at) {
     if (app.screen !== 'pause') fail(`${at}: the game can't be paused.`);
   }
   // 4. the demo loop
-  if (at === 'tv' && game.clips) { app.quit(); for (const c of Object.keys(game.clips)) { app.startDemo(c, () => {}); env.run(app, args.quick ? 60 : Math.ceil(Math.min(game.clips[c].seconds ?? 8, 20) * 60) + 2); errors(`clip ${c}`); } if (app.match && badNumber(app.match.world)) fail(`A clip breaks a number at ${badNumber(app.match.world)}.`); }
+  if (at === 'tv' && game.clips) { app.quit(); for (const c of Object.keys(game.clips)) { app.startDemo(c, () => {}); for (let left = args.quick ? 60 : Math.ceil(Math.min(game.clips[c].seconds ?? 8, 20) * 60) + 2; left > 0; left -= 240) { aloud(); env.run(app, Math.min(left, 240) - 1); } errors(`clip ${c}`); } if (app.match && badNumber(app.match.world)) fail(`A clip breaks a number at ${badNumber(app.match.world)}.`); }
   if (app.plain.size) { const own = [...app.plain].filter((s) => s !== 'cannot'); if (own.length) look(`Still the base's grey stand-ins: ${own.join(', ')}. The game isn't finished until it draws its own.`); }
   if (!pane.font) look("pane.font isn't set: the words are in the browser's own typeface.");
   const left = env.soundLog.live.size; if (left > 40) look(`${left} notes were started and never told to stop. A long play gets slower and louder: give each source a stop().`);

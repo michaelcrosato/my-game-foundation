@@ -86,6 +86,7 @@ export const plain = {
   /** The touch controls as grey rings. A game draws its own from app.devices.touch.layout and sets drawsTouch: true. */
   touch(pane, app) {
     const { ctx } = pane, L = app.devices.touch.layout;
+    if (!L.pause) return;                                  // the first frame: nothing is laid out yet
     ctx.lineWidth = 2;
     for (const s of L.sticks) {
       ctx.strokeStyle = G.dim; ctx.globalAlpha = s.held ? 0.9 : 0.35;

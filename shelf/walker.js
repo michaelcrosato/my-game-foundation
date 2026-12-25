@@ -25,7 +25,7 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
   for (let i = 0; i < parts; i++) {
     const ox = b.x, oz = b.z;
     b.x += b.vx * t; b.z += b.vz * t;
-    const high = (x, z) => ground(x, z) - b.y > n.steep * Math.hypot(x - ox, z - oz) + n.step;
+    const high = (x, z) => ground(x, z) - b.y > n.steep * Math.hypot(x - ox, z - oz) + n.step || (b.ground && slope(ground, ox, oz, x, z) > n.steep);
     if (high(b.x, b.z)) {                                  // too steep to walk up, or a rise that it flew into. In the air it slides along it, as along a wall
       const { x, z } = b, alongX = !b.ground && !high(x, oz), alongZ = !b.ground && !high(ox, z);
       if (!alongX) { b.x = ox; b.vx = 0; } if (alongX || !alongZ) { b.z = oz; b.vz = 0; }
@@ -39,6 +39,8 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
   b.on = b.ground ? on : -1;
   return { jumped, landed };
 }
+/** How steep the ground rises that way, here and a little further on: a slope is steep at both, a step only at its edge. */
+function slope(ground, ox, oz, x, z) { const d = Math.hypot(x - ox, z - oz); if (d < 1e-6) return 0; const ux = (x - ox) / d, uz = (z - oz) / d, at = (k) => (ground(ox + ux * (k + 0.1), oz + uz * (k + 0.1)) - ground(ox + ux * (k - 0.1), oz + uz * (k - 0.1))) / 0.2; return Math.min(at(0.1), at(0.35)); }
 const local = (b, s) => { const a = s.turn ?? 0, c = Math.cos(a), q = Math.sin(a), dx = b.x - s.x, dz = b.z - s.z; return [dx * c - dz * q, dx * q + dz * c, c, q]; };
 function over(b, s, r) { if (s.r !== undefined) return Math.hypot(b.x - s.x, b.z - s.z) < s.r + r * 0.5; const [lx, lz] = local(b, s); return Math.abs(lx) < s.hx + r * 0.5 && Math.abs(lz) < s.hz + r * 0.5; }
 function push(b, s, n) {

@@ -46,3 +46,30 @@ It gave the more original game six times out of six. Without it, two of the thre
 ### What changed because of it
 
 The making guide now starts from what's fun to hold, not from the rule. Dealt hands of ten cards became sparks of three. Dealt colours and materials are gone unless asked for. The sheet asks for the toy, the first ten seconds, what's new and when, and what a mistake costs. The base hides dev mode, picks what a finger landed on, and opens on a phone as a phone. The shelf learned things that carry you, because two games had to write them.
+
+## Round 2, 25 December 2026: 4 of 6
+
+The same asks, the same three games made without, and three new ones made on the rewritten foundation by agents that had not seen any of it.
+
+| Ask | With (second version) | Kept |
+|---|---|---|
+| on foot | **Get Out of the Bath:** scrub your way up a mucky volcano island to the giant bathing in it | with, 2 of 2: "clearly", "barely" |
+| flying | **Ring the Sea Home:** a swallow rings bells to bring the tide back into an empty harbour | one each, "barely" both times |
+| platform | **Lick the Moon:** a frog swings by its tongue, up to the moon | one each: with "barely", without "clearly" |
+
+| Asked of each pair | without | with | round 1 was |
+|---|---|---|---|
+| Looks | 4 | 2 | 6 : 0 |
+| Feel | 3 | 3 | 6 : 0 |
+| Fun | 2 | 4 | 6 : 0 |
+| Its own thing | 5 | 1 | 0 : 6 |
+| Clear | 2 | 4 | 5 : 1 |
+| Finished | 3 | 3 | 6 : 0 |
+| On a phone | 3 | 3 | 4 : 2 |
+| **Keep** | **2** | **4** | **6 : 0** |
+
+**What it says.** From losing every time to about level. The price was "its own thing", which went the other way. Six picks are too few to call it better.
+
+**One unfair edge.** The strangers' tool could let a built-in robot play, and that works only in games made here. Three of them used it, and so saw more of ours. From round 3 on it's switched off for them.
+
+**What strangers still didn't like in ours:** a first level that drowned them a dozen times; a green frog on green trees; a hero that's plain from behind; a marker that hops from goal to goal; near misses that count for nothing; a first ledge that wants a fussy jump; a camera that pillars get in front of. Each is now a line in the making guide, and `shot.mjs --squint` shows the second one at a glance.

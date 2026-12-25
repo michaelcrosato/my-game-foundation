@@ -119,7 +119,7 @@ async function onePlace(at) {
   const last = Object.keys(game.views ?? {}).length - 1, screens = ['title', 'play', 'pause', 'settings', 'controls', 'over', ...((game.seats?.most ?? 1) > 1 ? ['lobby'] : [])];
   const small = new Map();
   const seen = async (where, draw) => {
-    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; if (draw) aloud(); else env.run(app, 1); errors(where);
+    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; if (draw) { aloud(); await new Promise((ok) => setTimeout(ok, 40)); } else env.run(app, 1); errors(where);   // the graphics card complains a moment later
     const least = phone ? 12 : at === 'tv' ? 22 : 13, W = app.w, H = app.h, words = pane.log.filter((t) => t.alpha > 0.3 && t.full.trim());
     for (const t of words) {
       const q = `"${t.full.length > 40 ? t.full.slice(0, 40) + '…' : t.full}"`;
@@ -144,7 +144,7 @@ async function onePlace(at) {
     }
   };
   for (const [i, v] of Object.keys(game.views ?? {}).entries()) { const draw = myTurn(); app.blind = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; }
-  const shown = await env.picture(), px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
+  const shown = await env.picture(); errors('a drawn picture'); const px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
   for (let i = 0; i < px.length; i += 4 * 7) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
   if (hi - lo < 12) fail(`${at}: the picture is one flat colour. Nothing is being drawn, or there is no light.`);
   await app.openView('loading'); app.held = true; await seen('the loading screen', myTurn()); app.held = false;

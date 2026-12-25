@@ -1,0 +1,48 @@
+// The colours, the light and the hour of each level. sky runs top to bottom. ground: body, lit edge, deep, trim.
+// layers: [what, colour, lit edge, how much it moves with you, its foot over the water, how big]
+export const THEMES = [
+  { sky: ['#2f9fc4', '#7fd0c8', '#d3efb4', '#fff3b0'], moon: [0.76, 0.2, 0.05, 0.75], stars: 0, sun: '#fff6c8',
+    layers: [['hills', '#9bd3ae', '#d8f2b8', 0.1, 0.4, 5], ['trees', '#5fb08c', '#b9e58e', 0.24, 0.2, 4.4], ['trees', '#2f8a72', '#8ad66c', 0.42, 0, 3], ['reeds', '#1f6a5c', '#5cb862', 0.66, -0.2, 1.7]],
+    water: ['#3fb3a4', '#0f5a68', '#e9fff0'], ground: ['#3f6f45', '#b6ea5e', '#123f3c', '#ff9ec4'], motes: ['pollen', '#fffbe0'], fore: '#0c3f3f', ui: '#fffdf0', veil: '#0b3a44' },
+  { sky: ['#4a3590', '#b04a92', '#ff7f6e', '#ffd07a'], moon: [0.72, 0.24, 0.066, 0.9], stars: 12, sun: '#ffd27a',
+    layers: [['hills', '#d4627f', '#ffb27a', 0.1, 0.5, 4.4], ['trees', '#a3407a', '#ff8f72', 0.22, 0.2, 3.4], ['reeds', '#74306f', '#e8646e', 0.42, 0, 3.6], ['reeds', '#4c2360', '#b8487a', 0.66, -0.2, 3]],
+    water: ['#d9607a', '#4a1f58', '#ffe6a0'], ground: ['#54305f', '#ffb765', '#2a1440', '#ff6fa0'], motes: ['fluff', '#ffe9c0'], fore: '#2a1240', ui: '#fff4e2', veil: '#2c1146' },
+  { sky: ['#1c2f7a', '#4567c0', '#a78fd8', '#ffb8c6'], moon: [0.7, 0.24, 0.085, 1], stars: 40, sun: '#ffd0d8',
+    layers: [['crags', '#7f86cf', '#c3b0ea', 0.08, 0.3, 7], ['houses', '#4b57a8', '#a59ae6', 0.22, 0.1, 3.4], ['houses', '#2f3a86', '#7f86dc', 0.42, 0, 4]],
+    water: ['#5a62b8', '#151b52', '#ffe0b0'], ground: ['#8a4a6c', '#ffb0a8', '#2b1c50', '#57d0d6'], motes: ['smoke', '#ffd9e0'], fore: '#121648', ui: '#fff2f4', veil: '#10144a' },
+  { sky: ['#071d33', '#0c4153', '#13706e', '#3fae8c'], moon: [0.74, 0.22, 0.105, 1], stars: 50, sun: '#b9ffe0',
+    layers: [['houses', '#0f5560', '#2b8f86', 0.12, 0.3, 4.4], ['stalls', '#0c3c4c', '#2e8f88', 0.28, 0, 3.6], ['stalls', '#08293a', '#1f6d74', 0.5, -0.2, 4.4]],
+    water: ['#0f4d5a', '#041522', '#ffb0d0'], ground: ['#7a2f63', '#ffc46a', '#240f35', '#ff5f9a'], motes: ['spark', '#ffd27a'], fore: '#03121f', ui: '#fff6e0', veil: '#04182a' },
+  { sky: ['#0c3b33', '#2a7a52', '#8fcf72', '#e9f8a8'], moon: [0.68, 0.2, 0.125, 0.95], stars: 0, sun: '#f3ffc0',
+    layers: [['canes', '#a4dc8a', '#cdf09c', 0.1, 0, 1], ['canes', '#7cc27a', '#a6dc84', 0.26, 0, 1.7], ['canes', '#559f66', '#83c674', 0.48, 0, 2.8]],
+    water: ['#5fae72', '#0d3b34', '#f4ffc8'], mist: '#c9f0a0', ground: ['#6a4a26', '#fff0a0', '#1f2a1c', '#ffd35c'], motes: ['leaf', '#d8f59a'], fore: '#08302a', ui: '#fbffe6', veil: '#07302a' },
+  { sky: ['#0d0a2e', '#2a2068', '#54418f', '#4f8a9a'], moon: [0.72, 0.22, 0.15, 1], stars: 60, sun: '#c8f0ff',
+    layers: [['trees', '#3a3a80', '#6f74c4', 0.1, 0.4, 6], ['trunks', '#28245f', '#5a54b0', 0.26, 0, 1], ['trunks', '#171443', '#3f3a8c', 0.5, 0, 1.6]],
+    water: ['#2b3a78', '#070620', '#d6ff8a'], ground: ['#3a2c5c', '#a7f07a', '#100b2a', '#d6ff5c'], motes: ['firefly', '#d8ff6a'], fore: '#070520', ui: '#f2ffe0', veil: '#0b0830' },
+  { sky: ['#33424f', '#5d7480', '#9db3ae', '#d9e2c6'], moon: [0.7, 0.2, 0.17, 0.8], stars: 0, sun: '#f0f5dc', rain: 1,
+    layers: [['crags', '#8ba19f', '#c6d3c2', 0.1, 0.4, 8], ['crags', '#627b80', '#a3b5ac', 0.24, 0.2, 6], ['crags', '#435b66', '#7f978f', 0.44, 0, 4.4]],
+    water: ['#567883', '#1b2f3a', '#eef7e2'], ground: ['#3b4c57', '#cfe0b4', '#17242e', '#e8475e'], motes: ['rain', '#eaf5ee'], fore: '#152430', ui: '#fbfff0', veil: '#1a2a36' },
+  { sky: ['#0b2f8f', '#2f74dd', '#86c4ff', '#eaf6ff'], moon: [0.7, 0.24, 0.21, 1], stars: 26, sun: '#ffffff',
+    layers: [['cumulus', '#7db4f6', '#b4dafe', 0.1, 1, 5], ['cumulus', '#8fc2fa', '#c6e4ff', 0.24, -1, 5], ['cumulus', '#6ea6ec', '#a6cffa', 0.46, -3, 5]],
+    water: null, sea: '#9ccaff', ground: ['#dcebff', '#ffffff', '#3f6fd0', '#ff86b6'], motes: ['pollen', '#ffffff'], fore: '#b8daff', ui: '#ffffff', veil: '#0a2a7a' },
+  { sky: ['#07031a', '#1d0b46', '#5a1a78', '#c2409a'], moon: [0.7, 0.26, 0.26, 1], stars: 200, sun: '#ffc6f0',
+    layers: [['nebula', '#7d2fb0', '#ff7ac8', 0.05, 4, 8], ['nebula', '#2f58c8', '#6fe8ff', 0.12, 8, 6], ['drift', '#3a1a66', '#b06fe0', 0.36, 2, 2]],
+    water: null, ground: ['#5c3a86', '#ffb6ec', '#1c0c40', '#6fe8ff'], motes: ['dust', '#ffffff'], fore: '#0b0524', ui: '#fff0fc', veil: '#0d0430' },
+  { sky: ['#04050f', '#0b1230', '#1c2c5c', '#3c5a8c'], moon: null, stars: 240, sun: '#fff6dc', earth: 1,
+    layers: [['drift', '#2c3a66', '#8fa6d8', 0.12, 6, 2.4], ['drift', '#1a2348', '#6f86bc', 0.32, 2, 3.4]],
+    water: null, ground: ['#b9ac9c', '#fff8e2', '#5a5470', '#ffcf6e'], motes: ['dust', '#fff6dc'], fore: '#070a1c', ui: '#fffaf0', veil: '#070b22' },
+  // the title: the pond, late at night
+  { sky: ['#0d1c5a', '#24479c', '#4f8fc0', '#a8e0c8'], moon: null, stars: 90, sun: '#fff6dc',
+    layers: [['hills', '#4a86b4', '#8fd0d0', 0.1, 0.6, 5.4], ['trees', '#2c5f9a', '#6fb8c4', 0.24, 0.2, 4.6], ['trees', '#183f78', '#4a90b0', 0.42, 0, 3], ['reeds', '#0f2c5e', '#3a78a0', 0.66, -0.2, 2.2]],
+    water: ['#2f6aa8', '#081a44', '#fff4cc'], ground: ['#2f7a5a', '#a4ec84', '#0c2c4c', '#ff9ec4'], motes: ['firefly', '#f0ffa0'], fore: '#071638', ui: '#fffaf0', veil: '#081440' },
+];
+/** The frogs. Each five marks open the next one. skin, dark side, belly, feet, stripe. */
+export const FROGS = [
+  { name: 'Tree frog', c: ['#7be04c', '#2f8f4a', '#f4ffc4', '#ff9d2e', '#3aa0ff'] },
+  { name: 'Tomato frog', c: ['#ff5a3c', '#a8203a', '#ffd9a0', '#ffc23c', '#7a1430'] },
+  { name: 'Dart frog', c: ['#2f8cff', '#1a2f9c', '#a8e8ff', '#101a4c', '#0c1238'] },
+  { name: 'Glass frog', c: ['#c8f5d8', '#6fc0a4', '#ffffff', '#a8f0a0', '#ff7a9c'] },
+  { name: 'Bee frog', c: ['#ffd62e', '#c08a10', '#fff8cc', '#2a2030', '#2a2030'] },
+  { name: 'Purple frog', c: ['#a066e8', '#55309c', '#f0d8ff', '#ff7ac8', '#38207a'] },
+  { name: 'Moon frog', c: ['#fff6dc', '#b9b0c8', '#ffffff', '#ffe08a', '#8fa6d8'] },
+];

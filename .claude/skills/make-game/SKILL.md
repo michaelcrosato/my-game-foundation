@@ -37,6 +37,9 @@ Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down t
 - **Every goal is made of the main move.** In a flying game each goal is a turn; in a fighting game each door is a fight.
 - **Something new every minute, and each level or area brings two things: a new toy and a new look.** Write the list in GAME.md before building any of it.
 - **A mistake costs seconds.** A safe spot before each hard bit, back in play in under a second, no black screens, nothing done twice.
+- **The first level is for slow hands.** Nothing in its first minute can kill you twice. A new move is learnt over safe ground, by itself; two of them in a row is for the second level. The special move comes in the first ten seconds, not later: it's why they'd stay.
+- **A near miss is a hit.** Pull it in, or keep what they'd done so far. When something doesn't count, say why. A safe spot looks like one.
+- **They always know why they're going on.** The big one, the moon, the last bell is in sight from the first second, and every win changes the place. One marker at a time, and it doesn't hop about.
 - **Reasons for another go:** three things to do in each part (get through, find them all, be quick), something that opens, a best to beat, and for the good ones something harder.
 - **The first ten seconds:** they see where they are, who they are and what they want, often the big thing waiting at the end. A sign shows the right button at the spot where it's needed and goes once it's been used.
 - The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't. Levels chosen by an option go in `tries` in game.js, or nothing but the first is ever checked: `--with tries` plays them all.
@@ -46,7 +49,8 @@ This is the cheapest moment to change your mind. Use it.
 ## 4. The look
 
 - **Somewhere people want to be.** Any style at all, but with the whole range: light and dark, warm and cool, near, middle and far, big and small. Not one tint over everything, and not one material for everything.
-- **Squint.** You, the floor, the drop, the danger and the goal must come apart at once, by light and dark first and colour second.
+- **Squint.** You, the floor, the drop, the danger and the goal must come apart at once, by light and dark first and colour second. `node tools/shot.mjs <id> <view> --squint` does it for you. A green frog on green trees fails.
+- **You are the best-looking thing in the game,** from the side they see all the time: if that's your back, your back has the colour, the movement and the trail.
 - **Each area has its own colours, light and hour.** Progress can be seen: grey turns to colour, the sun moves, the place fills up.
 - **Things answer.** What you hit folds, wobbles, flies off, and stays that way. Big hits get big pictures.
 - **The title is the best picture in the game:** the place, you, and what you're after, with the name part of the scene. Its menu says Start.

@@ -70,3 +70,8 @@ test('walker: a belt and a lift carry whoever stands on them', () => {
   const flat = () => 0, still = { x: 0, z: 0 }, dt = 1 / 60, belt = { x: 0, z: 0, hx: 20, hz: 2, top: 0.3, belt: { x: 3, z: 0 } }, b = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) walk(b, still, flat, [belt], dt); assert.ok(Math.abs(b.x - 3) < 0.15, String(b.x)); assert.equal(b.on, 0);
   const lift = { x: 0, z: 0, hx: 2, hz: 2, top: 0.3, vy: 2 }, c = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) { lift.top += lift.vy * dt; walk(c, still, flat, [lift], dt); } assert.ok(Math.abs(c.y - lift.top) < 1e-6 && c.ground);
 });
+
+test('walker: climbs a gentle slope and stairs, slides off a steep one', () => {
+  const dt = 1 / 60, go = (ground) => { const b = newWalker(0, 0, ground(0, 0)); for (let i = 0; i < 240; i++) walk(b, { x: 1, z: 0 }, ground, [], dt); return b.x; };
+  assert.ok(go((x) => Math.max(0, x - 1) * 0.8) > 10); assert.ok(go((x) => Math.max(0, x - 1) * 2.5) < 1.6); assert.ok(go((x) => Math.floor(Math.max(0, x) / 0.6) * 0.3) > 10);
+});

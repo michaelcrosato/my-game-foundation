@@ -58,6 +58,7 @@ export class App {
       const make = game.stage === 'three' ? (await import('./stage/three.js')).threeStage : (await import('./stage/flat.js')).flatStage;
       await this.tell(game.stage === 'three' ? 'Starting the 3D engine' : 'Starting', 0.1);
       this.stage = await make({ canvas: under, env, ...(game.stageOptions ?? {}) }); this.stage.quiet = this.hush;
+      this.stage.broke = (e) => { if (this.errors.length < 50 && !this.errors.some((x) => x.message === e.message)) this.fail(e); };
       this.fit();
       this.show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
       await this.tell('Ready', 1);

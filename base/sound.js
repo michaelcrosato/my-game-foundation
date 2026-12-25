@@ -55,8 +55,18 @@ export class Sound {
     if (now - (this.last.get(name) ?? -1) < one.gap) return null;       // twenty hits in one frame are one sound
     this.last.set(name, now);
     const out = this.ac.createGain(); out.gain.value = gain;
-    if (pan && this.ac.createStereoPanner) { const p = this.ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); out.connect(p); p.connect(this.buses[one.bus]); } else out.connect(this.buses[one.bus]);
+    (pan ? this.aside(out, pan) : out).connect(this.buses[one.bus]);
     try { return one.make(this.ac, out, now, { pitch, ...rest }); } catch (e) { this.broke(name, e); return null; }
+  }
+  /**
+   * Moves a sound to one side, as loud as in the middle. The browser's own panner takes 3 dB off a sound of one channel and nothing off
+   * one of two, so a sound that left the middle by a hair dropped. Here each side has its own gain: 1 and 1 in the middle, 1.41 and 0 at the edge.
+   */
+  aside(out, pan) {
+    const { ac } = this, sides = ac.createChannelSplitter(2), both = ac.createChannelMerger(2), turn = ((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4;
+    out.channelCount = 2; out.channelCountMode = 'explicit'; out.connect(sides);      // one channel goes to both sides first
+    [Math.cos(turn), Math.sin(turn)].forEach((v, i) => { const g = ac.createGain(); g.gain.value = v * Math.SQRT2; sides.connect(g, i); g.connect(both, 0, i); });
+    return both;
   }
   /** A sound that breaks is noted once and left out. It never stops the game. */
   broke(name, e) { this.made.delete(name); this.missing.delete(name); this.failed?.(Object.assign(e, { message: `Sound "${name}": ${e.message}` })); }

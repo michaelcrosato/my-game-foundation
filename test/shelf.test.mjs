@@ -59,6 +59,13 @@ test('platform: a raft carries, a lift lifts, a door pushes, and a jump keeps th
   const lift = { x: 0, y: 8, w: 3, h: 0.5, vx: 0, vy: -3 }, c = newBody(1, 8); for (let i = 0; i < 60; i++) { lift.y += lift.vy * dt; moveBody(c, still, none, dt, RUN, [lift]); } assert.ok(Math.abs(c.y - lift.y) < 1e-6 && c.ground);
   const floor = (x, y) => (y >= 5 ? 1 : 0), door = { x: 3, y: 2, w: 1, h: 3, vx: -2, vy: 0 }, d = newBody(2, 5); for (let i = 0; i < 60; i++) { door.x += door.vx * dt; moveBody(d, still, floor, dt, RUN, [door]); } assert.ok(d.x + d.w / 2 <= door.x + 1e-6 && d.ground, `${d.x} ${door.x}`);
 });
+test('walker: in the air a rise it could not climb stops it, a small one lifts it, and it slides along', () => {
+  const at = (rise) => (x, z) => (z < -2 ? rise : 0), fly = (rise, want = { x: 0, z: -1 }) => { const b = newWalker(0, 0); let most = 0; for (let i = 0; i < 60; i++) { const y = b.y; walk(b, { ...want, jump: i === 10 }, at(rise), [], dt); most = Math.max(most, b.y - y); } return { b, most }; };
+  const cliff = fly(4); assert.ok(cliff.b.z >= -2 && cliff.b.y === 0, `stopped at the foot: ${cliff.b.z} ${cliff.b.y}`); assert.ok(cliff.most < 0.1, `never lifted: ${cliff.most}`);
+  const wall = fly(0.9); assert.equal(wall.b.y, 0.9, 'a jump that reaches the top gets there'); assert.ok(wall.most <= WALK.step + 0.1, `${wall.most}`);
+  const small = fly(0.4); assert.ok(small.b.y === 0.4 && small.b.z < -2);
+  const along = fly(4, { x: 1, z: -1 }); assert.ok(along.b.z >= -2 && along.b.x > 1.5, `${along.b.x}`);
+});
 test('walker: a belt and a lift carry whoever stands on them', () => {
   const flat = () => 0, still = { x: 0, z: 0 }, dt = 1 / 60, belt = { x: 0, z: 0, hx: 20, hz: 2, top: 0.3, belt: { x: 3, z: 0 } }, b = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) walk(b, still, flat, [belt], dt); assert.ok(Math.abs(b.x - 3) < 0.15, String(b.x)); assert.equal(b.on, 0);
   const lift = { x: 0, z: 0, hx: 2, hz: 2, top: 0.3, vy: 2 }, c = newWalker(0, 0, 0.3); for (let i = 0; i < 60; i++) { lift.top += lift.vy * dt; walk(c, still, flat, [lift], dt); } assert.ok(Math.abs(c.y - lift.top) < 1e-6 && c.ground);

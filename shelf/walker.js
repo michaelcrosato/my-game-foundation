@@ -25,7 +25,11 @@ export function walk(b, want, ground, solids, dt, n = WALK) {
   for (let i = 0; i < parts; i++) {
     const ox = b.x, oz = b.z;
     b.x += b.vx * t; b.z += b.vz * t;
-    if (b.ground && ground(b.x, b.z) - b.y > n.steep * Math.hypot(b.x - ox, b.z - oz) + n.step) { b.x = ox; b.z = oz; b.vx = b.vz = 0; }   // too steep to walk up
+    const high = (x, z) => ground(x, z) - b.y > n.steep * Math.hypot(x - ox, z - oz) + n.step;
+    if (high(b.x, b.z)) {                                  // too steep to walk up, or a rise that it flew into. In the air it slides along it, as along a wall
+      const { x, z } = b, alongX = !b.ground && !high(x, oz), alongZ = !b.ground && !high(ox, z);
+      if (!alongX) { b.x = ox; b.vx = 0; } if (alongX || !alongZ) { b.z = oz; b.vz = 0; }
+    }
     for (const s of solids) push(b, s, n);
   }
   let floor = ground(b.x, b.z), on = -1;

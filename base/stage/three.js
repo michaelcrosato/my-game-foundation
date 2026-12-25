@@ -12,8 +12,10 @@ export async function threeStage({ canvas, env = globalThis, antialias = true, .
   const renderer = new THREE.WebGPURenderer({ canvas, antialias, ...more });
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) throw Object.assign(new Error('This browser has no WebGPU.'), { kind: 'no-webgpu' });
-  return {
-    kind: 'three', canvas, THREE, TSL, renderer, w: 1, h: 1, dpr: 1,
+  // Quiet, the show draws as ever and the screen is not rendered: for frames that nobody looks at, which cost seconds each where there
+  // is no graphics card. Where things are is kept up, because a show may ask. What is drawn into a texture may be kept, so it still is.
+  const render = renderer.render.bind(renderer), stage = {
+    kind: 'three', canvas, THREE, TSL, renderer, w: 1, h: 1, dpr: 1, quiet: false,
     size(w, h, dpr) { if (w === this.w && h === this.h && dpr === this.dpr) return; this.w = w; this.h = h; this.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
     shape(camera, w = this.w, h = this.h) { if (camera.isPerspectiveCamera && Math.abs(camera.aspect - w / h) > 1e-4) { camera.aspect = w / h; camera.updateProjectionMatrix(); } },
     draw(scene, camera) { this.shape(camera); renderer.render(scene, camera); },
@@ -34,4 +36,6 @@ export async function threeStage({ canvas, env = globalThis, antialias = true, .
     async ready(scene, camera) { this.shape(camera); await renderer.compileAsync(scene, camera); },
     dispose() { renderer.dispose(); },
   };
+  renderer.render = (scene, camera) => { if (!stage.quiet || renderer.getRenderTarget()) return render(scene, camera); scene.updateMatrixWorld(); if (!camera.parent) camera.updateMatrixWorld(); };
+  return stage;
 }

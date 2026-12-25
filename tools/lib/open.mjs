@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { makeRng } from '../../base/rng.js';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const gameDir = (id) => { const d = [path.join(ROOT, 'games', id), path.resolve(id)].find((p) => fs.existsSync(path.join(p, 'game.js'))); if (!d) { console.error(`No game at games/${id}/game.js`); process.exit(2); } return d; };
 export const allGames = () => fs.readdirSync(path.join(ROOT, 'games')).filter((d) => fs.existsSync(path.join(ROOT, 'games', d, 'game.js')));
@@ -16,11 +17,12 @@ export const PLACES = {
 };
 export async function openGame(id, place = PLACES.laptop, more = {}) {
   const { standIn } = await import('./stand-in.mjs');
+  Math.random = makeRng('stand-in');                       // shows and sounds may roll dice; the same call must give the same picture
   const game = await loadGame(id);
   const env = await standIn({ w: place.w, h: place.h, dpr: place.dpr, safe: place.safe, gpu: game.stage === 'three' && more.draw !== false, ...more });
   const { App } = await import('../../base/app.js');
   const app = new App(game, { env, root: env.root });
-  app.byHand = true;
+  app.byHand = true; app.quiet = !!more.quiet;             // quiet: opened without a picture of the loading or the title
   await app.open();
   if (app.errors.length) throw app.errors[0];
   return { game, env, app, door: env.__game };

@@ -2,19 +2,25 @@
 // It knows how big words must be for where the player sits. It has no typeface, colours or frames of its own:
 // the game sets those, and until it does everything shows in plain grey so nobody mistakes it for finished.
 
+/** Nothing drawn after this shows, and it costs little: every call is still made and checked. Setting a canvas's width undoes it. */
+export const cover = (ctx) => { ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); };
+
 export class Pane {
   constructor(env, canvas) {
     this.env = env; this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.w = 1; this.h = 1; this.dpr = 1; this.safe = { l: 0, t: 0, r: 0, b: 0 };
     this.font = null;                                      // set by the game: pane.font = '"Your Face", serif'
     this.log = null;                                       // the checks set this to a list to see what was written where
-    this.touch = false;
+    this.touch = false; this.hush = false;
   }
   fit(w, h, dpr, safe, touch) {
     this.w = w; this.h = h; this.dpr = dpr; this.safe = safe; this.touch = touch;
     const W = Math.round(w * dpr), H = Math.round(h * dpr);
-    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
+    if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; if (this.hush) cover(this.ctx); }
   }
+  /** While it is quiet, words are measured and logged but not painted. */
+  get quiet() { return this.hush; }
+  set quiet(on) { if (on === this.hush) return; this.hush = on; if (on) cover(this.ctx); else this.canvas.width = this.canvas.width; }
   clear() { this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); if (this.log) this.log.length = 0; }
   /** 'phone-up', 'phone-side' or 'far': a TV across the room, which a laptop also gets, smaller. */
   get place() { const small = Math.min(this.w, this.h) < 520; return small ? (this.h > this.w ? 'phone-up' : 'phone-side') : 'far'; }

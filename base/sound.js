@@ -11,6 +11,7 @@
 export class Sound {
   constructor(env, settings) {
     this.env = env; this.settings = settings; this.made = new Map(); this.ac = null; this.heard = []; this.missing = new Set(); this.running = new Map(); this.waitingFor = []; this.failed = null;
+    this.deaf = false;                                      // set while a view is played to its moment: nobody hears that
     this.Context = env.AudioContext ?? env.webkitAudioContext ?? null;
     this.last = new Map();
     const wake = () => this.wake();
@@ -50,7 +51,7 @@ export class Sound {
     this.heard.push(name); if (this.heard.length > 400) this.heard.splice(0, 200);
     const one = this.made.get(name);
     if (!one) { this.missing.add(name); return null; }
-    if (!this.ac || this.ac.state !== 'running') return null;
+    if (!this.ac || this.ac.state !== 'running' || this.deaf) return null;
     const now = this.ac.currentTime + wait;
     if (now - (this.last.get(name) ?? -1) < one.gap) return null;       // twenty hits in one frame are one sound
     this.last.set(name, now);
@@ -77,7 +78,7 @@ export class Sound {
   hold(name, { gain = 1, ...values } = {}) {
     const s = this.running.get(name);
     if (!s) { this.missing.add(name); return; }
-    if (!this.ac || this.ac.state !== 'running' || (!s.live && !gain)) return;
+    if (!this.ac || this.ac.state !== 'running' || this.deaf || (!s.live && !gain)) return;
     const t = this.ac.currentTime;
     try {
       if (!s.live) { const out = this.ac.createGain(); out.gain.value = 0; out.connect(this.buses[s.bus]); s.live = { out, steer: s.make(this.ac, out, t) }; }

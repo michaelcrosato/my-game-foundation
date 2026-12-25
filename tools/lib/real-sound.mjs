@@ -10,7 +10,6 @@
 // - Time stands on the next 128 samples (2.7 ms) after each frame. A real page is less even than that, never more.
 import { openGame, loadGame, PLACES } from './open.mjs';
 import { Sound } from '../../base/sound.js';
-import { makeRng } from '../../base/rng.js';
 
 export const RATE = 48000, LEAD = 0.3;                     // a sound on its own starts after LEAD: by then the buses have settled
 /** The engine, or one plain line about why it isn't there. */
@@ -51,7 +50,6 @@ function alone(lib, settings, seconds, put) {
  * @returns what the player hears (left, right), the buses apart, every sound with some examples of it alone, and when it was played
  */
 export async function listen(lib, id, parts, { examples = 14, bot = 'able' } = {}) {
-  Math.random = makeRng('ears');                           // shows and sounds may roll dice; the same call must give the same picture
   const seconds = parts.reduce((s, p) => s + p.seconds, 0), step = inStep(lib, { seconds: seconds + 0.02, channels: 7 }), { ac } = step;
   const defined = new Map(), steady = new Map(), hits = [], starts = [], events = new Map(); let app = null, env = null, now = null, why = null, sources = 0;
   for (const k of ['createOscillator', 'createBufferSource', 'createConstantSource']) { const make = ac[k].bind(ac); Object.defineProperty(ac, k, { value: () => { sources++; return make(); } }); }
@@ -66,7 +64,7 @@ export async function listen(lib, id, parts, { examples = 14, bot = 'able' } = {
   function follow(sound) {
     const define = sound.define.bind(sound), play = sound.play.bind(sound), last = sound.steady.bind(sound), hold = sound.hold.bind(sound), hear = app.hear.bind(app);
     app.hear = (e) => { why = e.name; hear(e); why = null; };
-    sound.play = (name, o = {}) => { if (app.hurrying) return null; now = o; return play(name, o); };
+    sound.play = (name, o = {}) => { if (app.hurrying || sound.deaf) return null; now = o; return play(name, o); };
     sound.define = (name, make, how = {}) => {
       const d = { name, bus: how.bus ?? 'effects', solos: [], plays: 0 }; defined.set(name, d);
       d.solo = () => alone(lib, app.settings, 8, (s) => s.define(name, make, how));
@@ -81,7 +79,7 @@ export async function listen(lib, id, parts, { examples = 14, bot = 'able' } = {
       }, how);
     };
     sound.steady = (name, make, how = {}) => { steady.set(name, { name, bus: how.bus ?? 'effects', make, how, held: [] }); last(name, make, how); };
-    sound.hold = (name, o = {}) => { const s = steady.get(name); if (s && ac.currentTime > 0) s.held.push({ t: ac.currentTime, o: { ...o } }); hold(name, o); const live = sound.running.get(name)?.live; if (s && live && !s.live) { s.live = true; if (s.bus !== 'music') live.out.connect?.(plain); } };
+    sound.hold = (name, o = {}) => { const s = steady.get(name); if (s && ac.currentTime > 0 && !sound.deaf) s.held.push({ t: ac.currentTime, o: { ...o } }); hold(name, o); const live = sound.running.get(name)?.live; if (s && live && !s.live) { s.live = true; if (s.bus !== 'music') live.out.connect?.(plain); } };
   }
   const plain = ac.createGain(); step.tap(plain, 6);       // every defined and steady effect, to tell them from what a game wires to the buses itself
 

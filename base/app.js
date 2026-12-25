@@ -11,6 +11,9 @@ import { Pane } from './pane.js';
 import { Sound } from './sound.js';
 import { Store, SETTINGS } from './store.js';
 import { plain, devScreen } from './plain.js';
+import { makeRng } from './rng.js';
+
+const LEAD = 90;                                           // the last frames before a view's moment that are played as a player would see them
 
 export class App {
   constructor(game, { env = globalThis, root = null } = {}) {
@@ -27,7 +30,7 @@ export class App {
     this.errors = []; this.plain = new Set(); this.notice = null;
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
-    this.sharp = 1;
+    this.sharp = 1; this.hush = false;
   }
 
   async open() {
@@ -35,7 +38,7 @@ export class App {
     const layer = (z) => { const c = doc.createElement('canvas'); Object.assign(c.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', zIndex: z, display: 'block' }); this.root.appendChild(c); return c; };
     Object.assign(this.root.style, { touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', overflow: 'hidden' });
     const under = layer(0), over = layer(1);
-    this.pane = new Pane(env, over);
+    this.pane = new Pane(env, over); this.pane.quiet = this.hush;
     this.actions = readActions(game.actions, this.changed);
     const faults = faultsInActions(this.actions);
     if (faults.length) env.console?.warn?.(`${game.title}: controls\n- ${faults.join('\n- ')}`);
@@ -54,7 +57,7 @@ export class App {
       await this.tell('Starting', 0.02);
       const make = game.stage === 'three' ? (await import('./stage/three.js')).threeStage : (await import('./stage/flat.js')).flatStage;
       await this.tell(game.stage === 'three' ? 'Starting the 3D engine' : 'Starting', 0.1);
-      this.stage = await make({ canvas: under, env, ...(game.stageOptions ?? {}) });
+      this.stage = await make({ canvas: under, env, ...(game.stageOptions ?? {}) }); this.stage.quiet = this.hush;
       this.fit();
       this.show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
       await this.tell('Ready', 1);
@@ -294,34 +297,51 @@ export class App {
     };
   }
   /**
-   * Opens a named view. The play is stepped to its moment without drawing: `hurrying` is true meanwhile, and
-   * show.settle(app) is called after it, to put away what drawing would have finished: springs, puffs, shakes.
+   * Opens a named view. The play is stepped to a second and a half before its moment without drawing: `hurrying` is true
+   * meanwhile. From there it goes frame by frame, as in play, with a quiet stage, so that what the show keeps in draw()
+   * (trails, puffs, springs, the camera) is where a player would see it. show.settle(app), if there is one, comes last.
    * `goOn` leaves the robots at the controls, to film what comes next. A screen's own name works without a view.
    */
   async openView(name, goOn = false) {
     if (name === 'loading' && !this.game.views?.loading) { this.match = null; this.demo = null; this.loading = { say: this.loading.say === 'Ready' ? 'Loading' : this.loading.say, part: 0.6 }; this.go('loading'); return; }
-    const bare = ['title', 'settings', 'controls', 'pause', 'over', 'lobby'].includes(name) ? { screen: name, match: ['pause', 'over'].includes(name) } : null;
+    const bare = ['title', 'settings', 'controls', 'lobby', 'play', 'pause', 'over', 'dev'].includes(name) || this.game.screens?.[name] ? { screen: name, match: ['play', 'pause', 'over', 'dev'].includes(name) } : null;
     const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
-    if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys(this.game.views ?? {}).join(', ')}`);
+    if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys({ ...this.game.views, ...this.game.screens }).join(', ')}`);
     this.demo = null; this.stand = null; this.errors.length = 0;
-    const screen = v.screen ?? 'play';
-    if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; } else {
-      const setup = this.clipSetup(v);
-      const match = new Match(this.game, setup);
-      v.set?.(match.world, match.ctx);
-      const robots = this.allRobots(match, v.bot ?? 'idle', v.seed ?? 1);
-      this.begun = setup;
-      this.begin(match, goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)));
-      this.hurrying = true;
-      const steps = Math.round((v.seconds ?? 0) / match.ctx.dt); let there = !v.until;
-      for (let i = 0; i < steps && !match.result; i++) { for (const e of match.step(robots.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); if (v.until?.(match.world)) { there = true; break; } }
-      if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${v.seconds ?? 0} s${match.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
-      this.hurrying = false;
+    const screen = v.screen ?? 'play', data = v.data ?? null;
+    if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; this.go(screen, data); }
+    else {
+      const dice = Math.random; Math.random = makeRng('view');   // a show may roll dice: the same view must be the same picture
+      try { this.playTo(name, v, data, goOn); } finally { Math.random = dice; }
+      if (this.screen !== screen) this.go(screen, screen === 'over' ? this.match?.result ?? data ?? {} : data);
     }
-    this.go(screen, screen === 'over' ? this.match?.result ?? v.data ?? {} : v.data ?? null);
     await v.after?.(this);
     if (this.show?.settle) await this.show.settle(this);
   }
+  /** Plays a view up to its moment: once by itself, to learn when that is and what the robots did, then again with the show. */
+  playTo(name, v, data, goOn) {
+    const setup = this.clipSetup(v), fresh = () => { const m = new Match(this.game, setup); v.set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', v.seed ?? 1)]; };
+    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? 0) / first.ctx.dt), did = []; let there = !v.until;
+    while (did.length < steps && !first.result) { did.push(minds.map((r) => r.intent(first))); first.step(did.at(-1)); if (v.until?.(first.world)) { there = true; break; } }
+    if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${v.seconds ?? 0} s${first.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
+    const [match, robots] = fresh();
+    this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
+    // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough
+    this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })));
+    this.hurrying = true;
+    while (match.tick < did.length - LEAD && !match.result) { for (const e of match.step(this.rivals.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); }
+    this.hurrying = false;
+    this.go('play', data);
+    const { held, quiet } = this; this.held = false; this.quiet = this.sound.deaf = true;
+    try {
+      // a show may slow the clock for a blow, so there can be more frames than steps. If it stops the clock, the rest is only stepped
+      for (let i = 0; match.tick < did.length && !match.result; i++) { this.clock.most = Math.min(6, did.length - match.tick); if (i < LEAD * 4) this.frame(1 / 60); else this.step(); }
+    } finally { this.clock.most = 6; this.held = held; this.quiet = quiet; this.sound.deaf = false; }
+    this.rivals = goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)); this.over = this.lingered = 0;
+  }
+  /** Quiet, frames go by and the show draws them, but nobody will look: the canvases and the graphics card are asked for next to nothing. */
+  get quiet() { return this.hush; }
+  set quiet(on) { this.hush = on; if (this.pane) this.pane.quiet = on; if (this.stage) this.stage.quiet = on; }
   fullscreen() { const d = this.env.document; try { (d.fullscreenElement ? d.exitFullscreen() : this.root.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* the browser said no */ } }
 }
 

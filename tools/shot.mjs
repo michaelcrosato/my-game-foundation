@@ -1,7 +1,7 @@
 // Takes pictures of a game's named views, at a TV, a laptop and a phone held both ways, and puts them on one sheet.
 //   node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]
 // --big also saves each picture whole. --film N takes eight frames across N seconds, to look at movement: the robot plays on.
-// title, settings, controls, pause, over, lobby and loading work as views without being named in game.js.
+// Every screen works as a view without being named in game.js: title, settings, controls, play, pause, over, lobby, loading and the game's own.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, ROOT, loadGame, gameDir, takeUp } from './lib/open.mjs';
@@ -10,7 +10,7 @@ import { sheetOf } from './lib/sheet.mjs';
 import { readArgs } from './lib/args.mjs';
 import { loadImage } from '@napi-rs/canvas';
 import fs from 'node:fs';
-const args = readArgs(), id = args._[0];
+const args = readArgs(), id = args._[0], TOLD = 3;           // TOLD: a place that ends with this has said what went wrong and took the rest
 if (!id) { console.log('node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]'); process.exit(1); }
 const name = path.basename(gameDir(id)), out = path.join(ROOT, 'out', name), places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 if (!args.child) {
@@ -23,7 +23,7 @@ if (!args.child) {
   })));
   const all = [];
   for (const at of places) { const list = path.join(out, `.${at}.json`); if (!fs.existsSync(list)) continue; for (const s of JSON.parse(fs.readFileSync(list, 'utf8'))) all.push({ at, name: `${at} · ${s.name}`, file: s.file, picture: await loadImage(s.file) }); rmSync(list); }
-  for (const r of runs) if (r.code || r.signal) console.error(`${r.at} CRASHED (${r.signal ?? `code ${r.code}`})${r.signal === 'SIGSEGV' ? ": the software graphics driver fell over. Take shaders out of the last view one by one; three's mx_worley_noise is one it can't do" : ''}. ${all.filter((p) => p.at === r.at).length} pictures were taken before that.`);
+  for (const r of runs) if ((r.code && r.code !== TOLD) || r.signal) console.error(`${r.at} CRASHED (${r.signal ?? `code ${r.code}`})${r.signal === 'SIGSEGV' ? ": the software graphics driver fell over. Take shaders out of the last view one by one; three's mx_worley_noise is one it can't do" : ''}. ${all.filter((p) => p.at === r.at).length} pictures were taken before that.`);
   if (all.length) {
     const file = path.join(out, args.film ? 'film.png' : 'sheet.png'), s = sheetOf(places.map((at) => all.filter((p) => p.at === at)).filter((r) => r.length), { wide: +(args.wide ?? 1900) });
     await savePng(s, file); console.log(`${path.relative(process.cwd(), file)} (${s.width}x${s.height}), ${all.length} pictures`);
@@ -37,14 +37,16 @@ const { env, app } = await openGame(id, PLACES[at]), list = [];
 fs.mkdirSync(out, { recursive: true });
 takeUp(env, app, PLACES[at].device);
 const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label}.png`); await savePng(await env.picture(), file); list.push({ name: label, file }); fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list)); };
+// frames go by quietly, and only the one in the picture is drawn: without a graphics card a frame of 3D takes seconds
+const quietly = (frames) => { app.quiet = true; env.run(app, frames); app.quiet = false; };
 for (const v of views) {
-  await app.openView(v, !!args.film);
+  try { await app.openView(v, !!args.film); } catch (e) { console.error(`${at} ${v}: ${e.message}`); process.exitCode = 1; continue; }
   const from = env.time;
   env.time = 100000; app.held = !args.film;                  // hold the world still while the picture settles
-  app.blind = true; env.run(app, 45); app.blind = false;     // what a screen fades or slides in with has finished
-  env.run(app, 3);
-  if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 20) / n)); for (let i = 0; i < n; i++) { await keep(`${v}-${i}`); env.run(app, wait, 1 / 20); } } else await keep(v);
+  if (app.screen !== 'play' || app.match?.tick < 45) { app.blind = true; env.run(app, 45); app.blind = false; }     // what a screen fades or slides in with has finished. In play it already has
+  quietly(2); env.run(app, 1);
+  if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 60) / n)); for (let i = 0; i < n; i++) { if (i) { quietly(wait - 1); env.run(app, 1); } await keep(`${v}-${i}`); } } else await keep(v);
   env.time = Math.max(from, env.time); app.held = false;
   if (app.errors.length) { console.error(`${at} ${v}: ${app.errors[0].stack}`); process.exitCode = 1; app.errors.length = 0; }
 }
-process.exit(process.exitCode ?? 0);
+process.exit(process.exitCode ? TOLD : 0);

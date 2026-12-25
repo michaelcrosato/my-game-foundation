@@ -64,8 +64,11 @@ matter: black and white photographs snipped out and stood up, bare card behind
 light: a single bulb on a chain, throwing sweeping shadows
 mood: wistful, with a loud race in it
 camera: eight metres behind and four above, leaning with the bulb
+hero: a small red truck with a lamp
 colours: #2b2a2c #efe5cf #1f4454 #ffb24a #b9b5ad
 typeface: Bevan, a 1930s poster slab serif
+letters: slab letters on paper strips
+menu: choices on paper strips
 screens: letters cut from paper, paper tags
 names: Czech first names and house numbers
 rule: what lights your way is also the weight that steers you

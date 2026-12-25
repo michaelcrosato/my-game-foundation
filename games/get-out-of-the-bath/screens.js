@@ -111,7 +111,7 @@ export const screens = {
     if (k.won) list.push({ id: 'boil', say: 'Water', wide: true, options: [{ value: false, say: 'Hot' }, { value: true, say: 'Boiling' }], value: want.boiling, show: (v) => (v ? 'Boiling' : 'Hot'), do: (v) => { want.boiling = v; } });
     list.push({ id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) });
     const tall = Math.max(pane.size('body') * 2.24, up || side ? 46 : 38) + 6, H = list.length * tall, y = up ? Math.min(h * 0.66, I.b - H - 8) : Math.min(h * (side ? 0.5 : 0.6), I.b - H); rows(ui, pane, app, list, { x: up ? I.x + I.w * 0.06 : I.x, y, w: up ? I.w * 0.88 : Math.min(I.w * 0.5, 560), h: H + 4 });
-    const note = app.sound.waiting ? (pane.touch || pane.place !== 'far' ? 'Tap once for sound' : 'Press a key or click once for sound') : k.won ? `Best ${k.time ? clock(k.time) : '–'}    Ducks ${k.ducks} of 12` : null;
+    const note = app.wantsKey ? (pane.touch || pane.place !== 'far' ? 'Tap once for sound' : 'Press a key or click once for sound') : k.won ? `Best ${k.time ? clock(k.time) : '–'}    Ducks ${k.ducks} of 12` : null;
     if (note && !up) words(pane, note, I.r, I.b, { size: 'small', align: 'right', max: I.w * 0.44 }); void ctx; void w;
   },
   play(ui, pane, app, dt) {

@@ -64,8 +64,11 @@ matter: cracked earth, wet earth, juicy plants, coals
 light: hard sun with long shadows, then flat white noon, then yellow under a black cloud
 mood: busy, silly, generous
 camera: high three-quarter, leans after you
+hero: a pink elephant, a glossy toy
 colours: #e9b84c #4fae3a #f0568f
 typeface: Grandstander 800
+letters: fat round letters, blue in white in a dark edge
+menu: Start, Places, Two players, Settings, Controls: words in a stack down the left
 screens: words straight on the living scene
 names: The Last Puddle, The Salt Pan, The Red Rocks
 rule: a plant is as big as it is wet

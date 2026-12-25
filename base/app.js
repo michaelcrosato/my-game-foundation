@@ -146,6 +146,8 @@ export class App {
     const kinds = new Set(Object.values(this.actions).map((a) => a.kind)), touch = kindOf(this.devices.seats[0].device) === 'touch';
     return this.rows.filter((r) => (!r.show || r.show(kinds, this)) && (!r.touch || touch) && !this.game.hides?.includes(r.id)).map((r) => ({ ...r, value: this.settings[r.id] }));
   }
+  /** True when sound is still off and only a key, click or tap can start it: the player holds a controller. Anyone else starts it by choosing Start, and needn't be told. */
+  get wantsKey() { return this.sound.waiting && kindOf(this.devices.seats[0].device) === 'pad'; }
   /** Is there a controller, or could there be? A phone without one needn't hear about it. */
   get padAbout() { return this.devices.pads.size > 0 || kindOf(this.devices.seats[0].device) !== 'touch'; }
   set(id, value) { this.settings[id] = value; this.store.save('settings', 1, this.settings); this.sound.level(); this.game.onSetting?.(id, value, this); }

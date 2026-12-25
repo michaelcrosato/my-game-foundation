@@ -46,7 +46,7 @@ export const screens = {
     if (!pane.touch) list.push({ id: 'together', say: 'Two to four people', do: () => app.lobby() });
     list.push({ id: 'skill', say: 'Computer', longest: 'gentle', value: app.settings.skill, options: LEVELS, show: (v) => LEVELS.find((l) => l.value === v)?.say, do: (v) => app.set('skill', v) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) });
     const top = hem(ui, pane, app, list), I = pane.inner, size = pane.size('small');
-    if (app.sound.waiting && !pane.touch) pane.text('Press a key or click once for sound', I.r, pane.place === 'far' ? top - size * 0.9 : I.y + size, { size: 'small', align: 'right', color: '#fbf1da', edge: { color: 'rgba(30,18,14,.75)', width: size * 0.24 }, max: I.w * 0.6 });
+    if (app.wantsKey && !pane.touch) pane.text('Press a key or click once for sound', I.r, pane.place === 'far' ? top - size * 0.9 : I.y + size, { size: 'small', align: 'right', color: '#fbf1da', edge: { color: 'rgba(30,18,14,.75)', width: size * 0.24 }, max: I.w * 0.6 });
   },
 
   lobby(ui, pane, app) {

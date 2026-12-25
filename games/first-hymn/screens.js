@@ -109,7 +109,7 @@ export const screens = {
     const under = y + big * 2.1;
     if (!s.side) pane.text('Tune a church organ from the inside, before they come to sing.', x + 2, under + s.body * 1.4, { size: s.body * 0.92, color: INK, max: lw, lines: 3 });
     const ry = s.up ? Math.max(under + s.body * 4.6, I.b - 14 - list.length * (tall + 4)) : Math.floor((I.b - (s.side ? 0 : s.body * 1.9) + 6) / deep - list.length) * deep - 4; rows(ui, app, list, x, ry, lw, { size: s.body * 1.12, tall });
-    if (app.sound.waiting && !s.side) pane.text(pane.touch ? 'Tap once for sound' : 'Press a key once for sound', x + 2, I.b + 2, { size: 'small', color: INK, max: lw });
+    if (app.wantsKey && !s.side) pane.text(pane.touch ? 'Tap once for sound' : 'Press a key once for sound', x + 2, I.b + 2, { size: 'small', color: INK, max: lw });
   },
   play(ui, pane, app) {
     const w = app.match?.world, T = app.first?.trace; if (!w || !T) return;

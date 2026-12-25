@@ -159,7 +159,7 @@ export function title(ui, pane, app) {
     pick(choiceItem('play', 'Play', tx, y0, tw, rh * 1.25, 'big'), 'play');
     const it = ui.item('rent', tx, y0 + rh * 1.3, tw, rh, { value: rent, options: RENTS }); choice(pane, P, it, 'The loft owes', tx, y0 + rh * 1.3, tw * 0.62, rh, 'body'); pane.text(`${it.focus ? '‹ ' : ''}${rent} coins${it.focus ? ' ›' : ''}`, tx + tw, y0 + rh * 1.3 + rh / 2, { base: 'middle', align: 'right', color: it.focus ? P.red : P.ink, max: tw * 0.42 }); c.fillStyle = it.focus ? P.red : P.ink; c.fillRect(tx, y0 + rh * 2.3 - 2, tw, it.focus ? 2.5 : 1); if (it.changed) app.set('rent', it.value);
     pick(choiceItem('settings', 'Settings', tx, y0 + rh * 2.35, half, rh, 'body'), 'settings'); pick(choiceItem('controls', 'Controls', tx + tw - half, y0 + rh * 2.35, half, rh, 'body'), 'controls');
-    pane.text(app.sound.waiting ? 'Press a key or click once for sound' : best ? `The best note so far: ${best} coins` : 'Issued by the depot loft', E.x + h * 0.05, E.b - h * 0.04, { size: 'small', color: P.red, max: h * 0.8 });
+    pane.text(app.wantsKey ? 'Press a key or click once for sound' : best ? `The best note so far: ${best} coins` : 'Issued by the depot loft', E.x + h * 0.05, E.b - h * 0.04, { size: 'small', color: P.red, max: h * 0.8 });
   } else if (pane.place === 'phone-up') {
     const w = E.r - E.x, h = E.b - E.y, x = E.x + 16, tw = w - 32, r = Math.min(w * 0.40, h * 0.205), px = pane.w / 2 - r * 0.02, py = E.y + r * 1.16 + 8;
     c.strokeStyle = P.iris[1]; rosette(c, px, py, r * 1.14, { petals: 22, turns: 8, inner: 0.74, depth: 0.95, width: 0.6 }); sh.portrait(c, px, py, r, P);

@@ -72,8 +72,11 @@ matter: linen, dyed thread, satin stitch, cotton name tapes, scorch marks
 light: a flame crawling along a thread, and dawn through a window
 mood: tense and cheeky, a party
 camera: a wall seen straight on, never moves
+hero: a burning needle and thread
 colours: #cdbf9f #66747c #ff8a2a #3a2518 #efe8d8
 typeface: Podkova, a slab serif
+letters: slab letters on linen labels
+menu: linen labels round a hem
 screens: linen labels with stitched edges
 names: Slow Match; Madder, Woad, Saffron, Gall
 rule: at every crossing the fire changes threads

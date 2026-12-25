@@ -74,8 +74,11 @@ matter: wet sand that mirrors, water, weed, painted hulls, rock
 light: a real sun that moves from morning to sunset to moon, long shadows, sky in the ground
 mood: free, quick, big sky
 camera: low and close behind a bird, leaning a third of her lean
+hero: a blue swallow seen from behind
 colours: #e9d3a6 #7fc4e8 #14305c #ffd21f #0f8f8a
 typeface: Paytone One, a fat friendly sans
+letters: fat round white letters with a soft dark edge
+menu: Start, Settings, Controls: loose words in a stack at the bottom left, a bell beside the chosen one
 screens: words straight on the picture, the chosen one yellow with a bell beside it
 names: The Flats, The Stacks, The Old Ships, The Last Harbour
 rule: good flying draws the sea up after her, and the next bell lets it go as a wave that rings the others

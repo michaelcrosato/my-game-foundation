@@ -71,8 +71,11 @@ matter: welded PVC vinyl full of air, wet, sun-bleached, with a tide line of scu
 light: one bright slit of sky under a typhoon's lid, low and ahead
 mood: giddy, too fast, laughing
 camera: low and close behind, posts pass underneath it, never leans
+hero: an inflatable dancer, a glossy toy
 colours: #54798e #ffe11c #23479a #eef3f6 #e23d95
 typeface: Sedgwick Ave Display, a street marker hand
+letters: white marker letters with a dark edge
+menu: Race, Today's park, Settings, How to stand: one row at the bottom left
 screens: paint marker on the wet perspex window of a pay booth, wiped by a squeegee
 names: doubled nicknames: Tonton, Jingjing, Makmak, Lenlen, Kringkring
 rule: whatever you squeeze between your feet spits you forward

@@ -43,7 +43,7 @@ export const screens = {
     const x0 = p.up ? I.x : W * 0.44, w0 = I.r - x0, big = p.up ? Math.max(58, H * 0.075) : H * 0.125, y0 = p.up ? H * 0.68 : H * 0.7, px = p.up ? W * 0.085 : H * 0.07, a = ui.item('play', x0, y0, w0, big);
     word(pane, a, x0, y0, w0, big, any ? (m.all() ? 'Start again' : `Go on: ${LEVELS[k].name.toLowerCase()}`) : 'Start', { size: px, align: 'center' }); if (a.pick) start(app, m.all() ? 0 : k);
     const cols = p.up ? 2 : list.length, h = Math.max(pane.touch ? 48 : 40, H * 0.075), w = w0 / cols; list.forEach(([id, say], i) => { const X = x0 + (i % cols) * w, Y = y0 + big + (p.up ? 12 : H * 0.015) + Math.floor(i / cols) * (h + 8), it = ui.item(id, X + 2, Y, w - 4, h); word(pane, it, X + 2, Y, w - 4, h, say, { align: 'center' }); if (it.pick) go(app, id === 'frogs' ? 'levels' : id, { from: 'title', frogs: id === 'frogs' }); });
-    if (app.sound.waiting && !app.devices.touch.fingers.size) pane.text(pane.touch || pane.place !== 'far' ? 'tap for sound' : 'press a key for sound', p.up ? W / 2 : I.x, p.up ? I.b - 4 : I.b - 2, { size: 'small', align: p.up ? 'center' : 'left', color: '#cfe0ff', edge: { color: '#0a1238', width: 4 }, max: p.up ? I.w : W * 0.36 });
+    if (app.wantsKey && !app.devices.touch.fingers.size) pane.text(pane.touch || pane.place !== 'far' ? 'tap for sound' : 'press a key for sound', p.up ? W / 2 : I.x, p.up ? I.b - 4 : I.b - 2, { size: 'small', align: p.up ? 'center' : 'left', color: '#cfe0ff', edge: { color: '#0a1238', width: 4 }, max: p.up ? I.w : W * 0.36 });
     tick(ui, app, dt);
   },
   levels(ui, pane, app, dt) {

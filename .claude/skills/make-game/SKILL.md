@@ -11,7 +11,7 @@ You have good taste. Use it. These steps are what made the difference between ga
 
 ## 1. A spark. Ten minutes, no more
 
-1. What the person asked for is fixed. Run `node tools/draw.mjs`: three sparks (a place, something for the hands, something that pushes back) and a list of what's on the shelf already.
+1. What the person asked for is fixed. Run `node tools/draw.mjs`: three sparks (a place, something for the hands, something that pushes back, a kind of letters, a shape for the title) and what the shelf already has too much of.
 2. From each spark think of the game that would be the most fun to **hold**. Keep one card of it or only the smell of it: a spark is a push away from your first thought, not a rule.
 3. Take the one where moving is a pleasure with no goal at all, where people would like to be, and whose goal you could tell a child in one plain sentence. If two are close, take the one unlike the shelf.
 4. `node tools/new.mjs <id> --title "..." --stage flat|three`, fill in `GAME.md` (half a page), then `node tools/alike.mjs <id> --idea`.
@@ -55,6 +55,7 @@ This is the cheapest moment to change your mind. Use it.
 - **Things answer.** What you hit folds, wobbles, flies off, and stays that way. Big hits get big pictures.
 - **The title is the best picture in the game:** the place, you, and what you're after, with the name part of the scene. Its menu says Start.
 - **The camera** never goes under the floor, into a wall or behind a pillar, and never loses you: near things in the way fade or it moves.
+- **Not the last game's sister.** Two strangers sorted eight games by their maker without one mistake. It wasn't the subjects that gave ours away: it was fat round white letters with a dark edge on everything, down to the smallest line; Start, Settings, Controls as a stack of words; a small line about sound in a corner; hot pink. So the letters and the shape of the title come off a card, each game leaves alone what `draw.mjs` says is worn, and pause, settings and the end follow from its title, not from the last game's. Say how to start in plain words all the same.
 - One typeface chosen for this game: `node tools/font.mjs <id> <package> [weight]`. Every event has a sound.
 - Words are plain. "Wake all eight islands before sunset", not a riddle. What a button does, said the way you'd say it aloud.
 
@@ -62,7 +63,7 @@ This is the cheapest moment to change your mind. Use it.
 
 1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It says each thing as it finds it, and takes a minute or two for a big 3D game: `--quick --at laptop` while you work, all four places once at the end.
 2. The `play-it` skill, then `look-at-it`, each with a fresh agent that hasn't seen your code, if you can start one.
-3. Fix the worst thing first, not the easiest. Look again. Keep the best round, not the last.
+3. Fix the worst thing first, not the easiest. Look again. Keep the best round, not the last. **A pass on two strangers' notes is worth more than the first hour's polish:** it took three games from level with a strong rival to kept by every stranger. Take the three or four biggest complaints whole, and leave the ten small ones.
 
 ## 6. Hand it over
 

@@ -83,7 +83,7 @@ export const screens = {
     const s = pane.size(pane.place === 'phone-side' ? 'body' : 'big'), top = choices(ui, pane, app, rows, I.x, I.b, pane.place === 'phone-side' ? 22 : 'big', Math.min(I.w, s * 9));
     if (far || !up) { const line2 = done ? `${PLACES[n].name}. ${done} of 16 marks` : 'The sea has gone out. Ring the bells to call it home.'; write(pane, line2, I.r, I.b - pane.size('body') * 0.5, { align: 'right', max: I.w * 0.56, size: 'body' }); }
     else write(pane, done ? `${done} of 16 marks` : 'The sea has gone out. Ring the bells to call it home.', I.x, top - pane.size('body') * 1.9, { max: I.w, lines: 2 });
-    if (app.sound.waiting && app.devices.pads.size) write(pane, 'Press any key once for sound', I.r, I.b - pane.size('body') * 2, { size: 'small', align: 'right', color: DIM });
+    if (app.wantsKey && app.devices.pads.size) write(pane, 'Press any key once for sound', I.r, I.b - pane.size('body') * 2, { size: 'small', align: 'right', color: DIM });
   },
   places(ui, pane, app) {
     const { I, up, w } = box(pane); shade(pane, app); ui.begin('places', { first: `p${nextPlace(app)}` }); const s = pane.size('big'), head = pane.place === 'phone-side' ? s * 1.1 : s * 1.5; write(pane, 'Places', I.x, I.y + s, { size: pane.place === 'phone-side' ? 'big' : s * 1.35 });

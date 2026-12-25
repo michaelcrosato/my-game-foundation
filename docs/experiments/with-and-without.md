@@ -73,3 +73,38 @@ The same asks, the same three games made without, and three new ones made on the
 **One unfair edge.** The strangers' tool could let a built-in robot play, and that works only in games made here. Three of them used it, and so saw more of ours. From round 3 on it's switched off for them.
 
 **What strangers still didn't like in ours:** a first level that drowned them a dozen times; a green frog on green trees; a hero that's plain from behind; a marker that hops from goal to goal; near misses that count for nothing; a first ledge that wants a fussy jump; a camera that pillars get in front of. Each is now a line in the making guide, and `shot.mjs --squint` shows the second one at a glance.
+
+## Round 3, 25 December 2026: 8 of 8
+
+Three of the games above got one more pass, about 40 minutes each, by an agent that had only the game and what its two strangers had said. Their rivals stayed as they were. And a fourth ask was built once by each side with equal work: "Make me a tower defence game I can play on the couch with a controller."
+
+| Ask | With | Without | Kept |
+|---|---|---|---|
+| on foot, after the pass | Get Out of the Bath | Knock the Wind Out | with, 2 of 2: "clearly" twice |
+| flying, after the pass | Ring the Sea Home | One Good Turn | with, 2 of 2: "clearly", "barely" |
+| platform, after the pass | Lick the Moon | The Other Sock | with, 2 of 2: "clearly" twice |
+| tower defence, equal work | **Thirsty Work:** a pink elephant waters the plants that guard the last puddle | **Harklight:** turn a lighthouse lamp; the island's instruments play at what it lights | with, 2 of 2: "clearly", "barely" |
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 5 | 3 |
+| Feel | 1 | 7 |
+| Fun | 0 | 8 |
+| Its own thing | 3 | 5 |
+| Clear | 2 | 6 |
+| Finished | 3 | 5 |
+| On a phone | 4 | 4 |
+| **Keep** | **0** | **8** |
+
+**What it says, and what it doesn't.** The pass on strangers' notes did a great deal: the platform game went from one pick in two to both, clearly. The rivals had no such pass, so those six picks show what the pass is worth, not what the foundation is worth. Only tower defence compares equal work, and that is two picks. **Looks still go to the other side.**
+
+## Can strangers tell whose they are? Yes
+
+Two more strangers got eight games on two sheets, title and two moments each, mixed, and were asked to split them into two makers' fours. Both got all eight right.
+
+| | What gave them away, most noticeable first |
+|---|---|
+| **Ours** | fat round white letters with a dark edge on everything; Start, Settings, Controls as a stack of words; a small line about sound in a corner; bright colour with hot pink in three of four; glossy toy shapes |
+| **The other side** | cream, tomato red, navy and gold; low warm light; stitched labels and clockwork; old poster letters; a white Enter key beside "Choose" |
+
+One found ours the more varied four, the other found theirs. So neither side escapes having a hand, and ours is mostly in the letters and the menus, which cost nothing to change. Letters and the shape of the title are dealt again now, the tools count these habits, and the base asks for a key press for sound only where a player on a controller needs it.

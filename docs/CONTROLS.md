@@ -51,7 +51,7 @@ In a tally of the matrix's own checks, half of the build send-backs and two thir
 8. A lost controller pauses and says so.
 9. Button 16 (PS) is never delivered, and Options does nothing while Create is held: both belong to the site around the game. That is 52in1's rule for its hub.
 10. A phone can always pause: there is a corner for it.
-11. A pad can't switch sound on in a browser. `sound.waiting` is true until a key, click or tap; the title says so.
+11. A pad can't switch sound on in a browser. `app.wantsKey` is true while a player on a pad has no sound, and the title says so then. Everyone else starts it by choosing Start.
 
 ## Buttons
 

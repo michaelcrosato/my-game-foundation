@@ -65,8 +65,11 @@ matter: chipped green enamel, hard frost and clear ice
 light: pink lamps from every side, so flat colour and no shadow but the blue under snow
 mood: loud, flat out, daft
 camera: from the side, twelve to twenty-five metres wide, kettle left of the middle
+hero: a kettle on legs
 colours: #e8709f #f6faff #7da2f5 #12d14a #34102f
 typeface: Gluten, a fat round hand like a wet finger on glass
+letters: fat round letters wiped by a finger, no edge
+menu: Run, How cold, Controls, Settings: a stack at the top right
 screens: words wiped with a finger into a fogged window; heat as a pipe along the top
 names: none; the kettle, the storeys, the main
 rule: this lap's steam freezes into next lap's road

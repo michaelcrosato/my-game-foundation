@@ -126,7 +126,7 @@ title(ui, pane, app) {
   const it = ui.item('play', I.x, I.b - 80, 260, 64);      // you draw; the base does focus, hover, press, tap, repeat
   pane.text('Cast off', I.x, I.b - 40, { size: 'big', color: it.focus ? '#fff' : '#9ab', max: 260 });
   if (it.pick) app.play();
-  if (app.sound.waiting) pane.text(...);                   // "press a key for sound": a pad can't start it
+  if (app.wantsKey) pane.text(...);                        // "press any key once for sound": only a player on a pad needs it
 }
 ```
 

@@ -46,7 +46,8 @@ made: {{date}}
 
 ## Facts
 
-<!-- Short and true. tools/alike.mjs compares them with every game before this one. -->
+<!-- Short and true. tools/alike.mjs compares them with every game before this one.
+     letters: how they're drawn (weight, shape, edge or none, where they lie). menu: the title's choices, in order, and where and how they sit. -->
 
 ```facts
 family:
@@ -58,8 +59,11 @@ matter:
 light:
 mood:
 camera:
+hero:
 colours: #000000 #000000 #000000
 typeface:
+letters:
+menu:
 screens:
 names:
 rule:

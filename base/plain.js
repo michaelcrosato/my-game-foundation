@@ -39,7 +39,7 @@ export const plain = {
     ui.begin('title');
     const list = [{ id: 'play', say: 'Play', do: () => app.play() }, ...((app.game.seats?.most ?? 1) > 1 ? [{ id: 'together', say: 'Play together', do: () => app.lobby() }] : []), { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
     rows(ui, pane, app, list, I.top, I.b - 40);
-    if (app.sound.waiting) pane.text('Press a key or tap once for sound', I.x, I.b, { size: 'small', color: G.dim, max: I.w });
+    if (app.wantsKey) pane.text('Press any key once for sound', I.x, I.b, { size: 'small', color: G.dim, max: I.w });
   },
   lobby(ui, pane, app) {
     const I = sheet(pane, 'Who is playing?'), D = app.devices, line = pane.size('body') * 1.5;

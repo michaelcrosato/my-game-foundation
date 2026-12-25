@@ -84,10 +84,10 @@ export const screens = {
     const at = nameSign(pane, app, up ? (pane.w - s * 3.95) / 2 : I.x - s * 0.1, up ? I.y + 6 : I.y + (side ? -4 : pane.h * 0.05), s, 0.62 + sin(clock * 0.5) * 0.16);
     ui.begin('title', { first: 'play' });
     const rows = [{ id: 'play', say: all ? 'Play' : n || recordOf(app, 0).won ? 'Go on' : 'Start', do: () => (all ? app.go('places') : begin(app, n)) }, { id: 'places', say: 'Places', do: () => app.go('places') }, { id: 'two', say: 'Two players', do: () => app.lobby() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
-    const size = side ? min(pane.size('body') * 1.1, pane.h * 0.055) : pane.size('body') * 1.25, tall = max(size * 1.7, pane.touch ? 44 : 0) + size * 0.17, top = up ? I.b - tall * rows.length - 34 : max(I.y + at.h + pane.h * 0.07, I.b - tall * rows.length - (app.sound.waiting ? 44 : 8));
+    const size = side ? min(pane.size('body') * 1.1, pane.h * 0.055) : pane.size('body') * 1.25, tall = max(size * 1.7, pane.touch ? 44 : 0) + size * 0.17, top = up ? I.b - tall * rows.length - 34 : max(I.y + at.h + pane.h * 0.07, I.b - tall * rows.length - (app.wantsKey ? 44 : 8));
     if (side) { const c2 = I.x + pane.w * 0.02; menu(ui, pane, app, rows.slice(0, 3), c2, I.y + at.h + 2, 220, { size }); menu(ui, pane, app, rows.slice(3), c2 + 200, I.y + at.h + 2, 220, { size }); }
     else menu(ui, pane, app, rows, up ? pane.w / 2 : I.x, top, I.w, { size, align: up ? 'center' : 'left' });
-    if (app.sound.waiting) words(pane, pane.touch ? 'Tap once for sound' : 'Press any key once for sound', up ? pane.w / 2 : I.r, I.b, { size: 'small', align: up ? 'center' : 'right', max: I.w * 0.6 });
+    if (app.wantsKey) words(pane, pane.touch ? 'Tap once for sound' : 'Press any key once for sound', up ? pane.w / 2 : I.r, I.b, { size: 'small', align: up ? 'center' : 'right', max: I.w * 0.6 });
   },
   places(ui, pane, app, dt) {
     clock += dt; const I = pane.inner, c = pane.ctx, up = pane.place === 'phone-up', side = pane.place === 'phone-side', far = pane.place === 'far', n = openTo(app), forever = !!app.placeForever; shade(pane, up ? 'bottom' : 'left', up ? 0.75 : 0.62, 0.72);

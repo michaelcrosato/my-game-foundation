@@ -80,8 +80,11 @@ matter: wet skin, petals, tiles, bamboo, cloud, moon rock
 light: an afternoon that turns into a night with a growing moon
 mood: silly, bouncy, hopeful
 camera: from the side, looking ahead
+hero: a green cartoon frog
 colours: #123a4a #7be04c #ff4f93 #f4f7ff #8a5cff #ff9d2e
 typeface: Bagel Fat One, a very fat round sans
+letters: very fat round white letters with a thick dark edge
+menu: a wide pink bar that says Start, then Levels, Settings, Controls in a row under it
 screens: big moonlit words straight on the scene, choices are round moons
 names: Lick the Moon; the pond, the reeds, the village, the market, the bamboo, the mangroves, the storm, the clouds, the stars, the moon
 rule: in the air, hold to stick your tongue to the nearest thing and swing

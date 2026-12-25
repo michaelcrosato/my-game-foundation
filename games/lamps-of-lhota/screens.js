@@ -85,7 +85,7 @@ export const screens = {
     const s = pane.size('body'), items = [['play', 'Race', 'big', () => race(app)], ['settings', 'Settings', 'body', () => app.go('settings', { from: 'title' })], ['controls', 'Controls', 'body', () => app.go('controls', { from: 'title' })]];
     let x = I.x, yy = I.b - s * (up ? 11.4 : 3.6);
     for (const [id, say, size, go] of items) { const q = pane.size(size), w = up ? I.w * 0.62 : pane.measure(say, q) + q * 1.3, h = Math.max(48, q * 1.7), it = ui.item(id, x, up ? yy : yy + (s * 2.9 - h) / 2, w, h), b = scrap(pane, say, x + (it.press ? 3 : 0), (up ? yy : yy + (s * 2.9 - h) / 2) + (h - q * 1.56) / 2, { size: q, paper: it.focus ? CARD : DIM, seed: seedOf(id) }), k = grow(id, it.focus, dt); if (k) ring(c, b, seedOf(id), k); if (it.pick) { push = 1; go(); } if (up) yy += h + s * 0.75; else x += w + s * 1.5; }
-    const said = app.sound.waiting ? (app.devices.touch && pane.touch ? 'Tap once for sound' : 'Press a key once for sound') : up ? 'The last evening of October 1956' : 'Lhota under the water, the last evening of October 1956'; pane.text(said, I.x, I.b, { size: 'small', color: CARD, max: I.w, edge: { color: 'rgba(12,16,20,0.85)' } });
+    const said = app.wantsKey ? (app.devices.touch && pane.touch ? 'Tap once for sound' : 'Press a key once for sound') : up ? 'The last evening of October 1956' : 'Lhota under the water, the last evening of October 1956'; pane.text(said, I.x, I.b, { size: 'small', color: CARD, max: I.w, edge: { color: 'rgba(12,16,20,0.85)' } });
   },
   play(ui, pane, app, dt) {
     const w = app.match?.world; if (!w) return; const me = w.cars[0], I = pane.inner, c = pane.ctx, far = pane.place === 'far', up = pane.place === 'phone-up', seat = app.devices.seats[0], t = w.t; time += dt;

@@ -91,7 +91,7 @@ export const screens = {
       const wide = Math.min(I.w * 0.36, pane.size('body') * 15), tall = Math.max(pane.touch ? 50 : 40, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.r - wide, w: wide, y: I.y + (pane.place === 'phone-side' ? 0 : I.h * 0.06), h: tall * 4 + 2, right: true });
       pane.text(best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.', I.r, I.b - line * 1.35, { size: 'body', align: 'right', color: IRON, max: I.w * 0.42, lines: 2 });
     }
-    if (app.sound.waiting && !pane.touch) pane.text('Press any key for sound: a controller can’t start it', up ? I.x : I.r, I.b, { size: 'small', align: up ? 'left' : 'right', color: WARN, max: I.w * (up ? 1 : 0.45) });
+    if (app.wantsKey && !pane.touch) pane.text('Press any key for sound: a controller can’t start it', up ? I.x : I.r, I.b, { size: 'small', align: up ? 'left' : 'right', color: WARN, max: I.w * (up ? 1 : 0.45) });
   },
   play(ui, pane, app, dt) {
     const world = app.match?.world; if (!world) return; const { ctx: c, w } = pane, I = pane.inner, k = world.k, t = app.match.ctx.t;

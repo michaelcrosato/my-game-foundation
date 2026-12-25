@@ -69,7 +69,7 @@ export const screens = {
     const day = new Date(), today = `${day.getMonth() + 1}${String(day.getDate()).padStart(2, '0')}`, list = [{ id: 'race', say: tally.row ? `Race ${tally.row + 1} in a row` : 'Race', do: () => race(app) }, { id: 'today', say: "Today's park", do: () => race(app, today) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'How to stand', do: () => app.go('controls', { from: 'title' }) }];
     const tall = Math.max(50, body * 2.5), wide = [tally.row ? 8.6 : 5.6, 7.8, 5.8, 8.2].map((k) => k * pane.size('big') * 0.62 + tall * 0.4), all = wide.reduce((a, b) => a + b, 0) + tall * 0.6, k = Math.min(1, I.w / all);
     choices(ui, pane, app, list, up ? (i) => ({ x: I.x + 10, y: I.b - (4 - i) * (tall + 6) - body * 1.6, w: I.w - 20, h: tall }) : (i) => ({ x: I.x + (wide.slice(0, i).reduce((a, b) => a + b, 0) + i * tall * 0.2) * k, y: I.b - tall - body * 1.5, w: wide[i] * k, h: tall }));
-    const line = app.sound.waiting ? 'Press a key or tap for sound' : tally.parks[today] && ui.focus === 'today' ? `Your best here today is ${clock(tally.parks[today])}.` : tally.races ? `Best run ${tally.best}. You have folded the park ${tally.folds === 1 ? 'once' : `${tally.folds} times`}.` : 'Last one to the beach folds the park.';
+    const line = app.wantsKey ? 'Press a key or tap for sound' : tally.parks[today] && ui.focus === 'today' ? `Your best here today is ${clock(tally.parks[today])}.` : tally.races ? `Best run ${tally.best}. You have folded the park ${tally.folds === 1 ? 'once' : `${tally.folds} times`}.` : 'Last one to the beach folds the park.';
     write(pane, line, I.x + (up ? 14 : 6), I.b - 4, { size: 'body', max: I.w * 0.94 });
   },
 

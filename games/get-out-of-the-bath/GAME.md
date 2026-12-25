@@ -63,8 +63,11 @@ matter: white plaster, glazed tile, wet black rock, soap suds, hot turquoise wat
 light: the sun crosses the sky as you climb, then moon and a lit lake
 mood: cheerful, loud, a bit rude
 camera: seven metres behind and low, the giant ahead
+hero: a bath attendant with a giant brush, a glossy round toy
 colours: #18c9c4 #ff3f8e #f7fbff #3a2440 #ffd91a
 typeface: Bagel Fat One, fat and round as soap
+letters: fat round white letters with a dark edge, small ones too
+menu: Start, Settings, Controls: loose words in a stack at the left, a pink pill behind the chosen one
 screens: letters standing in the sea, bubbles for health and choices
 names: Tubb, Clods, the Steps, the Yellow Gorge
 rule: fall on the brush and it throws you up higher than before

@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './open.mjs';
-export const FACTS = ['family', 'hands', 'place', 'when', 'pressure', 'matter', 'light', 'mood', 'camera', 'colours', 'typeface', 'screens', 'names', 'rule'];
+export const FACTS = ['family', 'hands', 'place', 'when', 'pressure', 'matter', 'light', 'mood', 'camera', 'hero', 'colours', 'typeface', 'letters', 'menu', 'screens', 'names', 'rule'];
 /** Reads the "```facts" block of a GAME.md. */
 export function factsOf(text) {
   const block = text.match(/```facts\n([\s\S]*?)```/)?.[1]; if (!block) return null;
@@ -41,6 +41,15 @@ const HABITS = {
   'a bright yellow accent': (g) => COLOURS(g).some((c) => Math.hypot(c[1], c[2]) > 55 && hue(c) > 80 && hue(c) < 115),
   'dark green or teal': (g) => COLOURS(g).some((c) => c[0] < 45 && Math.hypot(c[1], c[2]) > 6 && hue(c) > 140 && hue(c) < 230),
   'purple or violet': (g) => COLOURS(g).some((c) => strong(c) && hue(c) > 295 && hue(c) < 335),
+  'a hot pink': (g) => COLOURS(g).some((c) => Math.hypot(c[1], c[2]) > 40 && (hue(c) > 335 || hue(c) < 20)),
+  'fat round letters': (g) => /\b(fat|round(ed)?|chunky|bubbly?|balloon)\b/i.test(`${g.typeface} ${g.letters}`),
+  'light words with a dark edge, laid on the picture': (g) => /outlin|dark (edge|rim)|straight on the (picture|scene)/i.test(`${g.letters} ${g.screens}`),
+  'the choices as a stack of words': (g) => /stack|list|column|down the (left|right|side)|one under/i.test(g.menu ?? ''),
+  'Start, Settings, Controls in that order': (g) => /start\W+(\w+\W+){0,4}settings\W+controls/i.test(g.menu ?? ''),
+  'an animal for a hero': (g) => /animal|bird|swallow|frog|elephant|dog|cat|fox|fish|bear|mouse|rabbit|creature/i.test(g.hero ?? ''),
+  'glossy toy shapes': (g) => /toy|gloss|plastic|clay|inflat/i.test(`${g.matter} ${g.hero}`),
+  'sea or water everywhere': (g) => /\bsea\b|water|harbour|lake|pond|puddle|tide|island|beach/i.test(`${g.place} ${g.matter}`),
+  'silly and cheerful': (g) => /silly|cheer|daft|bounc|funny|giddy|cheek/i.test(g.mood ?? ''),
   'letters with feet (serif, slab)': (g) => /serif|slab|didone|roman|antiqua/i.test(g.typeface) && !/sans/i.test(g.typeface),
   'letters without feet (sans, gothic)': (g) => /sans|grotesk|grotesque|gothic|geometric/i.test(g.typeface),
   'words on paper, card, labels or tags': (g) => /paper|\bcards?\b|label|\btags?\b|\btickets?\b(?! booth| window)|\bnotes?\b|banknote|parchment|\bpages?\b/i.test(g.screens ?? ''),

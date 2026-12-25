@@ -1,5 +1,5 @@
 // How a swallow flies, and when a bell rings. Plain data in, plain data out.
-import { placeOf, seaAt, clamp } from './places.js';
+import { placeOf, seaAt, ringGrow, clamp } from './places.js';
 
 const ease = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -9,11 +9,31 @@ export function begin({ options }) {
   const P = placeOf(options.place ?? 0), [x, y, z, yaw] = P.start;
   return {
     place: P.i, flip: !!options.flip,
-    b: { x, y, z, yaw, pitch: 0, bank: 0, bankV: 0, v: 27, fold: 0, held: 0, whip: 0, swoop: 0, skim: 0, high: 10, tumble: 0, mx: 0, my: 0, turn: 0, lift: 0, near: 0, kick: 0, hop: 0, kx: 0, ky: 0 },
-    sea: { tide: P.tide, target: P.tide, on: !!P.wave, z: P.wave?.from ?? -430, high: P.wave ? 13 : 6, after: P.wave ? 3.6 : 4.2 },
+    b: { x, y, z, yaw, pitch: 0, bank: 0, bankV: 0, v: 27, fold: 0, held: 0, whip: 0, swoop: 0, skim: 0, high: 10, tumble: 0, mx: 0, my: 0, turn: 0, lift: 0, near: 0, kick: 0, hop: 0, kx: 0, ky: 0, tow: 0, dry: 0, low: 0, tight: 0 },
+    sea: { tide: P.tide, target: P.tide, on: !!P.wave, z: P.wave?.from ?? -430, high: P.wave ? 13 : 6, after: P.wave ? 3.6 : 4.2, rings: [] },
     rung: P.bells.map(() => 0), count: 0, floats: P.floats.map(() => 0), found: 0,
     peal: 0, since: 99, best: 0, birds: 7, folds: 0, bumps: 0, skips: 0, over: 0, time: 0, last: -1,
+    aim: -1, aimed: 0, trick: null, most: 0,
   };
+}
+
+/** The water that follows her: every bit of real flying draws up more of it, and the next bell lets it all go. */
+const LONG = { swoop: 'Swoop', low: 'Low swoop!', whip: 'Whip turn!', skim: 'Skim', tight: 'Tight turn', near: 'Close!', skip: 'Skip' };
+export const TRICKS = LONG;
+/** How far the wave from a bell runs, for how much water she brought. */
+export const reachOf = (tow) => 30 + 95 * tow ** 1.2;
+/** Can the water get up to it? Not to a mast head. */
+const wetted = (q) => q.kind === 'buoy' || q.kind === 'hang' || q.kind === 'post';
+
+/** Which bell to go for: the first of the shortest way round all that are left, so that none is left behind. */
+export function route(w, P) {
+  const left = []; for (let i = 0; i < P.bells.length; i++) if (!w.rung[i]) left.push(i);
+  const N = left.length; if (N < 2) return left[0] ?? -1;
+  const q = left.map((i) => bellAt(w, P, i)), b = w.b, back = (z0, z1) => (P.wave ? Math.max(0, z0 - z1) * 0.8 : 0);
+  const go = (a, c) => Math.hypot(a.x - c.x, a.z - c.z) + Math.max(0, c.y - a.y) * 0.8 + back(a.z, c.z), first = q.map((c) => { const d = go(b, c), a = Math.abs(angle(Math.atan2(c.x - b.x, -(c.z - b.z)) - b.yaw)); return d + a * 26 + (a > 0.6 ? Math.max(0, 62 - d) * 1.4 : 0); });      // near but off to the side is inside her own circle
+  const all = 1 << N, cost = new Float64Array(all * N).fill(1e9);                // cost[set, i]: the best way from i through everything in the set
+  for (let set = 1; set < all; set++) for (let i = 0; i < N; i++) { if (!(set >> i & 1)) continue; const rest = set & ~(1 << i); if (!rest) { cost[set * N + i] = 0; continue; } let m = 1e9; for (let j = 0; j < N; j++) if (rest >> j & 1) m = Math.min(m, go(q[i], q[j]) + cost[rest * N + j]); cost[set * N + i] = m; }
+  let pick = 0, m = 1e9; for (let i = 0; i < N; i++) { const c = first[i] + cost[(all - 1) * N + i]; if (c < m) { m = c; pick = i; } } return left[pick];
 }
 
 /** The highest thing under a spot: sand or sea. */
@@ -38,6 +58,12 @@ export function step(w, { seats, n, dt, say, end }) {
   if (w.over) { up = clamp((34 - b.y) / 20, -0.6, 0.6); want = 0; sx = clamp(angle(Math.atan2(-b.x, b.z) + 1.25 - b.yaw), -0.5, 0.5); }
   if (b.tumble > 0) { b.tumble = Math.max(0, b.tumble - dt); sx *= 0.35; up *= 0.35; want = 0; }
 
+  // ---- the water that follows her ----
+  const gain = (much, kind) => { if (w.over) return; const was = b.tow; b.tow = Math.min(1, b.tow + much); b.dry = 0; if (kind) { w.trick = { kind, at: w.time, n: (w.trick?.n ?? 0) + 1 }; say('trick', { kind, tow: b.tow }); } if (was < 1 && b.tow >= 1) say('full'); };
+  b.dry += dt; if (b.dry > 1.6) b.tow = Math.max(0, b.tow - 0.045 * dt);
+  if (b.skim > 0.25 && b.v > 27) { const t0 = b.low; b.low += dt; gain(0.27 * b.skim * dt, t0 < 0.45 && b.low >= 0.45 ? 'skim' : null); } else if (b.skim < 0.1) b.low = 0;
+  if (Math.abs(b.turn) > 1.25 && b.v > 25 && b.tumble <= 0) { const t0 = b.tight; b.tight += dt; gain((0.2 + 0.3 * b.whip) * dt, t0 < 0.7 && b.tight >= 0.7 ? (b.whip > 0.4 ? 'whip' : 'tight') : null); } else if (Math.abs(b.turn) < 0.8) b.tight = 0;
+
   // ---- the edge of the world turns her round ----
   const far = Math.hypot(b.x, b.z);
   if (far > 335) { const k = clamp((far - 335) / 50), home = angle(Math.atan2(-b.x, b.z) - b.yaw); sx = sx * (1 - k) + clamp(home * 1.6, -1, 1) * k; }
@@ -49,6 +75,7 @@ export function step(w, { seats, n, dt, say, end }) {
     const store = clamp((b.v - 25) / 26) * clamp(b.held / 0.4);
     b.held = 0; b.swoop = Math.max(b.swoop, store); b.whip = Math.max(b.whip, store * clamp((Math.abs(sx) - 0.25) / 0.5));
     if (b.hop <= 0) b.v += 6 * store; say('open', { power: store, whip: b.whip });
+    if (store > 0.22) { const brave = clamp(1 - (b.high - 3) / 15); gain(store * (0.2 + 0.3 * brave), b.whip > 0.45 ? 'whip' : brave > 0.45 ? 'low' : 'swoop'); }
   }
   b.swoop = Math.max(0, b.swoop - dt * 1.25); b.whip = Math.max(0, b.whip - dt * 1.15); b.kick = Math.max(0, b.kick - dt * 1.6);
   const f = b.fold;
@@ -65,8 +92,8 @@ export function step(w, { seats, n, dt, say, end }) {
   let aim = up > 0 ? up * 1.05 : up * 0.6;
   aim += (aim * 0.6 - 0.82 - aim) * f;
   if (up > -0.3) aim = Math.min(1.25, aim + b.swoop * 0.8 * (1 - f));
-  if (b.v < 23 && aim > 0) aim *= clamp((b.v - 12) / 11);                       // too slow to climb: she levels off by herself
-  if (b.y > 88) aim = Math.min(aim, clamp((100 - b.y) / 24, -0.4, 1) * 0.6);
+  if (b.v < 19 && aim > 0) aim *= clamp((b.v - 9) / 10);                        // only when she has hardly any speed left does her nose drop
+  if (b.y > 118) aim = Math.min(aim, clamp((132 - b.y) / 24, -0.4, 1) * 0.6);
   let quick = 5.6 + 4.5 * b.swoop - 0.8 * f; b.hop = Math.max(0, b.hop - dt); if (b.hop > 0 && f > 0.4) { aim = -0.5; quick = 1.5; }
   if (f < 0.55) {                                                              // the air near the ground holds her up
     const safe = clamp((h - 1.15) / (1.3 + b.v * 0.5 * Math.max(0, -Math.sin(b.pitch))));
@@ -81,11 +108,12 @@ export function step(w, { seats, n, dt, say, end }) {
   b.pitch = ease(b.pitch, aim, quick, dt);
 
   // ---- height is speed, speed is height ----
-  const G = n.fall; let a = -G * Math.sin(b.pitch) * (b.pitch < 0 ? 1 + 0.25 * f : 1);
-  if (b.v < n.cruise) a += (n.cruise - b.v) * 1.15 * (1 - f);
-  else a -= (b.v - n.cruise) * (0.2 + 0.1 * Math.abs(Math.sin(b.bank)) * (1 - b.whip)) * (1 - 0.8 * f);
+  const cruise = n.cruise + 6 * b.tow, up1 = clamp(up) * (1 - f);              // climbing on purpose she beats her wings, and pays less for it
+  const G = n.fall; let a = -G * Math.sin(b.pitch) * (b.pitch < 0 ? 1 + 0.25 * f : 1 - 0.42 * up1);
+  if (b.v < cruise) a += (cruise - b.v) * (1.15 + 0.95 * up1) * (1 - f);
+  else a -= (b.v - cruise) * (0.2 + 0.1 * Math.abs(Math.sin(b.bank)) * (1 - b.whip)) * (1 - 0.8 * f);
   const low = clamp(1 - (h - 1) / 3.4); b.skim = f < 0.5 && b.tumble <= 0 ? low : 0;
-  if (b.skim > 0.05 && b.v < n.skim) a += 13 * b.skim;
+  if (b.skim > 0.05 && b.v < n.skim + 8 * b.tow) a += 13 * b.skim;
   b.v = clamp(b.v + a * dt, 12, 68);
 
   // ---- warm wind, and the air in front of the wave ----
@@ -103,7 +131,7 @@ export function step(w, { seats, n, dt, say, end }) {
   const now = floorAt(w, P, b.x, b.z); h = b.y - now;
   if (h < 0.75) {
     b.y = now + 0.75;
-    if (b.pitch < -0.1 || f > 0.4) { const hard = clamp(-Math.sin(b.pitch) * b.v / 30); b.pitch = 0.17 + hard * 0.42; b.v = Math.max(20, b.v * 0.965); b.hop = 0.5; b.swoop = Math.max(b.swoop, 0.3); w.skips++; say('skip', { x: b.x, y: now, z: b.z, power: 0.3 + hard, wet: now > P.ground(b.x, b.z) + 0.02 || P.ground(b.x, b.z) - seaAt(sea, b.x, b.z) < 0.5 }); }
+    if (b.pitch < -0.1 || f > 0.4) { const hard = clamp(-Math.sin(b.pitch) * b.v / 30); b.pitch = 0.17 + hard * 0.42; b.v = Math.max(20, b.v * 0.965); b.hop = 0.5; b.swoop = Math.max(b.swoop, 0.3); w.skips++; gain(0.1, 'skip'); say('skip', { x: b.x, y: now, z: b.z, power: 0.3 + hard, wet: now > P.ground(b.x, b.z) + 0.02 || P.ground(b.x, b.z) - seaAt(sea, b.x, b.z) < 0.5 }); }
     else b.pitch = Math.max(b.pitch, slope);
   }
   b.high = h;
@@ -123,30 +151,40 @@ export function step(w, { seats, n, dt, say, end }) {
       if (into > 0) {
         const back = into * (into > 0.45 ? 1.5 : 1.12); vx += nx * back; vy += ny * back; vz += nz * back; const l = Math.hypot(vx, vy, vz) || 1;
         b.yaw += angle(Math.atan2(vx, -vz) - b.yaw); b.pitch = Math.asin(clamp(vy / l, -0.9, 0.9));
-        if (into > 0.45) { b.v = Math.max(15, b.v * 0.5); b.tumble = 0.5; b.fold = 0; b.held = 0; w.bumps++; w.birds = Math.max(3, w.birds - 4); say('bump', { x: b.x, y: b.y, z: b.z, power: into }); }
+        if (into > 0.45) { b.v = Math.max(15, b.v * 0.5); b.tumble = 0.5; b.fold = 0; b.held = 0; w.bumps++; w.birds = Math.max(3, w.birds - 4); b.tow *= 0.5; say('bump', { x: b.x, y: b.y, z: b.z, power: into }); }
         else { b.v = Math.max(17, b.v * 0.94); if (b.near <= 0) say('scrape', { x: b.x, y: b.y, z: b.z }); b.near = 0.2; }
       }
-    } else if (gap < 3.4 && b.v > 23 && !w.over && w.last !== i && b.near <= 0) { w.last = i; b.near = 0.11; b.v = Math.min(60, b.v + 1.1); say('near', { gap, side: Math.sign(nx * Math.cos(b.yaw) + nz * Math.sin(b.yaw)) }); }
+    } else if (gap < 3.4 && b.v > 23 && !w.over && w.last !== i && b.near <= 0) { w.last = i; b.near = 0.11; b.v = Math.min(60, b.v + 1.1); if (b.tight < 0.7 || gap < 1.8) gain(gap < 1.9 ? 0.09 : 0.03, gap < 1.9 ? 'near' : null); say('near', { gap, side: Math.sign(nx * Math.cos(b.yaw) + nz * Math.sin(b.yaw)) }); }
   }
 
   // ---- the sea ----
-  sea.tide = ease(sea.tide, sea.target, 0.9, dt);
+  sea.tide = ease(sea.tide, sea.target, 0.9, dt); sea.rings = sea.rings.filter((q) => ringGrow(q, dt));
   if (w.over) { sea.z += 62 * dt; w.over += dt; return; }
   if (P.wave) sea.z += P.wave.speed * dt;
 
   // ---- bells and floats ----
-  const reach = s.assist ? 8 : 6.4;
+  // the water she brings reaches out for a bell she only just passes: a near miss is a hit
+  const reach = (s.assist ? 11 : 9.5) + 6 * b.tow, vx = b.x - ox, vy = b.y - oy, vz = b.z - oz;
+  const ring = (i, q, by, d) => {
+    w.peal = w.since < n.peal ? w.peal + 1 : 1; w.since = 0; w.best = Math.max(w.best, w.peal); w.rung[i] = 1; w.count++; w.birds += 5; sea.target += P.rise;
+    const power = by ? 0 : b.tow, wave = { x: q.x, z: q.z, t: 0, to: by ? 20 : reachOf(power), h: by ? 1.1 : 1.5 + 2.6 * power, got: 1, r: 0, amp: 0, first: !by };
+    if (by) by.got++; else { b.kick = 1 + power; b.v = Math.min(68, b.v + 5 + Math.min(6, w.peal) * 1.2 + 4 * power); b.tow *= 0.1; b.dry = 0; }
+    w.most = Math.max(w.most, by?.got ?? 1); sea.rings.push(wave); if (sea.rings.length > 4) sea.rings.splice(sea.rings.findIndex((o) => !o.first), 1); w.aim = -1;
+    say('bell', { i, x: q.x, y: q.y, z: q.z, peal: w.peal, left: P.bells.length - w.count, close: 1 - clamp(d / 10), power, far: d, wave: by ? by.got : 0 });
+  };
+  for (const r of [...sea.rings]) if (r.first) for (let i = 0; i < P.bells.length; i++) { const q = P.bells[i]; if (!w.rung[i] && wetted(q) && Math.hypot(q.x - r.x, q.z - r.z) < r.r + 1 && r.amp > 0.2) ring(i, q, r, 0); }
   for (let i = 0; i < P.bells.length; i++) {
     if (w.rung[i]) continue;
     const q = bellAt(w, P, i), t = clamp(((q.x - ox) * (b.x - ox) + (q.y - oy) * (b.y - oy) + (q.z - oz) * (b.z - oz)) / Math.max(1e-6, (b.x - ox) ** 2 + (b.y - oy) ** 2 + (b.z - oz) ** 2)), d = Math.hypot(q.x - ox - (b.x - ox) * t, q.y - oy - (b.y - oy) * t, q.z - oz - (b.z - oz) * t);
-    if (d > reach) continue;
-    w.peal = w.since < n.peal ? w.peal + 1 : 1; w.since = 0; w.best = Math.max(w.best, w.peal);
-    w.rung[i] = 1; w.count++; w.birds += 5; sea.target += P.rise; b.kick = 1; b.v = Math.min(64, b.v + 5 + Math.min(6, w.peal) * 1.2);
-    say('bell', { i, x: q.x, y: q.y, z: q.z, peal: w.peal, left: P.bells.length - w.count, close: 1 - d / reach });
+    if (d > reach || (d > 4.6 && (q.x - b.x) * vx + (q.y - b.y) * vy + (q.z - b.z) * vz > 0)) continue;      // close, but still coming closer: wait for the closest
+    ring(i, q, null, d);
   }
+  // which bell to point at: it stays the same until that one is rung, or she has plainly gone another way
+  if (w.aim < 0 || w.rung[w.aim]) { w.aim = route(w, P); w.aimed = 1e9; }
+  if (w.aim >= 0) { const q = P.bells[w.aim], d = Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z); w.aimed = Math.min(w.aimed, d); if (d > w.aimed + (w.aimed < 26 ? 34 : 75)) { w.aim = route(w, P); w.aimed = 1e9; } }      // just missed: whatever is ahead will do, that one can wait
   for (let i = 0; i < P.floats.length; i++) { const q = P.floats[i]; if (!w.floats[i] && Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < (s.assist ? 5.6 : 4.6)) { w.floats[i] = 1; w.found++; b.v = Math.min(64, b.v + 4); say('float', { i, ...q }); } }
 
-  const over = (won, why) => { w.over = dt; if (!sea.on) { sea.on = true; sea.z = Math.min(b.z, 200) - 170; } sea.target = sea.tide; end({ won, why, place: w.place, time: w.time, bells: w.count, of: P.bells.length, floats: w.found, peal: w.best, birds: w.birds, quick: won && w.time <= P.par, score: w.count * 100 + w.found * 40 + (won ? Math.max(0, Math.round(1500 - w.time * 10)) : 0) }); say(won ? 'home' : 'lost'); };
+  const over = (won, why) => { w.over = dt; if (!sea.on) { sea.on = true; sea.z = Math.min(b.z, 200) - 170; } sea.target = sea.tide; end({ won, why, place: w.place, time: w.time, bells: w.count, of: P.bells.length, floats: w.found, peal: w.best, most: w.most, birds: w.birds, quick: won && w.time <= P.par, score: w.count * 100 + w.found * 40 + (won ? Math.max(0, Math.round(1500 - w.time * 10)) : 0) }); say(won ? 'home' : 'lost'); };
   if (w.count === P.bells.length) over(true, 'home');
   else if (P.wave && sea.z > P.wave.to) over(false, 'wave');
   else if (w.time > P.limit) over(false, 'time');
@@ -159,7 +197,7 @@ function pilot({ late = 0, sloppy = 0, folds = true }) {
     const P = placeOf(w.place), b = w.b;
     // which bell: near, and not behind
     const cost = (i) => { const q = bellAt(w, P, i), d = Math.hypot(q.x - b.x, q.z - b.z) + Math.abs(q.y - b.y) * 0.7; const a = Math.abs(angle(Math.atan2(q.x - b.x, -(q.z - b.z)) - b.yaw)); return d + a * 30 - (P.wave ? -(q.z - b.z) * -0.5 : 0); };
-    if (M.go === undefined || w.rung[M.go] || M.stuck > 14) { M.in = 0; M.tunnel = undefined; let best = 1e9; const old = M.go; M.go = undefined; M.stuck = 0; for (let i = 0; i < P.bells.length; i++) if (!w.rung[i] && !(i === old && P.bells.length - w.count > 1)) { const c = cost(i); if (c < best) { best = c; M.go = i; } } }
+    if (M.go === undefined || w.rung[M.go] || M.stuck > 14) { M.in = 0; M.tunnel = undefined; let best = 1e9; const old = M.go; M.go = undefined; M.stuck = 0; for (let i = 0; i < P.bells.length; i++) if (!w.rung[i] && !(i === old && P.bells.length - w.count > 1)) { const c = cost(i) - (i === w.aim ? 60 : 0); if (c < best) { best = c; M.go = i; } } }
     if (M.go === undefined) return (M.out = {});
     M.stuck += late || 1 / 60;
     const q = bellAt(w, P, M.go); let tx = q.x, ty = q.y, tz = q.z; const flat = Math.hypot(tx - b.x, tz - b.z);

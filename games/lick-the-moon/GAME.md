@@ -12,11 +12,11 @@ One button. On the ground it jumps. In the air, hold it and your tongue shoots t
 
 ## The first ten seconds
 
-A lily pond in the late afternoon, a pale day moon over it, and a frog looking at it. Run right, hop the pads. At the first wide gap a bud hangs over the water with a ring round it, and a sign shows the button to hold.
+A lily pond in low gold light, a pale day moon over it, and a frog looking at it. Run right, jump for a fly, and lick the first bud over plain grass, where nothing can go wrong. The next flowers have a leaf under each, so a missed lick is another try and not a swim. One gap in the level has water under it.
 
 ## What's new, and when
 
-1. The pond, five in the afternoon: lily pads and the first lick | bright greens and pale gold | a dandelion
+1. The pond, five in the afternoon: lily pads and the first lick | gold light, blue shade, brown earth, turquoise water | a dandelion
 2. The reeds, sunset: lotuses that bounce you, herons that stab | orange, rose, plum | an egg
 3. The stilt village, blue hour: walls to cling to, boats that carry you | blue and pink, yellow windows | somebody's head
 4. The night market: lanterns that sink while you hang | black teal with pink and gold lights | a dumpling
@@ -29,12 +29,24 @@ A lily pond in the late afternoon, a pale day moon over it, and a frog looking a
 
 ## The look
 
-Painted shapes with a lit edge, deep layers behind, the moon in every picture and bigger each time. The world is mid and dark, what you stand on has a light top edge, the frog is the only bright green thing with orange feet, the tongue is the only hot pink thing, danger is spiky and red, and the goal is always a big white disc with rays. The camera looks ahead of the frog, and never under the water.
+Things you can touch have the title's thick ink line and are painted inside it; what is behind them has none. Deep layers behind, the moon in every picture and bigger each time. The world is mid and dark, what you stand on has a light top edge, the frog is the only bright green thing with orange feet, the tongue is the only hot pink thing, danger is spiky and red, and the goal is always a big white disc with rays. The camera looks ahead of the frog, and never under the water.
 The title is the pond at night with the frog's tongue stuck to the moon, and the moon is an O of its name.
+
+## Who lives there
+
+- A fat carp comes up under whoever falls in, tastes them ("Tastes of frog.") and spits them back.
+- A snail in a round white shell keeps your place. Passing it is enough, on foot or in the air.
+- Three old toads, once a level, hold up marks for the longest chain you made on the way to them. The third is never pleased.
+- What you lick stays licked: buds open for good, the rest keep a wet pink mark. Each tastes of something, and sounds of what it is.
+- From the second lick in a row a band of colour runs behind the frog, and the tune gains a player with each.
+
+## What the tongue forgives
+
+A press a moment too soon still counts. A tap holds for a moment. A lick that comes late, with the thing already behind you, flicks you on over it and never swings you back. Holding the way you're going always swings you higher.
 
 ## What a mistake costs, what a good go earns
 
-Two thirds of a second: you come back at the last flower. There are five flies in each level, a time to beat, and a ghost of your best run to race. Each of these is a mark: thirty in all, and every five marks open another frog. When all ten are done, the whole way up in one go against the clock opens.
+Three quarters of a second: the carp, or whatever it was, spits you back to the last snail. There are five flies in each level, a time to beat, and a ghost of your best run to race. Each of these is a mark: thirty in all, and every five marks open another frog. When all ten are done, the whole way up in one go against the clock opens.
 
 ## Not again
 

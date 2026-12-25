@@ -121,10 +121,10 @@ const BUILD = [
 ];
 
 export const PLACES = [
-  { name: 'The Flats', hour: 'Early morning', par: 45, limit: 200, start: [0, 13, 262, 0], tide: -0.95, rise: 0.09 },
-  { name: 'The Stacks', hour: 'High afternoon', par: 80, limit: 240, start: [0, 15, 262, 0], tide: -0.9, rise: 0.1 },
-  { name: 'The Old Ships', hour: 'Sunset', par: 75, limit: 240, start: [0, 9, 268, 0], tide: -0.9, rise: 0.09 },
-  { name: 'The Last Harbour', hour: 'Night', par: 85, limit: 240, start: [0, 17, -292, Math.PI], tide: -1, rise: 0.06, wave: { from: -430, to: 236, speed: 5.3 } },
+  { name: 'The Flats', hour: 'Early morning', par: 45, limit: 200, start: [0, 13, 262, 0], tide: -1.0, rise: 0.13 },
+  { name: 'The Stacks', hour: 'High afternoon', par: 80, limit: 240, start: [0, 15, 262, 0], tide: -0.9, rise: 0.13 },
+  { name: 'The Old Ships', hour: 'Sunset', par: 75, limit: 240, start: [0, 9, 268, 0], tide: -0.9, rise: 0.12 },
+  { name: 'The Last Harbour', hour: 'Night', par: 85, limit: 240, start: [0, 17, -292, Math.PI], tide: -1, rise: 0.08, wave: { from: -430, to: 236, speed: 5.3 } },
 ];
 const made = [];
 /** Everything about a place. Built once, never changed. */
@@ -134,9 +134,13 @@ export function placeOf(i) {
 }
 /** How high the sea stands at a spot: the tide, and the wave that comes in from the north. The show's shader has the same sum. */
 export function seaAt(sea, x, z) {
-  if (!sea.on) return sea.tide;
+  let more = 0; if (sea.rings) for (const q of sea.rings) more = Math.max(more, ringOver(q, x, z));
+  if (!sea.on) return sea.tide + more;
   const d = z - sea.z - Math.sin(x * 0.021) * 9;
   const swell = d > 0 ? Math.exp(-((d / 13) ** 2)) : 1;
   const back = d < 0 ? Math.exp(-((d / 34) ** 2)) : 1;
-  return sea.tide + (d < 0 ? sea.after + (sea.high - sea.after) * back : sea.high * swell);
+  return sea.tide + more + (d < 0 ? sea.after + (sea.high - sea.after) * back : sea.high * swell);
 }
+/** The round wave a bell lets go: { x, z, t, to, h } grows to `to` metres and sinks as it goes. Fills in how far it has got and how high it is. */
+export function ringGrow(q, dt) { q.t += dt; const k = clamp(q.t / (0.8 + q.to / 62)); q.r = q.to * (1 - (1 - k) ** 2); q.amp = q.h * clamp(q.t * 5) * (1 - k) ** 0.75; return k < 1; }
+export const ringOver = (q, x, z) => { if (!q.amp) return 0; const d = Math.hypot(x - q.x, z - q.z) - q.r; return d > 22 ? 0 : q.amp * (d > 0 ? Math.exp(-((d / 7) ** 2)) : 0.3 + 0.7 * Math.exp(-((d / 15) ** 2))); };

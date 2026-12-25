@@ -8,26 +8,26 @@ A giant called Tubb is having his bath in the volcano and has used up everybody'
 
 ## The toy
 
-The brush. Its bristles are a spring. On the ground it swings, and whatever it hits rolls up into a ball and flies where you were facing, through its friends. In the air it drives you down head first: the further you fall, the wider the splash. Jump as you land and the bristles throw you up higher than before, three times over: hop, bounce, BOUNCE. So up makes down bigger and down makes up bigger, with nothing at all to fight. A ring on the ground shows where you'll land and how wide it will go.
+The brush. Its bristles are a spring. On the ground it swings, and whatever it hits rolls up into a ball and flies where you were facing, through its friends. In the air it drives you down head first: the further you fall, the wider the splash. Hold the hit, or jump as you land, and the bristles throw you up higher than before, three times over: hop, bounce, BOUNCE. Land on somebody and you're thrown up anyway. Hit near a bubble and you leap at it, burst it, and go on up from there. And it's a brush: where it swings, slides or splashes down, the muck comes off and the tiles show. So up makes down bigger and down makes up bigger, with nothing at all to fight. A ring on the ground shows where you'll land and how wide it will go.
 
 ## The first ten seconds
 
-A pier in the morning, the sea, white domed bath-houses, and above them the mountain with an enormous man sitting in the top of it, singing. Buckets on the pier to knock into the sea. A sign for the hit where the first bucket stands.
+A pier in the morning, the sea, white domed bath-houses, and above them the mountain with an enormous man sitting in the top of it, singing. Buckets on the pier to knock into the sea. A sign for the hit where the first bucket stands, then one for the bounce, by the first duck, over flat ground.
 
 ## What's new, and when
 
-- The Harbour, 9 in the morning: hit, bowl, slam, bounce | turquoise sea, white domes with blue and pink tiles, black sand, palms
+- The Harbour, 9 in the morning: hit, bounce, bowl; the ones with a bucket on their heads, who charge, and whose bucket bowls the others over; the ones in bubbles, who drop lumps on you and are your way up | turquoise sea, white domes with blue and pink tiles, black sand, palms
 - The Steps, noon to four: steam vents that throw you up, spitters whose mud you hit back, rafts, the first Clod that only a big fall or a ball can crack | green terraces of still water, tall white flowers, geysers
 - The Yellow Gorge, sunset: jets of blue fire, stone stacks over a drop, a run uphill through rolling lumps | sulphur yellow walls, violet shade, blue flames
 - The Bath, night: Tubb | a glowing turquoise lake under the moon, steam, a pink giant lit from below
 
 ## The look
 
-A spa island: round white plaster, glazed tile, wet black rock, hot turquoise water, soap. Everything soft-edged, as if modelled in soap. Tubb's bath has overflowed and the overflow is filthy, so the mountain is under a skin of plum-grey muck; clear a place and its spring breaks, hot clean water runs out in a wave and the real colours come up under it. You are small, white and hot pink (a towel turban with a long tail). The muck is near black with white eyes. Suds and splashes are white. Camera seven metres back and low, so the mountain and Tubb stay in the picture.
+A spa island: round white plaster, glazed tile, wet black rock, hot turquoise water, soap. Everything soft-edged, as if modelled in soap. Tubb's bath has overflowed and the overflow is filthy, so the mountain is under a skin of plum-grey muck; clear a place and its spring breaks, hot clean water runs out in a wave and the real colours come up under it. You are small, white and hot pink (a towel turban with a long tail). The muck is near black with white eyes. Suds and splashes are white. Camera eight metres back and low, so the mountain and Tubb stay in the picture. With enemies round you it stands higher and further off; a wall behind you makes it climb, never come closer; whatever stands between it and you dissolves; whoever is about to go for you from outside the picture has a pink drop at the edge.
 
 ## What a mistake costs, what a good go earns
 
-Five bubbles of health. Fall in or run out and you're back at the last safe spot in half a second, with the fight as you left it. To find: twelve rubber ducks, all up high. To beat: the clock. To keep: never being dunked. Bowl three over with one hit and you get a bubble back. Every place you reach can be started from; getting Tubb out opens Boiling.
+Five bubbles of health. Fall in or run out and you're back at the last safe spot in half a second, with the fight as you left it. To find: twelve rubber ducks, all up high. To beat: the clock. To keep: never being dunked. Bowl three over with one hit and you get a bubble back. Mud that lands puts the muck back. Every place you reach can be started from; getting Tubb out opens Boiling.
 
 ## Not again
 
@@ -36,7 +36,7 @@ Paper and labels, cream and orange, serif letters.
 ## The controls
 
 - Pad: left stick runs, right stick looks, ✕ jumps, □ hits (in the air: down), ○ slides
-- Keys and mouse: WASD or arrows, mouse looks, Space jumps, left click or J hits, Shift or K slides
+- Keys and mouse: WASD or arrows, mouse looks, Space jumps, left click or J hits (held in the air: keeps bouncing), Shift or K slides
 - Touch, both ways of holding: left thumb runs, right thumb drags to look, three buttons
 - By itself on every device: the camera turns to the way ahead when you leave it alone. On touch the hits also reach a little further for the nearest one
 

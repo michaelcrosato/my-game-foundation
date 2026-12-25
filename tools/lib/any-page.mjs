@@ -64,10 +64,11 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
 
 /** Hands: "hold KeyD 1.5, tap Space, stick L 0.7 0, wait 0.5, click 0.5 0.8, finger 1 0.2 0.8 0.35 0.8 1". Places are 0 to 1 across the screen. */
 export async function act(page, words, each = async () => {}) {
-  const { env } = page, W = () => env.innerWidth, H = () => env.innerHeight, pad = () => env.pad(0);
+  const { env } = page, W = () => env.innerWidth, H = () => env.innerHeight, pad = () => env.pad(who); let who = 0;
   const set = (k, on) => (/^Pad\d+$/.test(k) ? pad().set(+k.slice(3), on ? 1 : 0) : /^Mouse\d$/.test(k) ? env.mouse[on ? 'down' : 'up'](+k.slice(5)) : env.key(k, on, k === 'Space' ? { key: ' ' } : {}));
   for (const step of String(words).split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)) {
-    const [verb, ...a] = step.split(/\s+/), n = (i, or) => (a[i] === undefined ? or : +a[i]);
+    who = +(step.match(/^([1-4]):/)?.[1] ?? 1) - 1;           // "2:tap Pad0" is the second player's controller
+    const [verb, ...a] = step.replace(/^[1-4]:\s*/, '').split(/\s+/), n = (i, or) => (a[i] === undefined ? or : +a[i]);
     if (verb === 'wait') await page.run(n(0, 0.5));
     else if (verb === 'tap') { set(a[0], true); await page.run(n(1, 0.05)); set(a[0], false); await page.run(0.05); }
     else if (verb === 'hold') { const keys = a.filter((k) => !/^[\d.]+$/.test(k)), s = +(a.find((k) => /^[\d.]+$/.test(k)) ?? 0.5); keys.forEach((k) => set(k, true)); await page.run(s); keys.forEach((k) => set(k, false)); await page.run(0.02); }

@@ -1,0 +1,75 @@
+// Thirsty Work: what it is made of. The rules know nothing of the page. The show draws them and decides nothing.
+import { begin, step } from './rules.js';
+import { bots } from './robots.js';
+import { screens, record } from './screens.js';
+
+const pan = (e) => Math.max(-0.7, Math.min(0.7, ((e.x ?? 14) - 14) / 18));
+const at = (as, more = {}) => (e) => ({ as, pan: pan(e), pitch: 0.94 + ((e.x ?? 0) * 7.3 % 1) * 0.12, ...more });
+
+export default {
+  id: 'thirsty-work', title: 'Thirsty Work',
+  stage: 'three',
+  seats: { most: 2, dropIn: false },
+  lasts: 560, linger: 5.2, goesOn: true,
+  options: { level: 0 },
+  tries: [{ level: 1 }, { level: 2 }],
+  actions: {
+    move: { kind: 'stick', keys: 'WASD+Arrows', pad: 'left', touch: 'stick', say: 'Run' },
+    spray: { keys: ['Mouse0', 'KeyJ'], pad: ['Pad7'], touch: { auto: 'she sprays what is near', size: 'big' }, say: 'Spray' },
+    aim: { kind: 'aim', mouse: true, pad: 'right', touch: { auto: 'she aims by herself' }, say: 'Spray that way' },
+    slide: { keys: ['Space'], pad: ['Pad0'], touch: { size: 'big' }, say: 'Slide' },
+    plant: { keys: ['KeyE'], pad: ['Pad2'], touch: { size: 'mid' }, say: 'Plant' },
+    next: { keys: ['KeyR', 'WheelDown'], pad: ['Pad5'], touch: { offered: true, size: 'small' }, say: 'Next seed' },
+    prev: { keys: ['KeyQ', 'WheelUp'], pad: ['Pad4'], touch: { auto: 'the other button goes round' }, say: 'Last seed' },
+    call: { keys: ['KeyF'], pad: ['Pad3'], touch: { offered: true, size: 'small' }, say: 'Call the next wave' },
+  },
+  numbers: {
+    run: { v: 5.6, min: 2, max: 10, say: 'Running' },
+    slide: { v: 10.5, min: 5, max: 18, say: 'Slide: first push' },
+    fast: { v: 13.5, min: 6, max: 20, say: 'Slide: top speed on wet ground' },
+    gain: { v: 7, min: 0, max: 20, say: 'Slide: wet ground gives' },
+    grip: { v: 11, min: 2, max: 30, say: 'Slide: dry ground takes' },
+    turn: { v: 3.2, min: 0, max: 8, say: 'Slide: turning' },
+    bowl: { v: 11, min: 0, max: 40, say: 'Slide: hurts' },
+    dive: { v: 16, min: 0, max: 60, say: 'Dive: hurts' },
+    wave: { v: 2.6, min: 0, max: 6, say: 'Dive: how far the wave goes' },
+    spray: { v: 0.85, min: 0, max: 8, say: 'Water: hurts' },
+    push: { v: 0.15, min: 0, max: 6, say: 'Water: pushes' },
+    give: { v: 4, min: 0.5, max: 12, say: 'Water: grows' },
+    uses: { v: 22, min: 0, max: 60, say: 'Water: used a second' },
+    fill: { v: 170, min: 20, max: 500, say: 'Water: filled a second' },
+    far: { v: 6.4, min: 3, max: 12, say: 'Water: how far' },
+    dries: { v: 11, min: 2, max: 40, say: 'Wet ground dries in' },
+  },
+  begin, step, bots, score: (r) => r.score,
+  heard: {
+    land: (e) => (e.hit ? { as: 'pat', pan: pan(e), gain: 0.7 + Math.random() * 0.3, pitch: 0.8 + Math.random() * 0.45 } : null),
+    berry: null, come: null, clack: at('clack'), flop: at('flop'), bowl: (e) => ({ as: 'bowl', pan: pan(e), pitch: 0.9 + Math.min(8, e.n) * 0.09 }),
+    dive: at('dive'), wade: (e) => ({ as: 'wade', pan: pan(e), gain: e.thirsty ? 1 : 0.35 }), full: at('full'), empty: at('empty'), ouch: at('ouch'), bonk: at('bonk'),
+    grow: (e) => ({ as: 'grow', pan: pan(e), pitch: [1, 1, 1.25, 1.5][e.size] }), shrink: at('shrink'), wild: at('wild'), plant: at('plant'), dug: at('dug'), nope: at('nope'), pick: 'pick',
+    shoot: (e) => ({ as: `shoot-${e.kind}`, pan: pan(e), pitch: [1, 1.14, 1, 0.84][e.size] * (0.92 + Math.random() * 0.16), gain: 0.62 + Math.random() * 0.3 }), splat: (e) => ({ as: 'splat', pan: pan(e), pitch: 0.88 + Math.random() * 0.24 }),
+    quench: (e) => ({ as: e.r > 0.6 ? 'quench-big' : 'quench', pan: pan(e), pitch: { spark: 1.35, moth: 1.2, coal: 1, leech: 0.85, clinker: 0.8, furnace: 0.5 }[e.type] * (0.95 + ((e.y * 5.3) % 1) * 0.1) }),
+    leak: at('leak'), seed: at('seed'), strike: at('strike'), wave: 'wave', clear: 'clear', call: 'pick', new: null, open: 'open', shut: 'shut', sneak: at('sneak'), rain: 'rain', dry: 'dry',
+  },
+  views: {
+    title: { screen: 'title', match: false },
+    start: { seconds: 2, bot: 'idle' },
+    busy: { seed: 3, bot: 'able', seconds: 95 },
+    salt: { seed: 2, bot: 'able', seconds: 110, options: { level: 1 } },
+    rocks: { seed: 2, bot: 'clumsy', seconds: 150, options: { level: 2 } },
+    fight: { seed: 5, bot: 'clumsy', seconds: 125 },
+    two: { seed: 4, bot: 'clumsy', seconds: 70, seats: 2, options: { level: 1 } },
+    moths: { seed: 2, bot: 'clumsy', seconds: 300, options: { level: 1 }, until: (w) => w.hot.filter((h) => h.type === 'moth' && h.x > 3 && h.x < 25).length > 4 },
+    lobby: { screen: 'lobby', match: false },
+    boss: { seed: 2, bot: 'able', seconds: 420, options: { level: 2 }, until: (w) => w.hot.some((h) => h.type === 'furnace' && h.open && h.d > 9 && h.clock < 2) },
+    rain: { seed: 3, bot: 'able', seconds: 560, after: (app) => { for (let i = 0; i < 150; i++) app.step(); app.paint(0.016); } },
+    places: { screen: 'places', match: false },
+    over: { screen: 'over', seconds: 560, bot: 'able' },
+    lost: { screen: 'over', seconds: 560, bot: 'idle' },
+  },
+  clips: { garden: { seed: 3, bot: 'able', seconds: 14, set: (w) => {} }, salt: { seed: 2, bot: 'able', seconds: 12, options: { level: 1 } } },
+  drawsTouch: true,
+  screens,
+  page: { ground: '#e9b84c', ink: '#3b1c4a', first: 'Filling the trunk', about: 'You are a small pink elephant with the last puddle on the plain. Water a garden that fights for you, and hold on till it rains.' },
+  show: async (app, stage, tell) => { record(app); return (await import('./show.js')).make(app, stage, tell); },
+};

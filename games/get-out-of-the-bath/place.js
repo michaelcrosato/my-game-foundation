@@ -21,19 +21,21 @@ export const VENTS = [{ s: 127, u: 0, v: 24 }, { s: 168, u: -8, v: 23 }, { s: 22
 export const JETS = [253, 258.5, 264].flatMap((s, row) => [-4.8, -1.6, 1.6, 4.8].map((u, i) => ({ s, u, row, i })));
 export const jetOn = (j, t) => { const k = (t / 1.5 + j.row * 0.5 + (j.i % 2)) % 2; return k < 0.18 ? -1 : k < 1 ? 1 : 0; };       // -1 it is about to
 export const ARENAS = [
-  { id: 0, s: 56, r: 12, gate: 70.5, spring: { s: 60, u: 11 }, waves: ['mmmm', 'mmmmm'] },
-  { id: 1, s: 100, r: 11.5, gate: 114, spring: { s: 103, u: 10.5 }, waves: ['mmmmm', 'smmmmm'] },
-  { id: 2, s: 169, r: 12.5, gate: 181.6, spring: { s: 173, u: 11.5 }, waves: ['ssmmmm', 'ssmmmmm'] },
-  { id: 3, s: 230, r: 13, gate: 246, spring: { s: 234, u: 12 }, waves: ['cmmm', 'csmmmm'] },
-  { id: 4, s: 312, r: 13, gate: 327.5, spring: { s: 316, u: 12 }, waves: ['ccmmmm', 'csssmmmm'] },
+  { id: 0, s: 56, r: 12, gate: 70.5, spring: { s: 60, u: 11 }, waves: ['mmmm', 'hmmmh'] },
+  { id: 1, s: 100, r: 11.5, gate: 114, spring: { s: 103, u: 10.5 }, waves: ['fmmmf', 'hfmmmfh'] },
+  { id: 2, s: 169, r: 12.5, gate: 181.6, spring: { s: 173, u: 11.5 }, waves: ['ssmmmm', 'shmmmfhs'] },
+  { id: 3, s: 230, r: 13, gate: 246, spring: { s: 234, u: 12 }, waves: ['cmmmf', 'cfsmmmf'] },
+  { id: 4, s: 312, r: 13, gate: 327.5, spring: { s: 316, u: 12 }, waves: ['chhmmhc', 'cfsmmmmsfh'] },
 ];
+/** How far each spring washes: up to the next fight, which has muck of its own. */
+export const WASHES = [30, 52, 46, 62, 62];
 export const BOSS = { s: 400, x: 0, z: -400, y: TOP, r: 17 };
 export const AREAS = [{ name: 'The Harbour', s: 2 }, { name: 'The Steps', s: 118 }, { name: 'The Yellow Gorge', s: 249 }, { name: 'The Bath', s: 378 }];
 export const areaAt = (s) => (s < 116 ? 0 : s < 247.5 ? 1 : s < 374 ? 2 : 3);
 /** Where you come back to. */
 export const SAFE = [2, 27, 38, 78, 88, 118, 135, 156, 181, 188, 197, 217, 249, 267, 277, 299, 329, 340, 346, 379];
 /** Small groups on the way, awake when you come near: kinds, where. */
-export const LOOSE = [{ s: 24, k: 'mm' }, { s: 41, k: 'm' }, { s: 78, k: 'mmm' }, { s: 121, k: 'mm' }, { s: 140, k: 'mmm' }, { s: 193, k: 'smm' }, { s: 256, k: 'mm' }, { s: 277, k: 'mm' }, { s: 341, k: 'smm' }];
+export const LOOSE = [{ s: 24, k: 'mm' }, { s: 41, k: 'm' }, { s: 78, k: 'mhm' }, { s: 121, k: 'mm' }, { s: 140, k: 'fmf' }, { s: 193, k: 'smf' }, { s: 256, k: 'mm' }, { s: 277, k: 'hm' }, { s: 341, k: 'smf' }];
 export const BUCKETS = [[6, 3], [7, 3.9], [9, -3.2], [10, 4.4], [13, -4], [15, 1.5], [15.8, 2.4], [22, -5], [44, -6], [50, 9], [52, 10], [61, -10], [75, 4], [92, -9], [96, 10], [107, -8], [120, -4], [136, 5], [143, -5], [162, 9], [174, -10], [190, 6], [198, -6], [222, -10], [239, 9], [250, -5], [275.8, -4], [300, 9], [318, -11], [346, 4]].map(([s, u]) => ({ s, u }));
 const DUCK = [[20, 5.6, 3.6], [32.6, -5, 0], [64, -9.6, 5.4], [108, 8.6, 3.4], [139, -6, 3.6], [149.5, 6, 0], [176, 10, 7.4], [207, -7.6, 0], [238, -10, 5.4], [277.4, 5.6, 5.4], [304, 9.6, 7.4], [342, -4.6, 3.6]];
 

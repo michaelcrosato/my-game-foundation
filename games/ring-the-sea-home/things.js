@@ -105,7 +105,7 @@ export function kit({ THREE, TSL }, sky) {
     const A = new Clay(), B = new Clay();
     A.lathe([[0.2, -1.2], [1.2, -0.7], [1.75, 0.15], [1.8, 0.8], [1.35, 1.25], [0.5, 1.4]], '#ffffff', 18); for (let q = 0; q < 4; q++) { const a = (q + 0.5) * TAU / 4; A.pipe([[Math.cos(a) * 1.15, 1.2, Math.sin(a) * 1.15], [Math.cos(a) * 0.72, 6, Math.sin(a) * 0.72]], 0.1, '#ffffff', 6); } for (const y of [2.5, 5.2]) A.pipe([0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => [Math.cos(k * TAU / 8) * (1.2 - y * 0.075), y, Math.sin(k * TAU / 8) * (1.2 - y * 0.075)]), 0.08, '#ffffff', 5, 16);
     A.lathe([[1.05, 5.9], [0.95, 6.15], [0.12, 6.9], [0.1, 8.3]], '#ffffff', 12); A.sheet(6, 3, (u, v) => [0.08 + u * 1.9, 8.2 - v * 0.95 * (1 - u * 0.72) - u * 0.32, Math.sin(u * 5) * 0.12], '#ffffff');
-    B.lathe([[1.8, 0.35], [1.83, 0.36], [1.83, 0.62], [1.8, 0.63]], '#1c2d48', 18); B.lathe([[1.0, 3.35], [0.93, 3.5], [0.68, 3.95], [0.58, 4.75], [0.4, 5.05], [0.08, 5.15], [0.08, 5.5]], (i) => (i < 2 ? '#c98f3a' : '#e3ad4e'), 16); B.at(0, 3.3, 0).sheet(8, 5, (u, v) => [Math.cos(u * TAU) * 0.2 * Math.sin(v * Math.PI), (v - 0.5) * 0.4, Math.sin(u * TAU) * 0.2 * Math.sin(v * Math.PI)], '#4a3a26', { closed: true });
+    A.lathe([[1.8, 0.35], [1.83, 0.36], [1.83, 0.62], [1.8, 0.63]], '#1c2d48', 18); B.lathe([[1.0, 3.35], [0.93, 3.5], [0.68, 3.95], [0.58, 4.75], [0.4, 5.05], [0.08, 5.15], [0.08, 5.5]], (i) => (i < 2 ? '#c98f3a' : '#e3ad4e'), 16); B.at(0, 3.3, 0).sheet(8, 5, (u, v) => [Math.cos(u * TAU) * 0.2 * Math.sin(v * Math.PI), (v - 0.5) * 0.4, Math.sin(u * TAU) * 0.2 * Math.sin(v * Math.PI)], '#4a3a26', { closed: true });
     return [A.done(), B.done()];
   };
   return { Clay, make, buoy, fixed, loose, rgb,

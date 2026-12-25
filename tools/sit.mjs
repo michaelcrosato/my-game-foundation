@@ -4,6 +4,7 @@
 //   node tools/sit.mjs end <name>
 // What hands can do: wait 0.5 · tap Space · hold KeyW KeyD 1.5 · down KeyW / up KeyW · mouse 0.5 0.5 · look 200 -40 (pixels) · click 0.5 0.8
 //   tap Pad0 · stick L 0 -1 1.5 (side, x, y, seconds) · finger 1 0.2 0.8 0.35 0.8 1 (id, from x y, to x y, seconds) · press/drag/lift for longer ones
+//   2:tap Pad0, 2:stick L 1 0 0.5 are the second player's controller
 //   games made here also know: view busy (a named view, then play on from it) · robot able 5 (a robot holds the controls for 5 seconds)
 // Keys by their code (KeyA, ArrowLeft, Space, Enter, Escape, Mouse0). Places are 0 to 1 across the screen. Every `do` answers with a picture to open.
 // --film N gives N pictures spread over the whole of what you did, on one sheet: to see movement.

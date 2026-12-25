@@ -4,7 +4,7 @@ import { bots } from './robots.js';
 import { screens } from './screens.js';
 
 import { LEVELS } from './levels.js';
-const SHOW = [34, 69, 66, 38, 50, 48, 58, 62, 60, 50];
+const SHOW = [44, 69, 66, 38, 50, 48, 58, 62, 60, 50];
 
 export default {
   id: 'lick-the-moon', title: 'Lick the Moon', stage: 'flat',

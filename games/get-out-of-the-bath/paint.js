@@ -2,10 +2,10 @@
 import { ARENAS, AREAS, at, noise, cx } from './place.js';
 
 export const HOURS = [
-  { s: 0, sun: [-0.62, 0.62, 0.4], light: '#fff1d6', power: 3.3, top: '#1f8fdc', low: '#c4f0ee', fog: '#bfe8ee', thick: 0.0011, sky: '#bfe6ff', land: '#8fb7a0', fill: 1.35, night: 0 },
-  { s: 105, sun: [-0.6, 0.72, 0.3], light: '#fff4dc', power: 3.4, top: '#1f86d6', low: '#cdeff0', fog: '#c6e9ea', thick: 0.0013, sky: '#c4e4ff', land: '#8fc08a', fill: 1.35, night: 0 },
-  { s: 160, sun: [-0.42, 0.9, 0.18], light: '#fffbe8', power: 3.5, top: '#1b7fd2', low: '#d6f3e4', fog: '#cfeee2', thick: 0.0017, sky: '#cfe9ff', land: '#9ccf7a', fill: 1.4, night: 0 },
-  { s: 238, sun: [-0.8, 0.5, -0.05], light: '#ffe2a6', power: 3.4, top: '#3d7fd0', low: '#ffe6b0', fog: '#f5e2bb', thick: 0.0028, sky: '#ffe6c4', land: '#c7b464', fill: 1.25, night: 0 },
+  { s: 0, sun: [-0.64, 0.6, 0.38], light: '#ffefd0', power: 4.3, top: '#1583da', low: '#cdf3ef', fog: '#c6ebea', thick: 0.0011, sky: '#a9d8ff', land: '#a9bfa6', fill: 1.3, night: 0 },
+  { s: 105, sun: [-0.6, 0.72, 0.3], light: '#fff1d2', power: 4.2, top: '#157dd4', low: '#d3f2ea', fog: '#cdebe4', thick: 0.0013, sky: '#afdaff', land: '#a8c496', fill: 1.3, night: 0 },
+  { s: 160, sun: [-0.42, 0.9, 0.18], light: '#fff5d8', power: 4.1, top: '#1877cc', low: '#e2f3dc', fog: '#dbefd8', thick: 0.0017, sky: '#bde0ff', land: '#aecb80', fill: 1.3, night: 0 },
+  { s: 238, sun: [-0.8, 0.5, -0.05], light: '#ffdd9c', power: 3.9, top: '#3a78cc', low: '#ffe2a4', fog: '#f5dfb0', thick: 0.0028, sky: '#ffe0c0', land: '#c7b464', fill: 1.2, night: 0 },
   { s: 285, sun: [-0.7, 0.6, 0.3], light: '#ffd09a', power: 3.5, top: '#4d57c4', low: '#ffb59a', fog: '#f3a992', thick: 0.0036, sky: '#c7a6ee', land: '#d0a88a', fill: 1.6, night: 0.1 },
   { s: 345, sun: [-0.6, 0.62, 0.35], light: '#ffb096', power: 3.3, top: '#33307f', low: '#e0709a', fog: '#9f5c96', thick: 0.0045, sky: '#d2c2f2', land: '#c09ac0', fill: 2, night: 0.45 },
   { s: 382, sun: [0.42, 0.72, 0.5], light: '#c3d6ff', power: 2.6, top: '#101a58', low: '#4f7fd0', fog: '#2c5a9c', thick: 0.0042, sky: '#a9b8f6', land: '#3f8fb0', fill: 1.9, night: 1 },
@@ -32,11 +32,22 @@ export function makePaint({ THREE, TSL }) {
 
   // springs: where the muck is washed off, and how far
   const springs = [new THREE.Vector4(0, 6, 46, 0), ...ARENAS.map((a) => { const q = at(a.spring.s, a.spring.u); return new THREE.Vector4(q.x, q.z, 0, 1); }), new THREE.Vector4(0, -458, 0, 1)].map((v) => uniform(v));
+  // what the brush itself has scrubbed: a map of the whole way, a grain for every third of a metre
+  const MW = 256, MH = 1024, map = new Uint8Array(MW * MH), wash = new THREE.DataTexture(map, MW, MH, THREE.RedFormat); wash.magFilter = wash.minFilter = THREE.LinearFilter; wash.needsUpdate = true;
+  const scrub = (x, z, r, on = true) => { const i0 = ((x + 40) / 80) * MW, j0 = ((10 - z) / 430) * MH, a = (r / 80) * MW, b = (r / 430) * MH; let did = false; for (let j = Math.max(0, Math.floor(j0 - b)); j <= Math.min(MH - 1, j0 + b); j++) for (let i = Math.max(0, Math.floor(i0 - a)); i <= Math.min(MW - 1, i0 + a); i++) { const d = Math.hypot((i + 0.5 - i0) / a, (j + 0.5 - j0) / b); if (d > 1) continue; const v = Math.min(255, (1 - d) * 520), k = j * MW + i, n = on ? Math.max(map[k], v) : Math.min(map[k], 255 - v); if (n !== map[k]) { map[k] = n; did = true; } } if (did) wash.needsUpdate = true; };
+  const unscrub = () => { map.fill(0); wash.needsUpdate = true; };
+  const own = texture(wash, vec2(P.x.add(40).div(80), P.z.negate().add(10).div(430))).r;
   let washed = float(0), front = float(0);
   for (const s of springs) { const d = P.xz.sub(s.xy).length().add(speck(0.02).r.sub(0.5).mul(9)); washed = max(washed, smoothstep(s.z.sub(1.6), s.z.add(0.4), d).oneMinus().mul(smoothstep(0, 1, s.z))); front = max(front, smoothstep(5, 0, abs(d.sub(s.z.sub(1)))).mul(smoothstep(0, 1, s.z)).mul(s.w)); }
-  const clean = washed.toVar ? washed : washed;
+  const clean = max(washed, smoothstep(0.34, 0.56, own.add(speck(0.21).g.sub(0.5).mul(0.5))));
+  // what stands between you and the camera dissolves, and so does what is right before the lens
+  const eye = uniform(new THREE.Vector3(0, 0, 0)), you = uniform(new THREE.Vector3(0, -99, 0));
+  const see = (least = 0) => { const d = you.sub(eye), p = P.sub(eye), k = dot(p, d).div(max(dot(d, d), 0.01)), off = p.sub(d.mul(clamp(k, 0, 1))).length(), dots = fract(fract(dot(TSL.screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)), hole = smoothstep(float(1.5), float(2.35), off).max(smoothstep(0.86, 0.95, k)), close = smoothstep(1.4, 3.2, p.length()); return max(hole.mul(close), float(least)).greaterThan(dots.mul(0.98)); };
+  const seeThrough = (m, least = 0) => { m.maskNode = see(least); m.maskShadowNode = TSL.bool(true); return m; };
   /** The colour of a thing with the island's muck on it. thin: how much of it gets through. */
-  const mucky = (col, thin = 0.16) => { const n = speck(0.045).r, m = speck(0.21).g; const cover = clean.oneMinus().mul(smoothstep(thin, thin + 0.16, n.add(m.mul(0.18)))); const muck = mx(vec3(0.1, 0.058, 0.14), vec3(0.27, 0.18, 0.34), m.mul(0.7).add(n.mul(0.5))); return { color: mx(mx(col, muck, cover), vec3(0.95, 1, 1), front.mul(speck(0.3).b.mul(0.7).add(0.3))), cover }; };
+  const mucky = (col, thin = 0.16) => { const n = speck(0.045).r, m = speck(0.21).g; const cover = clean.oneMinus().mul(smoothstep(thin, thin + 0.16, n.add(m.mul(0.18)))); const muck = mx(vec3(0.1, 0.058, 0.14), vec3(0.27, 0.18, 0.34), m.mul(0.28).add(n.mul(0.8))); const edge = cover.mul(cover.oneMinus()).mul(4); return { color: mx(mx(col, muck, cover).mul(edge.mul(0.55).oneMinus()), vec3(0.95, 1, 1), front.mul(speck(0.3).b.mul(0.7).add(0.3))), cover }; };
+  /** Muck that lies on the floor is wet: it has lumps, the sun glints on them and the sky shines in the far side. */
+  const goo = (m, cover0) => { const cover = cover0.mul(smoothstep(0.8, 0.95, n0.y)), h = (x, z) => { const q = P.xz.add(vec2(x, z)); return texture(grain, q.mul(0.06)).r.mul(0.82).add(texture(grain, q.mul(0.2)).r.mul(0.18)); }, h0 = h(0, 0), k = cover.mul(3.4), n = normalize(normalWorld.sub(vec3(h(0.13, 0).sub(h0), 0, h(0, 0.13).sub(h0)).mul(k))), shine = pow(clamp(dot(n, normalize(cameraPosition.sub(P))), 0, 1).oneMinus(), 3); m.normalNode = TSL.transformNormalToView(n); m.emissiveNode = mx(U.low, U.top, 0.45).mul(shine).mul(cover).mul(0.34); return m; };
   /** An ordinary painted thing: matt, a little uneven. */
   const plain = (color, { rough = 0.8, grit = 0.16, vertex = false, muck = true, side = THREE.FrontSide, glow = 0, thin } = {}) => {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: rough, metalness: 0, side }), base = vertex ? TSL.vertexColor() : typeof color === 'string' ? uniform(new THREE.Color(color)) : color, g = speck(0.12), c = base.mul(g.r.mul(grit * 2).add(g.g.mul(grit)).add(1 - grit * 1.4));
@@ -55,5 +66,5 @@ export function makePaint({ THREE, TSL }) {
     for (const k of ['light', 'sky', 'land']) now[k].lerpColors(a[k], b[k], t); for (const k of ['top', 'low', 'fog', 'light']) U[k].value.lerpColors(a[k], b[k], t);
     U.sun.value.set(mix(a.sun[0], b.sun[0], t), mix(a.sun[1], b.sun[1], t), mix(a.sun[2], b.sun[2], t)).normalize(); U.thick.value = mix(a.thick, b.thick, t); U.night.value = mix(a.night, b.night, t); now.power = mix(a.power, b.power, t); now.fill = mix(a.fill, b.fill, t); return now;
   };
-  return { U, grain, speck, flat, springs, clean, front, mucky, plain, rim, hour, now };
+  return { goo, scrub, unscrub, seeThrough, eye, you, U, grain, speck, flat, springs, clean, front, mucky, plain, rim, hour, now };
 }

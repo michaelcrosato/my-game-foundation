@@ -76,12 +76,16 @@ function hint(w) {
   if (w.boss) return null;
   if (s < 9 && !h.moved) { if (s > 5.5) h.moved = 1; return ['Run', { act: 'move' }]; }
   if (s > 3 && s < 26 && h.hit < 2) return [hit, 'Swing the brush'];
+  const near = (k, d) => w.foes.some((f) => (k ? f.k === k : f.k !== 'b') && f.st !== 'ball' && Math.hypot(f.x - w.me.x, f.z - w.me.z) < d);
+  if (s > 9 && s < 29.4 && h.bounce < 2 && w.me.y < 5 && !near(null, 7)) return w.me.ground ? [jump, 'then hold', hit, 'The brush bounces you up'] : ['Hold', hit];
   if (s > 25.5 && s < 30 && !(w.me.y > 4)) return [jump, 'Jump over'];
   const wall = LEDGES[0], on = (l) => s > l.s - 9 && s < l.s + 0.3 && w.me.y < l.top - 0.4;
-  if (on(wall)) return w.me.bounce > 0 ? [jump, 'NOW!'] : w.me.ground ? [jump, 'then', hit, 'in the air, then', jump, 'as you land'] : w.me.st === 'slam' ? [jump, 'NOW!'] : [hit, 'Come down on the brush!'];
-  if (on(LEDGES[2])) return w.me.level >= 1 ? ['Again! The second bounce goes higher'] : [jump, hit, jump, 'and again. Two bounces go higher than one'];
+  if (on(wall)) return w.me.ground && !w.me.pogo ? [jump, 'then hold', hit, 'and bounce up the wall'] : ['Keep holding', hit, 'and steer up'];
+  if (on(LEDGES[2]) && w.fights[2].st === 2) return w.me.level >= 1 ? ['Keep holding! The next bounce goes higher'] : [jump, 'then hold', hit, 'Two bounces go higher than one'];
   const v = VENTS[0], q = LEDGES[1]; if (s > 118 && s < q.s && w.me.y < q.top - 1 && w.me.ground) return ['Step into the steam. It throws you up'];
   if (s > 60 && s < 66 && w.fights[0].st === 1 && h.dash < 1) return [dash, 'Slide out of the way']; void v;
+  if (h.pail < 1 && near('h', 12)) return [hit, 'Knock the bucket off, then hit him again'];
+  if (h.burst < 1 && near('f', 9)) return [hit, 'Leap up and burst the bubble'];
   if (s > 156 && s < 182 && w.fights[2].st === 1 && w.shots.some((p) => !p.mine) && !h.batted) return [hit, 'Hit the mud back at them'];
   if (w.fights[3].st === 1 && w.foes.some((f) => f.k === 'c') && h.big < 3) return ['A Clod! Fall on it from high up, or roll a ball into it'];
   if (s > 246 && s < 252) return ['Blue fire goes out for a moment. Run then'];
@@ -107,7 +111,7 @@ export const screens = {
     if (k.won) list.push({ id: 'boil', say: 'Water', wide: true, options: [{ value: false, say: 'Hot' }, { value: true, say: 'Boiling' }], value: want.boiling, show: (v) => (v ? 'Boiling' : 'Hot'), do: (v) => { want.boiling = v; } });
     list.push({ id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) });
     const tall = Math.max(pane.size('body') * 2.24, up || side ? 46 : 38) + 6, H = list.length * tall, y = up ? Math.min(h * 0.66, I.b - H - 8) : Math.min(h * (side ? 0.5 : 0.6), I.b - H); rows(ui, pane, app, list, { x: up ? I.x + I.w * 0.06 : I.x, y, w: up ? I.w * 0.88 : Math.min(I.w * 0.5, 560), h: H + 4 });
-    const note = app.sound.waiting ? (pane.touch ? 'Tap once for sound' : 'Press a key or click once for sound') : k.won ? `Best ${k.time ? clock(k.time) : '–'}    Ducks ${k.ducks} of 12` : null;
+    const note = app.sound.waiting ? (pane.touch || pane.place !== 'far' ? 'Tap once for sound' : 'Press a key or click once for sound') : k.won ? `Best ${k.time ? clock(k.time) : '–'}    Ducks ${k.ducks} of 12` : null;
     if (note && !up) words(pane, note, I.r, I.b, { size: 'small', align: 'right', max: I.w * 0.44 }); void ctx; void w;
   },
   play(ui, pane, app, dt) {
@@ -116,6 +120,9 @@ export const screens = {
     if (show.flash > 0 && app.settings.flashes) { const g = ctx.createRadialGradient(W / 2, h / 2, Math.min(W, h) * 0.3, W / 2, h / 2, Math.max(W, h) * 0.65); g.addColorStop(0, 'rgba(255,47,134,0)'); g.addColorStop(1, `rgba(255,30,110,${show.flash * 0.6})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, h); }
     // words that hang in the world
     for (const q of show.words) { const p = show.place(q.x, q.y + q.t * 1.4, q.z); if (!p || p[0] < 40 || p[0] > W - 40 || p[1] < 30 || p[1] > h - 30) continue; ctx.globalAlpha = clamp((q.T - q.t) * 5, 0, 1); const s = pane.size('big') * q.size * (0.55 + 0.45 * spring(q.t / 0.35)); words(pane, q.text, clamp(p[0], I.x + 90, I.r - 90), p[1], { size: s, align: 'center', color: q.color ?? WHITE, thick: 0.24 }); ctx.globalAlpha = 1; }
+    // somebody about to go for you from outside the picture: a pink drop at the edge, on that side
+    if (!app.demo && !w.won && me.st !== 'gone') for (const f of w.foes) { if (!['wind', 'leap', 'charge'].includes(f.st) || f.k === 'f' || Math.hypot(f.x - me.x, f.z - me.z) > 14) continue; const p = show.place(f.x, f.y + 0.7, f.z); if (p && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < h) continue;
+      const y = w.cam.yaw, dx = f.x - me.x, dz = f.z - me.z, a = dx * Math.cos(y) + dz * Math.sin(y), b2 = -(dx * Math.sin(y) - dz * Math.cos(y)), l = Math.hypot(a, b2) || 1, m = px * 1.9, X = clamp(W / 2 + (a / l) * W, m, W - m), Y = clamp(h * 0.55 + (b2 / l) * h, h * 0.2, h - m), s = px * (0.95 + 0.15 * Math.sin(t * 22)), T = Math.atan2(b2, a); ctx.save(); ctx.translate(X, Y); ctx.rotate(T); ctx.fillStyle = PINK; ctx.strokeStyle = WHITE; ctx.lineWidth = px * 0.18; ctx.beginPath(); ctx.moveTo(s * 1.5, 0); ctx.quadraticCurveTo(s * 0.5, -s * 0.9, -s * 0.3, -s * 0.9); ctx.arc(-s * 0.3, 0, s * 0.9, -Math.PI / 2, Math.PI / 2, true); ctx.quadraticCurveTo(s * 0.5, s * 0.9, s * 1.5, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); words(pane, '!', X, Y, { size: px * 1.15, align: 'center', base: 'middle', edge: null }); }
     if (app.demo) { words(pane, app.game.title, W / 2, I.y + px * 1.6, { size: 'big', align: 'center', max: I.w }); return; }
     // health: soap bubbles
     const r = phone ? 12 : px * 0.72, gap = r * 2.3; for (let i = 0; i < me.full; i++) { const on = i < me.hp, last = me.hp === 1 && i === 0; bubble(ctx, I.x + r + i * gap, I.y + r + (on ? Math.sin(t * 2 + i) * 1.5 : 0) + (last ? Math.sin(t * 16) * 2 : 0), r * (show.healed && i === me.hp - 1 ? 1 + show.healed * 0.5 : 1), { full: on ? 1 : 0, tint: last ? '#ffb0d0' : '#dffcff', fill: last ? PINK : '#4fdcd8', rim: on ? WHITE : 'rgba(255,255,255,0.5)' }); }

@@ -26,6 +26,8 @@ export default {
     start: { seconds: 1.2, seed: 3 },
     bowl: { seconds: 60, bot: 'able', seed: 3, until: (w) => w.fights[0].st === 1 && w.foes.some((f) => f.st === 'ball' && f.k === 'm'), set: put(40) },
     spring: { seconds: 60, bot: 'able', seed: 3, set: put(40), until: (w) => w.fights[0].st === 2 && w.fights[0].t > 0 && w.me.z < -62 },
+    pails: { seconds: 60, bot: 'able', seed: 5, set: put(66), until: (w) => w.foes.some((f) => f.k === 'h' && f.st === 'run' && Math.hypot(f.x - w.me.x, f.z - w.me.z) < 7) },
+    bubbles: { seconds: 60, bot: 'able', seed: 3, set: put(87), until: (w) => w.fights[1].st === 1 && w.foes.some((f) => f.k === 'f') && w.me.st === 'leap' },
     high: { seconds: 40, bot: 'able', seed: 4, set: put(124), until: (w) => w.me.y > 17 },
     steps: { seconds: 60, bot: 'able', seed: 4, set: put(156), until: (w) => w.fights[2].st === 1 && w.foes.filter((f) => f.st === 'run').length > 3 },
     rafts: { seconds: 20, bot: 'able', seed: 5, set: put(196), until: (w) => w.me.z < -203 },

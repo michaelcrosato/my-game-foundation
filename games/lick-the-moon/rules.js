@@ -8,11 +8,11 @@ export function begin({ options }) {
   const level = clamp(options.level ?? 0, 0, LEVELS.length - 1), l = LEVELS[level];
   return {
     level, t: 0, dead: 0, goal: 0, falls: 0, licks: 0, flower: -1, far: 0, over: false,
-    safe: [...l.start], flies: l.flies.map(() => false), hs: l.hooks.map(() => 0), ps: l.plats.map(() => 0),
+    safe: [...l.start], from: [...l.start], why: '', flies: l.flies.map(() => false), hs: l.hooks.map(() => 0), ps: l.plats.map(() => 0),
     b: newFrog(l.start[0], l.start[1]),
   };
 }
-const newFrog = (x, y) => ({ x, y, vx: 0, vy: 0, g: -1, face: 1, late: 0, early: 0, wall: 0, wallT: 0, lock: 0, rise: false, reach: false, rope: -1, L: 0, zip: false, last: -1, lastT: 0, chain: 0, air: 0 });
+const newFrog = (x, y) => ({ x, y, vx: 0, vy: 0, g: -1, face: 1, late: 0, early: 0, wall: 0, wallT: 0, lock: 0, rise: false, reach: false, rope: -1, L: 0, zip: false, last: -1, lastT: 0, chain: 0, air: 0, flick: 0, want: 0, stick: 0 });
 
 // ---- where moving things are, at any time ----
 export const hookAt = (l, w, i, t = w.t) => { const h = l.hooks[i], a = h.per ? (t / h.per + (h.ph ?? 0)) * TAU : 0; return [h.x + (h.ax ? Math.sin(a) * h.ax : 0), h.y + (h.ay ? Math.sin(a * (h.ax ? 2 : 1)) * h.ay : 0) + (h.sink ? w.hs[i] * h.sink : 0)]; };
@@ -34,6 +34,7 @@ export function pickHook(w, l, n, dir) {
     const h = l.hooks[i]; if (Math.abs(h.x - mx) > 12 || hookGone(h, w.hs[i]) || (b.last === i && b.lastT > 0)) continue;
     const [hx, hy] = hookAt(l, w, i), dx = hx - mx, dy = hy - my, d = Math.hypot(dx, dy);
     if (d > n.reach || d < 0.4 || dy > (h.zip ? 2 : -0.4)) continue;
+    if (dx * dir < -4.6) continue;
     const cost = d - dx * dir * 0.9 + (dx * dir < -1 ? 3 : 0);
     if (cost < low) { low = cost; best = i; }
   }
@@ -58,13 +59,13 @@ export function move(w, l, x, pressed, held, n, dt, say) {
     w.hs[i] = v;
   }
   for (let i = 0; i < l.plats.length; i++) { const p = l.plats[i]; if (!p.puff) continue; let v = w.ps[i]; if (v > 0 || b.g === i) { const was = v; v += dt; if (was <= 0.55 && v > 0.55) say('puff', { x: p.x + p.w / 2, y: p.y, w: p.w }); if (v > 2.6) v = 0; w.ps[i] = v; } }
-  if (w.dead > 0) { w.dead -= dt; if (w.dead <= 0) { w.dead = 0; Object.assign(b, newFrog(w.safe[0], w.safe[1])); w.hs.fill(0); w.ps.fill(0); say('back', { x: b.x, y: b.y }); } return; }
+  if (w.dead > 0) { w.dead -= dt; spat(w); if (w.dead <= 0) { w.dead = 0; Object.assign(b, newFrog(w.safe[0], w.safe[1])); w.hs.fill(0); w.ps.fill(0); say('back', { x: b.x, y: b.y }); } return; }
 
   if (Math.abs(x) < 0.15) x = 0; else if (b.lock <= 0 && b.rope < 0) b.face = Math.sign(x);
   b.late = b.g >= 0 ? n.late : Math.max(0, b.late - dt); b.early = pressed ? n.early : Math.max(0, b.early - dt);
   b.lastT = Math.max(0, b.lastT - dt); b.lock = Math.max(0, b.lock - dt); b.wallT = b.wall ? 0.1 : Math.max(0, b.wallT - dt); if (b.wall) b.wallSide = b.wall;
   if (b.g >= 0) { b.air = 0; b.chain = 0; } else b.air += dt;
-  if (!held) b.reach = false;
+  b.want = pressed && b.g < 0 ? 0.16 : Math.max(0, (b.want ?? 0) - dt); if (!held && b.want <= 0) b.reach = false;      // a tap a moment too soon still counts
   if (b.g >= 0) { const p = l.plats[b.g]; if (p.per) { const [ax, ay] = platAt(p, w.t), [bx] = platAt(p, w.t - dt); b.x += ax - bx; b.y = ay; b.carry = (ax - bx) / dt; } else b.carry = 0; }
 
   if (b.rope >= 0) swing(w, l, x, held, n, dt, G, say);
@@ -88,20 +89,28 @@ export function move(w, l, x, pressed, held, n, dt, say) {
   touch(w, l, n, say);
 }
 
+/** Whatever caught you doesn't like the taste: it holds you for a moment and spits you back to the last safe spot, tumbling. */
+export const SPIT = 0.78, HELD = 0.2;
+function spat(w) {
+  const b = w.b, held = w.why === 'fall' || w.why === 'thorn' || w.why === 'bolt' ? 0.04 : HELD, k = clamp((SPIT - w.dead - held) / (SPIT - held), 0, 1), [ax, ay] = w.from, [bx, by] = w.safe, high = 2.6 + Math.hypot(bx - ax, by - ay) * 0.13;
+  b.x = ax + (bx - ax) * k; b.y = ay + (by - ay) * k - 4 * k * (1 - k) * high; b.vx = b.vy = 0; b.g = -1; b.face = 1;
+}
 function grab(w, l, i, x, n, say) {
   const b = w.b, h = l.hooks[i], [hx, hy] = hookAt(l, w, i), dx = b.x - hx, dy = b.y - MOUTH - hy, d = Math.hypot(dx, dy) || 1;
-  b.rope = i; b.L = d; b.reach = false; b.chain++; w.licks++; b.zip = !!h.zip; b.rise = false;
+  const dir = Math.sign(x || b.vx || b.face); b.rope = i; b.L = d; b.reach = false; b.stick = 0.13; b.want = 0; b.chain++; w.licks++; b.zip = !!h.zip; b.rise = false;
+  // caught late, with the thing already behind you: no swing back, the tongue flicks you on over it
+  b.flick = !h.zip && -dx * dir < -0.7 && b.vx * dir > 1.5 ? 0.15 * dir : 0;
   if (h.once) w.hs[i] = Math.max(w.hs[i], 0.001);
-  if (h.zip) { b.vx = -dx / d * n.zip; b.vy = -dy / d * n.zip; } else {
+  if (h.zip) { b.vx = -dx / d * n.zip; b.vy = -dy / d * n.zip; } else if (!b.flick) {
     // what you fall with becomes swing: the later you catch, the faster you go
     const tx = -dy / d, ty = dx / d, along = b.vx * tx + b.vy * ty, fast = Math.hypot(b.vx, b.vy), way = Math.abs(along) > 2 ? Math.sign(along) : Math.sign((x || b.face) * tx) || 1, v = way * clamp(Math.max(Math.abs(along), fast * 0.86, 6), 0, 14.5);
     b.vx = tx * v; b.vy = ty * v;
   }
-  say('lick', { x: hx, y: hy, i, d, chain: b.chain });
+  say('lick', { x: hx, y: hy, i, d, chain: b.chain, look: h.look, late: !!b.flick });
 }
 function letGo(w, l, n, say, lost = false) {
   const b = w.b, i = b.rope; if (i < 0) return;
-  b.rope = -1; b.last = i; b.lastT = 0.4; b.zip = false;
+  b.rope = -1; b.last = i; b.lastT = 0.4; b.zip = false; b.flick = 0;
   if (!lost) { b.vx *= 1.06; b.vy = b.vy * 1.06 - (b.vy < 3 ? n.pop : 0); }
   const v = Math.hypot(b.vx, b.vy); if (v > 17.5) { b.vx *= 17.5 / v; b.vy *= 17.5 / v; }
   if (Math.abs(b.vx) > 1) b.face = Math.sign(b.vx);
@@ -114,14 +123,20 @@ function swing(w, l, x, held, n, dt, G, say) {
     if (d < 0.9 || b.L < d - 0.5) { b.rope = -1; b.last = i; b.lastT = 0.6; b.zip = false; b.vx = Math.sign(b.vx || 1) * Math.max(Math.abs(b.vx) * 0.72, 11); b.vy = Math.min(b.vy * 0.8, -11); say('fling', { x: hx, y: hy, i }); return; }
     b.L = d; b.vx = dx / d * n.zip; b.vy = dy / d * n.zip; return;
   }
-  if (!held) { letGo(w, l, n, say); return; }
+  if (b.flick) {
+    const dir = Math.sign(b.flick); b.flick = Math.abs(b.flick) > dt ? b.flick - dir * dt : 0;
+    if (b.flick) { b.vx += (dir * Math.max(9.5, Math.abs(b.vx)) - b.vx) * 0.2; b.vy += (-6 - b.vy) * 0.24; b.fixX = b.fixY = 0; b.L = Math.hypot(b.x - hx, b.y - MOUTH - hy); return; }
+    b.rope = -1; b.last = i; b.lastT = 0.9; b.vx = dir * clamp(Math.abs(b.vx), 10.2, 12); b.vy = -11.6; b.face = dir; say('let', { x: b.x, y: b.y - MOUTH, v: 15 }); return;
+  }
+  b.stick = Math.max(0, b.stick - dt); if (!held && b.stick <= 0) { letGo(w, l, n, say); return; }          // even a tap holds for a moment
   if (h.per) { b.x += hx - ox; b.y += hy - oy; }
-  const want = clamp(b.L, 2.4, n.rope), was = b.L; if (b.L > want) b.L = Math.max(want, b.L - n.reel * dt);
+  const want = clamp(b.L, 2.8, n.rope), was = b.L; b.L = b.L > want ? Math.max(want, b.L - n.reel * dt) : Math.min(want, b.L + n.reel * dt);
   let dx = b.x - hx, dy = b.y - MOUTH - hy, d = Math.hypot(dx, dy) || 1, tx = -dy / d, ty = dx / d;
   if (b.L < was) { const k = Math.min(1.03, was / b.L); b.vx *= k; b.vy *= k; }
   const v = b.vx * tx + b.vy * ty;
   b.vy += n.fall * 0.86 * G * dt;
-  if (x) { const side = tx * x > 0 ? 1 : -1, push = Math.abs(v) < 13 || Math.sign(v) !== side ? n.pump : 0; b.vx += tx * side * push * Math.abs(x) * Math.abs(tx) * dt; b.vy += ty * side * push * Math.abs(x) * Math.abs(tx) * dt; b.face = Math.sign(x); }
+  if (x) { const side = tx * x > 0 ? 1 : -1, going = v * side > 0.2 || (Math.abs(v) < 1 && Math.abs(dx) < 0.5), push = going && Math.abs(v) < 13 ? n.pump : 0;    // like a child on a swing: it only pushes the way you're going, so holding on always swings you higher
+     b.vx += tx * side * push * Math.abs(x) * Math.abs(tx) * dt; b.vy += ty * side * push * Math.abs(x) * Math.abs(tx) * dt; b.face = Math.sign(x); }
   b.vx *= 1 - 0.12 * dt; b.vy *= 1 - 0.12 * dt;
   const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt; dx = nx - hx; dy = ny - MOUTH - hy; d = Math.hypot(dx, dy) || 1;
   if (d > b.L) {                                             // the tongue is tight: keep to the circle, lose what pulls outward
@@ -160,7 +175,7 @@ function slide(w, l, dt, say) {
 }
 function land(w, l, i, y, was, say) {
   const b = w.b, p = l.plats[i], v = b.vy; b.y = y;
-  if (b.rope >= 0) { b.last = b.rope; b.lastT = 0.4; b.rope = -1; b.zip = false; }
+  if (b.rope >= 0) { b.last = b.rope; b.lastT = 0.4; b.rope = -1; b.zip = false; b.flick = 0; }
   if (p.bounce) { b.vy = -20.8 * Math.sqrt(l.gravity) ** 0.9; b.g = -1; b.rise = false; b.chain = 0; b.reach = false; say('bounce', { x: b.x, y, i }); return; }
   b.vy = 0; b.g = i; if (was < 0 && v > 2) say('land', { x: b.x, y, v, i });
 }
@@ -169,7 +184,8 @@ function touch(w, l, n, say) {
   const b = w.b, mx = b.x, my = b.y - MOUTH;
   w.far = Math.max(w.far, b.x);
   l.flies.forEach(([x, y], i) => { if (!w.flies[i] && Math.hypot(x - mx, y - my) < n.eat) { w.flies[i] = true; say('eat', { x, y, i, count: w.flies.filter(Boolean).length }); } });
-  if (b.g >= 0) l.flowers.forEach(([x, y], i) => { if (i > w.flower && Math.abs(x - b.x) < 1.1 && Math.abs(y - b.y) < 1) { w.flower = i; w.safe = [x, y]; say('flower', { x, y, i }); } });
+  l.flowers.forEach(([x, y], i) => { if (i > w.flower && b.x > x - 1.1 && b.y < y + 0.8) {   // going past it is enough, on foot or in the air
+    w.flower = i; w.safe = [x, y]; say('flower', { x, y, i }); } });
   if (Math.hypot(l.goal[0] - mx, l.goal[1] - my) < l.goal[2] + 2.5) { w.goal = 0.001; b.rope = -1; b.fromX = b.x; b.fromY = b.y; b.face = Math.sign(l.goal[0] - b.x) || 1; say('goal', { x: l.goal[0], y: l.goal[1], r: l.goal[2] }); return; }
   let why = null;
   if (b.y > 0.5 && l.level !== 0) why = 'water'; if (b.y > lineAt(l, b.x) + 10) why = 'fall';
@@ -177,7 +193,7 @@ function touch(w, l, n, say) {
   for (const o of l.birds ?? []) if (birdAt(o, w.t) > 0.5 && Math.abs(b.x - o[0]) < 0.75 && b.y > o[1] - 4 && b.y < o[1] + 0.6) why = 'beak';
   for (const o of l.pikes ?? []) { const h = pikeAt(o, w.t); if (h !== null && Math.hypot(b.x - o[0], my + h) < 1.15) why = 'jaws'; }
   for (const o of l.bolts ?? []) if (boltAt(o, w.t) === 2 && Math.abs(b.x - o[0]) < 1.1 && b.y < o[1] + 0.5) why = 'bolt';
-  if (why) { w.dead = 0.62; w.falls++; b.rope = -1; b.zip = false; say('dead', { x: b.x, y: Math.min(b.y, 0.4), why }); }
+  if (why) { w.dead = SPIT; w.why = why; w.from = [b.x, Math.min(b.y, 0.4)]; w.falls++; b.rope = -1; b.zip = false; b.flick = 0; b.chain = 0; say('dead', { x: b.x, y: Math.min(b.y, 0.4), why }); }
 }
 
 /** The end of a level: the frog sticks to the big white thing, and slides down it. */

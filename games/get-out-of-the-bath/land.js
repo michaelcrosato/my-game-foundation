@@ -21,6 +21,11 @@ export function makeLand(stage, scene, paint) {
     const star = smoothstep(0.985, 1, texture(grain, vec2(atan(d.x, d.z).mul(1.9), y.mul(2.6))).a.oneMinus()).mul(U.night).mul(smoothstep(0.05, 0.4, y));
     let c = mix(U.top, U.low, haze); c = c.add(U.light.mul(pow(a, 900).mul(6).add(pow(a, 18).mul(0.28)))); c = mix(c, mix(U.low, vec3(1), 0.55), puff.mul(0.85)).add(star.mul(1.6));
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); m.colorNode = c; const s = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 24), m); s.renderOrder = -10; s.frustumCulled = false; keep.sky = add(s); }
+  // heaps of cloud, lit by the same sun
+  { const heap = (seed) => mold(THREE, Array.from({ length: 9 }, (_, i) => { const a = i / 8 - 0.5, h = 1 - Math.abs(a) * 1.5; return ball('#ffffff', a * 5.4 + rnd(i, seed) * 0.5, 0.25 + h * (0.35 + rnd(i, seed + 1) * 1.15), (rnd(i, seed + 2) - 0.5) * 1.5, 0.55 + h * 0.75 * (0.6 + rnd(i, seed + 3) * 0.6), 0.32); }).concat([slab('#ffffff', 0, 0.05, 0, 2.3, 0.12, 0.6, 0.3, 0.5)]), 0.19);
+    const m = new THREE.MeshBasicNodeMaterial({ fog: false }), lit = smoothstep(-0.35, 0.85, dot(NW, U.sun)), lump = speck(0.004).r.sub(0.5).mul(0.25), under = mix(U.low, U.top, 0.42), top = mix(vec3(1), U.light, 0.35).mul(1.15); m.colorNode = mix(mix(under, top, clip(lit.add(lump), 0, 1)), U.low, smoothstep(0, 1, positionView.z.negate().div(2600)).mul(0.6)).mul(mix(float(1), float(0.5), U.night));
+    const far = [[-430, 175, -700, 24], [560, 215, -820, 30], [-800, 150, -330, 27], [660, 150, -260, 22], [-330, 300, -1150, 26], [420, 330, -1200, 24], [-1000, 260, -800, 34], [980, 300, -620, 30], [-520, 150, 220, 26], [560, 170, 330, 28], [-60, 210, 820, 30], [900, 160, -1050, 26]];
+    keep.clouds = [0, 1, 2].flatMap((g) => some(heap(g * 17 + 3), m, far.filter((_, i) => i % 3 === g).map(([x, y, z, size], i) => ({ x, y, z, size, turn: Math.atan2(x, z) + (i % 2 ? 0.3 : -0.25) })), false, false)); }
   scene.fogNode = TSL.fog(mix(U.fog, U.low, 0.25), float(1).sub(TSL.exp(positionView.z.negate().mul(U.thick).negate())).mul(0.92));
 
   // ---- the ground ----
@@ -38,7 +43,7 @@ export function makeLand(stage, scene, paint) {
     const w = attribute('way', 'float'), big = speck(0.017).r, mid = speck(0.075), fine = speck(0.33), onWay = smoothstep(0.12, -0.12, w.add(mid.r.sub(0.5).mul(2.4)));
     const gorge = smoothstep(246, 262, P.z.negate()).mul(smoothstep(384, 350, P.z.negate())).mul(smoothstep(0.94, 0.8, NW.y)), layer = fract(P.y.mul(0.13).add(big.mul(0.9)).add(P.z.mul(0.004))), strata = mix(mix(col3('#ffe34a'), col3('#fff6c0'), smoothstep(0.3, 0.36, layer)), mix(col3('#c98fd8'), col3('#7d4fa6'), smoothstep(0.78, 0.86, layer)), smoothstep(0.58, 0.64, layer)); const stone = smoothstep(0.05, 0.15, speck(0.1).b), base = TSL.vertexColor(), paved = attribute('pale', 'vec3').mul(mix(float(0.62), float(1.06), stone)).mul(fine.g.mul(0.22).add(0.86));
     const wild = mix(base, strata, gorge).mul(big.mul(0.55).add(mid.r.mul(0.35)).add(fine.g.mul(0.3)).add(0.42));
-    const k = mucky(mix(wild, paved, onWay), 0.36), m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.colorNode = k.color; m.roughnessNode = mix(float(0.92), float(0.3), k.cover.mul(0.9)); m.shadowSide = THREE.DoubleSide;
+    const k = mucky(mix(wild, paved, onWay), 0.36), m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.colorNode = k.color; m.roughnessNode = mix(float(0.92), float(0.26), k.cover.mul(0.9)); paint.goo(m, k.cover); m.shadowSide = THREE.DoubleSide;
     keep.ground = add(shade(new THREE.Mesh(g, m))); }
 
   // ---- water ----
@@ -72,7 +77,7 @@ export function makeLand(stage, scene, paint) {
   const masonry = (a, b, band, { w = 1.5, h = 0.75, gloss = 0.55 } = {}) => { const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), row = floor(P.y.div(h)), along = mix(P.x, P.z, step(0.6, abs(NW.x))).div(w).add(row.mul(0.5)), id = floor(along), f = vec2(fract(along), fract(P.y.div(h))), line = min(min(f.x, f.x.oneMinus()).mul(w), min(f.y, f.y.oneMinus()).mul(h)), joint = smoothstep(0.015, 0.06, line), r = fract(sin(id.mul(12.9).add(row.mul(78.2))).mul(437.5));
     const side = mix(col3(a), col3(b), r).mul(mix(float(0.55), float(1), joint)), top = col3(band).mul(speck(0.12).g.mul(0.3).add(0.8)).mul(mix(float(0.7), float(1), smoothstep(0.02, 0.1, speck(0.09).b))), k = mucky(mix(side, top, smoothstep(0.5, 0.8, NW.y)), 0.26); m.colorNode = k.color; m.roughnessNode = float(gloss); return m; };
   const wallMat = [masonry('#f3f8f8', '#dcecec', '#e8f1f1'), masonry('#1fb3ae', '#39cbbd', '#e4f2e4', { w: 0.8, h: 0.8, gloss: 0.25 }), masonry('#8ba07a', '#a4b48a', '#d2e2bb'), masonry('#7446b4', '#9668d2', '#efe0f7', { w: 1, h: 0.7, gloss: 0.3 }), masonry('#5a3aa0', '#7d57c4', '#e6d8f5', { w: 1, h: 0.7, gloss: 0.3 })];
-  LEDGES.forEach((l, i) => { const o = SOLIDS.find((q) => q.kind === 'ledge' && q.s === l.s), y0 = pathH(l.s - 1) - 2, h = (l.top - y0) / 2, m = add(shade(new THREE.Mesh(block(o.hx, h, o.hz, 0.22), wallMat[[0, 2, 1, 3, 4][i]]))); m.position.set(o.x, y0 + h, o.z);
+  LEDGES.forEach((l, i) => { const o = SOLIDS.find((q) => q.kind === 'ledge' && q.s === l.s), y0 = pathH(l.s - 1) - 2, h = (l.top - y0) / 2, m = add(shade(new THREE.Mesh(block(o.hx, h, o.hz, 0.22), wallMat[[0, 2, 1, 3, 4][i]]))); m.position.set(o.x, y0 + h + 0.03, o.z);
     const cap = add(shade(new THREE.Mesh(block(o.hx + 0.1, 0.19, 0.42, 0.16), plain(['#13b9b9', '#ff5a9d', '#ffffff', '#ffe23d', '#ffe23d'][i], { rough: 0.25, thin: 0.42 })))); cap.position.set(o.x, l.top - 0.15, o.z + o.hz - 0.3); });
   for (const o of SOLIDS.filter((q) => q.kind === 'lip')) { const m = add(shade(new THREE.Mesh(block(o.hx, 1.9, o.hz, 0.2), wallMat[o.s < 60 ? 0 : o.s < 160 ? 2 : o.s < 250 ? 1 : 3]))); m.position.set(o.x, o.top - 1.88, o.z); }
   // stacks and perches: rounded drums of stone
@@ -85,7 +90,7 @@ export function makeLand(stage, scene, paint) {
   // plazas of glazed tile where the fights are
   ARENAS.concat([{ s: 400, r: 17.5, id: 5 }]).forEach((a, i) => { const q = at(a.s, 0), R = a.r + 0.4, m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), l = P.xz.sub(vec2(q.x, q.z)), d = l.length(), ringW = 1.15, ring = floor(d.div(ringW)), n = max(6, floor(ring.mul(2 * Math.PI))), ang = atan(l.y, l.x).div(2 * Math.PI).add(0.5).mul(n), f = vec2(fract(ang), fract(d.div(ringW))), arc = d.mul(2 * Math.PI).div(n), line = min(min(f.x, f.x.oneMinus()).mul(arc), min(f.y, f.y.oneMinus()).mul(ringW)), joint = smoothstep(0.015, 0.05, line), r = fract(sin(floor(ang).mul(91.7).add(ring.mul(47.3))).mul(951.1));
     const [A, B, K] = [['#f2f8f8', '#14b4b6', '#ff5a9d'], ['#f2f8f8', '#2a8fd6', '#14c6b8'], ['#eef6e2', '#3faf6a', '#ffffff'], ['#eef6e2', '#1fa99a', '#ff8fc0'], ['#fbeefa', '#8a55c8', '#ffd62e'], ['#7f95d8', '#2b3f94', '#22d0c8']][i];
-    const petal = step(0.5, fract(ang.div(n).mul(12).add(d.mul(0.045)))), base = mix(col3(A), col3(B), step(0.5, fract(ring.mul(0.5))).mul(petal)), c = mix(base, col3(K), step(0.9, r).max(step(R - 1.6, d))).mul(mix(float(0.42), float(1), joint)).mul(speck(0.3).g.mul(0.18).add(0.88)), k = mucky(c, i === 5 ? 0.45 : 0.37); m.colorNode = k.color; m.roughnessNode = float(0.24); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
+    const petal = step(0.5, fract(ang.div(n).mul(12).add(d.mul(0.045)))), base = mix(col3(A), col3(B), step(0.5, fract(ring.mul(0.5))).mul(petal)), c = mix(base, col3(K), step(0.9, r).max(step(R - 1.6, d))).mul(mix(float(0.42), float(1), joint)).mul(speck(0.3).g.mul(0.18).add(0.88)), k = mucky(c, i === 5 ? 0.45 : 0.37); m.colorNode = k.color; m.roughnessNode = float(0.24); paint.goo(m, k.cover); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
     const g = new THREE.CircleGeometry(R, 48).rotateX(-Math.PI / 2), g2 = new THREE.RingGeometry(0.01, R, 48, 12).rotateX(-Math.PI / 2), p = g2.attributes.position; for (let k2 = 0; k2 < p.count; k2++) p.setY(k2, ground(q.x + p.getX(k2), q.z + p.getZ(k2)) + 0.045); g.dispose(); g2.computeVertexNormals(); const mesh = add(shade(new THREE.Mesh(g2, m), false)); mesh.position.set(q.x, 0, q.z); });
 
   // ---- bath-houses ----
@@ -151,6 +156,8 @@ export function makeLand(stage, scene, paint) {
     keep.gates.forEach((g, i) => { const shut = !w || w.fights[i].st !== 2; g.userData.h = lerp(g.userData.h ?? 1, shut ? 1 : 0, Math.min(1, dt * 7)); g.visible = g.userData.h > 0.03; g.scale.y = 1.15 * g.userData.h; });
     keep.jets.forEach((j, i) => { const on = !!w && w.fights[i].st === 2; j.userData.h = lerp(j.userData.h ?? 0, on ? 1 : 0, Math.min(1, dt * 3)); j.visible = j.userData.h > 0.02; const k = j.userData.h * (0.94 + 0.06 * Math.sin(t * 7 + i)); j.scale.set(0.6 + k * 0.4, k, 0.6 + k * 0.4); });
   };
+  // nothing that stands on the island may stand in your way: only the ground, the water and the walls you climb stay solid
+  { const solid = new Set([keep.ground, keep.sea, keep.river, keep.lake, keep.sky, ...keep.clouds].map((m) => m?.material)), done = new Set(); scene.traverse((o) => { const m = o.material; if (!m || solid.has(m) || done.has(m) || !m.isMeshStandardNodeMaterial || m.transparent || m.polygonOffset || wallMat.includes(m)) return; done.add(m); paint.seeThrough(m); }); }
   keep.reset = (w) => { keep.gates.forEach((g, i) => { g.userData.h = !w || w.fights[i].st !== 2 ? 1 : 0; }); keep.jets.forEach((g, i) => { g.userData.h = w && w.fights[i].st === 2 ? 1 : 0; }); };
   return keep;
 }

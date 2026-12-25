@@ -23,6 +23,8 @@ function mind(skill) {
     if (m.dull > t) { out.move = m.move ?? [0, 0]; return keep(); }
     const high = me.y - floorAt(me.x, me.z, me.y);
     // in the middle of something
+    if (m.plan === 'pound' && (m.long = (m.long ?? 0) + 1) > 420) { m.plan = null; m.air = false; }
+    if (m.plan !== 'pound') m.long = 0;
     if (m.plan === 'pound') { if (!me.ground && me.vy > 0 && me.st === 'free') out.jump = 1; if (m.aim) go(m.aim.x, m.aim.z); if (me.ground && !me.bounce) { if (m.air) { m.plan = null; m.air = false; } else { out.jump = 0; press('jump'); } return keep(); } m.air = true; if (me.st === 'free' && me.vy < 1.5 && high > 1) { press('hit'); m.count--; } if (me.bounce > 0) { if (m.count > 0) press('jump'); else { m.plan = null; m.air = false; } } return keep(); }
     if (m.plan === 'leap') { go(m.to.x, m.to.z); if (m.raft !== undefined) { const r = RAFTS[m.raft]; go(r.x, r.z); } if (Math.hypot(me.x - m.to.x, me.z - m.to.z) < 0.5 && !me.ground) out.move = [0, 0]; if (me.ground && m.air) { m.plan = null; m.air = false; } else if (!me.ground) { m.air = true; out.jump = me.vy > 0 ? 1 : 0; } else { press('jump'); if ((m.wait = (m.wait ?? 0) + 1) > 60) { m.plan = null; m.wait = 0; } } return keep(); }
     if (m.plan === 'up') { // over a wall: bounce till high enough, then forward
@@ -47,7 +49,7 @@ function mind(skill) {
     if (shot && rng.chance(skill.dodge)) { press('hit'); return keep(); }
     const ring = w.rings.find((r) => { const d = Math.hypot(me.x - r.x, me.z - r.z) - r.r; return d > 0 && d < 2; });
     if (ring && me.ground && rng.chance(skill.dodge)) { press('jump'); return keep(); }
-    const all = w.foes.filter((f) => f.k !== 'b' && f.st !== 'ball' && Math.abs(f.y - me.y) < 3).map((f) => ({ f, d: Math.hypot(f.x - me.x, f.z - me.z) })).filter((q) => q.d < (q.f.arena >= 0 ? 40 : 9)).sort((a, b) => a.d - b.d);
+    const all = w.foes.filter((f) => f.k !== 'b' && f.st !== 'ball' && Math.abs(f.y - me.y) < 3 && !GAPS.some((g) => (-me.z < g.b && -f.z > g.a) || (-me.z > g.a && -f.z < g.b))).map((f) => ({ f, d: Math.hypot(f.x - me.x, f.z - me.z) })).filter((q) => q.d < (q.f.arena >= 0 ? 40 : 9)).sort((a, b) => a.d - b.d);
     const one = all.find((q) => q.f.k !== 'c') ?? all[0];
     if (one) {
       const { f, d } = one, r = KIND[f.k].r; go(f.x, f.z);

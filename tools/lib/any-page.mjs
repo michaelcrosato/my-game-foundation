@@ -30,11 +30,11 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
   for (const m of body.matchAll(/<(\w+)[^>]*\sid=["']?([\w-]+)["']?[^>]*>/g)) if (!ids.has(m[2])) { const el = m[1] === 'canvas' ? makeCanvas(+(m[0].match(/width=["']?(\d+)/)?.[1] ?? 300), +(m[0].match(/height=["']?(\d+)/)?.[1] ?? 150)) : doc.createElement(m[1]); el.id = m[2]; ids.set(m[2], el); env.root.appendChild(el); }
   doc.getElementById = (id) => ids.get(id) ?? null; doc.querySelector = (s) => ids.get(s.replace(/^\w*#/, '')) ?? (s === 'canvas' ? env.root.children.find((c) => c.tagName === 'CANVAS') : null) ?? null;
 
-  // pictures nobody will see aren't drawn: a second of play takes 60 frames, and software 3D is slow
+  // pictures nobody will see aren't drawn: a second of play takes 60 frames, and software 3D is slow. Where things are is kept up all the same: a game may ask
   let skip = false;
   if (/three/.test(html)) {
     const T = await import('three/webgpu');
-    const quiet = (C, name) => { const was = C?.prototype?.[name]; if (was) C.prototype[name] = function (...a) { return skip ? undefined : was.apply(this, a); }; };
+    const quiet = (C, name) => { const was = C?.prototype?.[name]; if (was) C.prototype[name] = function (...a) { if (!skip) return was.apply(this, a); a[0]?.updateMatrixWorld?.(); a[1]?.updateMatrixWorld?.(); return undefined; }; };
     quiet(T.Renderer ?? Object.getPrototypeOf(T.WebGPURenderer), 'render'); quiet(T.RenderPipeline, 'render'); quiet(T.PostProcessing, 'render');
   }
   const js = [...html.matchAll(/<script(?![^>]*importmap)(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n;\n').replaceAll('<\\/script', '</script').replaceAll('<\\!--', '<!--');
@@ -47,17 +47,18 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
     const now = frames; frames = new Map(); for (const f of now.values()) try { f(env.time); } catch (e) { if (errors.length < 50) errors.push(String(e?.stack ?? e)); }
     await breathe();
   };
+  const go = async (seconds, draw) => { const n = Math.max(1, Math.round(seconds * 60)); for (let i = 0; i < n; i++) { skip = i < n - draw; await frame(1 / 60); } skip = false; };
   const page = {
     env, errors, at, place, opening,
-    /** Lets the page's time go by. Only the last frames are drawn. */
-    async run(seconds, { draw = 3 } = {}) { const n = Math.max(1, Math.round(seconds * 60)); for (let i = 0; i < n; i++) { skip = i < n - draw; await frame(1 / 60); } skip = false; },
-    async picture() { const c = env.root.children.filter((x) => x.tagName === 'CANVAS').sort((a, b) => (+a.style.zIndex || 0) - (+b.style.zIndex || 0)); env.root.children = [...env.root.children.filter((x) => x.tagName !== 'CANVAS'), ...c]; return env.picture(); },
+    /** Lets the page's time go by. 3D isn't drawn meanwhile: picture() draws the frames it needs. */
+    run: (seconds) => go(seconds, 0),
+    async picture() { await go(2 / 60, 2); const c = env.root.children.filter((x) => x.tagName === 'CANVAS').sort((a, b) => (+a.style.zIndex || 0) - (+b.style.zIndex || 0)); env.root.children = [...env.root.children.filter((x) => x.tagName !== 'CANVAS'), ...c]; return env.picture(); },
   };
   // loading: give it up to a minute and a half of real time
   let done = false; opening.then(() => { done = true; });
   const until = real.now() + 90000, door = () => globalThis.__game;
   while (real.now() < until && !errors.length) { await frame(1 / 60); await breathe(4); if (done && (door() ? !['loading'].includes(door().screen) : env.time > 4000)) break; }
-  await page.run(0.5);                                       // a title needs a few frames before it hears a press
+  await go(0.5, 0);                                       // a title needs a few frames before it hears a press
   return page;
 }
 

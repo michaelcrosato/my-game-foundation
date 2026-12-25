@@ -108,3 +108,48 @@ Two more strangers got eight games on two sheets, title and two moments each, mi
 | **The other side** | cream, tomato red, navy and gold; low warm light; stitched labels and clockwork; old poster letters; a white Enter key beside "Choose" |
 
 One found ours the more varied four, the other found theirs. So neither side escapes having a hand, and ours is mostly in the letters and the menus, which cost nothing to change. Letters and the shape of the title are dealt again now, the tools count these habits, and the base asks for a key press for sound only where a player on a controller needs it.
+
+## Round 4, 25 December 2026: 1 of 6
+
+Three new asks, each built once by each side with equal work and no extra pass.
+
+| Ask | With | Without | Kept |
+|---|---|---|---|
+| "a cosy building game I can sink half an hour into" | **Snoring Hill:** a village on a sleeping bear | **The Small Hours:** stack teacups and boots into a town for mice | without, 2 of 2: "clearly" twice |
+| "a twin-stick shooter that keeps getting crazier" | **Going Up:** knock furniture off a rising lift | **And Another Thing!:** a bedtime story where you shoot what happens next | without, 2 of 2: "barely", "clearly" |
+| "a game for one thumb ... in line at the shop" | **Hold Out for Rain:** a mouse flings itself from stalk to stalk | **Oh, and Eggs:** a queue, and home keeps texting | one each, "barely" twice |
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 3 | 3 |
+| Feel | 0 | 6 |
+| Fun | 4 | 2 |
+| Its own thing | 4 | 2 |
+| Clear | 5 | 1 |
+| Finished | 2 | 4 |
+| On a phone | 4 | 2 |
+| **Keep** | **5** | **1** |
+
+**What it says.** Round 2's gain was thin, and round 3's was mostly the extra pass. With equal work the foundation's games steer better every time and are left behind all the same, for one reason said six ways: **they run dry.** "P's best idea arrives in the first minute." "Q gets bigger and changes scenery; P gets crazier." The rivals wrote 145 to 200 KB of game, ours 92 to 156, though ours had the engine for nothing. And the rivals found their ideas in the words of the ask itself.
+
+A test player goes through all of Snoring Hill, asked for as half an hour, in under three minutes. No tool said so. One does now.
+
+**Whose are they?** Two sorters got the six new games mixed. One got all six right, the other four. Both called ours the more varied three. What still gives ours away: menus made of things in the world, cream and gold plates with a line inside the edge, poster titles.
+
+## Round 5, 25 December 2026: games that don't run dry
+
+Changed before it:
+
+- The making guide starts from the words of the ask, each one a promise, and wants a heap: twenty things or more that stay and meet each other.
+- `play.mjs --news` and the check say when something new turns up, where a game goes quiet and how long all of it lasts. `--heap` tries what piles up, alone and in dozens of piles.
+- Six faults that round 4's builders named were mended.
+
+The same three asks again, by fresh agents that saw nothing of the rivals or of round 4's games:
+
+| Ask | Round 4 | New things a test player met | Round 5 | New things a test player met |
+|---|---|---|---|---|
+| cosy builder | Snoring Hill | 83 in 2:24 | **Down the Back of the Sofa** | 340 in 8:09 |
+| twin-stick | Going Up | 39 in 8:17 | **Any Objections?** | 192 in 9:34 |
+| one thumb | Hold Out for Rain | 29 in 4:18 | **Five Items or Fewer** | 21 things that all change the play; 28 in the first shop alone |
+
+**Blind picks for round 5 haven't been run.** So nobody can say yet whether more to find makes them the ones to keep.

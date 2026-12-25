@@ -2,9 +2,11 @@
 
 A small base for browser games, and a way of working that keeps them from looking alike. Made to be used by an agent: ask for a game, and it follows `.claude/skills/make-game`.
 
-![Six games made on it](docs/pictures/six-games.jpg)
+![Games made on it](docs/pictures/seven-games.jpg)
 
-Six fresh agents made these six from a sentence or two each. They share the base and not one run of five lines beyond it.
+Sixteen games stand on it so far, each made by a fresh agent from a sentence or two.
+
+**Does it help?** Measured, not hoped: strangers (AI players, not people) got a game made with it and one made without it for the same ask, didn't know which was which, and kept one. It went 0 of 6, 4 of 6, 8 of 8 (three of those games had an extra pass), then 1 of 6. It makes games that steer better every time. It doesn't by itself make them better games. [The whole record](docs/experiments/with-and-without.md), losses included.
 
 ## Start
 
@@ -26,7 +28,8 @@ Then, in Claude Code: *"Make me a game where ..."*
 | [shelf/](shelf) | optional parts: driving, walking, jumping, roads, paths, cameras, music in time |
 | [workflow/](workflow) | the decks that start each game somewhere else, a blank game, prompts to paste |
 | [tools/](tools) | play it with robots, take pictures, listen to it, check it, compare it, build it |
-| [games/](games) | the six |
+| [games/](games) | sixteen games |
+| [showcase/](showcase) | one page that opens seven of them: `node tools/showcase.mjs` |
 
 ## Read
 
@@ -34,7 +37,9 @@ Then, in Claude Code: *"Make me a game where ..."*
 - [Why it is built like this](docs/WHY.md): general or specific, and how it sits beside the other engines
 - [The controls](docs/CONTROLS.md): the owner's rules, and what the base does about each
 - [The guide](docs/GUIDE.md): everything an agent needs to write a game
-- [Six games](docs/experiments/games.md) and [ideas on paper](docs/experiments/ideas.md): what was tested, and what wasn't
+- [With it and without it](docs/experiments/with-and-without.md): five rounds of blind picks
+- [The plan](docs/PLAN.md): where the rounds ended and what is left
+- [The first six games](docs/experiments/games.md) and [ideas on paper](docs/experiments/ideas.md)
 
 ## Not known yet
 

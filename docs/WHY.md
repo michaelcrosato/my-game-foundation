@@ -16,7 +16,7 @@ The question was: one general engine that grows outwards, or a row of specific o
 | Geco again: a ready-made train and sandstorm turned up in both games made after them | no signature moments in shared code |
 | my-3d2dge: 30 of its 33 example kits were deleted because games copied them badly | no whole games as templates |
 
-These are other models, other sizes and small numbers. Nobody has tested a thin base against a big one or none with Opus 5.6. Our own six games say it works. They don't prove that it is better.
+These are other models, other sizes and small numbers. So it was tested here, in five rounds: `docs/experiments/with-and-without.md`. Against no foundation at all, with equal work, blind AI strangers kept its games 4 times of 6, then 1 of 6, and twice of 2 in tower defence. What it reliably gives is feel, order and checking. What decides a pick is how much game there is and whether it keeps its promise, and that comes from the way of working, not the base.
 
 ## What is in the base, and the test for it
 
@@ -28,8 +28,8 @@ The shelf holds mechanisms that two unlike games needed, or will. A one-look eng
 
 ## What keeps games apart
 
-1. **Random starting points,** dealt evenly from ten decks, colours included.
-2. **The obvious game is written down first,** and everything in it is banned.
+1. **The first idea comes out of the words of the ask,** two more from dealt sparks: a place, something for the hands, something that pushes back, letters, a shape for the title.
+2. **Habits are counted.** Strangers sorted eight games by their maker without a mistake, by the letters and the menu. Those are dealt now and what's worn is named; in the next six games one sorter still got all right and the other didn't.
 3. **A sheet of facts a game.** `alike` compares them and names the habits the shelf is falling into.
 4. **Pictures compared** for colour, layout and words once the game is built.
 
@@ -51,5 +51,5 @@ Nothing in them was changed, and no code was copied from them.
 - The 52in1 hub's sessions, challenges, online play and languages.
 - The DualSense's extras: triggers, gyro, light, speaker.
 - Playing online, VR, and a WebGL fallback: 3D needs WebGPU, as your matrix asks.
-- Characters. None of the six games needed a person who walks and talks up close, and that is where generated games look worst.
-- Ears. The tools find a sound that breaks, not one that is ugly.
+- Characters. None of the games needed a person who walks and talks up close, and that is where generated games look worst.
+- Ears. The tools find a sound that is lost, too loud or repeated, not one that is ugly.

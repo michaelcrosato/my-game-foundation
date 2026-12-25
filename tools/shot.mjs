@@ -36,7 +36,7 @@ const at = places[0], game = await loadGame(id), views = args._.slice(1).length 
 if (!views.length) { console.error('The game names no views. Add views: { start: { seconds: 3, bot: "able" } } to game.js.'); process.exit(1); }
 const { env, app } = await openGame(id, PLACES[at]), list = [];
 fs.mkdirSync(out, { recursive: true });
-takeUp(env, app, PLACES[at].device);
+takeUp(env, app, PLACES[at].device); if (args.clean) app.noui = true;   // no score and hearts over a play
 /** The picture as half-shut eyes see it: light and dark in big soft patches, no colour, no detail. */
 const squint = (pic) => { const W = pic.width, H = pic.height, w = Math.round(W / 26), h = Math.round(H / 26), small = createCanvas(w, h), a = small.getContext('2d'), big = createCanvas(W, H), b = big.getContext('2d'); a.imageSmoothingQuality = b.imageSmoothingQuality = 'high'; a.filter = 'grayscale(1)'; a.drawImage(pic, 0, 0, w, h); b.drawImage(small, 0, 0, W, H); return big; };
 const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label}.png`), pic = await env.picture(); await savePng(pic, file); list.push({ name: label, file }); if (args.squint) { const f = path.join(out, 'one', `${at}-${label}-squint.png`); await savePng(squint(pic), f); list.push({ name: `${label}, eyes half shut`, file: f }); } fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list)); };

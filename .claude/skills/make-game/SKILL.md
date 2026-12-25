@@ -7,14 +7,17 @@ description: Makes a browser game on this foundation, from a wish to a finished 
 
 What counts, in this order: it's fun in the first half minute; they want another go; they'd show a friend a picture of it; it's its own thing. **Original comes last in that row.** The first version of this guide put the idea first, and in a blind test its games were called the most original every time and lost every time, because the idea got in the way of the hands and one clever look ran from end to end (`docs/experiments/with-and-without.md`).
 
-You have good taste. Use it. These steps are what made the difference between games that won and games that lost. Read `docs/GUIDE.md` once before code.
+**The commonest way to lose is a game that runs dry.** In the fourth blind test ours were called the better to steer six times out of six and were kept once: their one good idea came in the first minute and the rest was more of it, while the rivals kept bringing things that changed each other. The rivals had written half as much game again. The base saves you the engine; spend what it saves on more game, not on more polish of a small one.
+
+You have good taste. Use it. Read `docs/GUIDE.md` once before code.
 
 ## 1. A spark. Ten minutes, no more
 
-1. What the person asked for is fixed. Run `node tools/draw.mjs`: three sparks (a place, something for the hands, something that pushes back, a kind of letters, a shape for the title) and what the shelf already has too much of.
-2. From each spark think of the game that would be the most fun to **hold**. Keep one card of it or only the smell of it: a spark is a push away from your first thought, not a rule.
-3. Take the one where moving is a pleasure with no goal at all, where people would like to be, and whose goal you could tell a child in one plain sentence. If two are close, take the one unlike the shelf.
-4. `node tools/new.mjs <id> --title "..." --stage flat|three`, fill in `GAME.md` (half a page), then `node tools/alike.mjs <id> --idea`.
+1. **Every word of the ask is a promise.** Write them down with what a player would have to see to say it was kept. "Half an hour" is thirty minutes of new things. "Crazier and crazier" is a rule added every half minute, on top of the last. "In line at the shop" is a thumb that lifts at any moment, and nothing lost by it. Judges held every game against these words first.
+2. Three ideas. The first out of the ask itself: what is true or funny about its own words, or about where the person will be when they play? The best rivals were found there: a shopping queue for someone in a queue, a bedtime story that won't end for a game that must not stop. The second and third from `node tools/draw.mjs`, which deals sparks (a place, something for the hands, something that pushes back, letters, a shape for the title) and says what the shelf has too much of. Cross them if that's better than either.
+3. For each, answer in a line: what do my hands do that's a pleasure with no goal at all? What are ten things that could turn up in it, and what happens when two of them meet? **An idea that can't fill that line is a toy, not a game:** drop it now.
+4. Take the one that keeps the promises, where people would like to be, and whose goal you could tell a child in one plain sentence. If two are close, take the one unlike the shelf.
+5. `node tools/new.mjs <id> --title "..." --stage flat|three`, fill in `GAME.md` (a page), then `node tools/alike.mjs <id> --idea`.
 
 A person is there? Show them the three in a line each and let them choose.
 
@@ -35,11 +38,17 @@ Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down t
 ## 3. The whole way through, still grey
 
 - **Every goal is made of the main move.** In a flying game each goal is a turn; in a fighting game each door is a fight.
-- **Something new every minute, and each level or area brings two things: a new toy and a new look.** Write the list in GAME.md before building any of it.
+- **A heap, not a row.** Write a list of twenty things or more before building any: foes, pieces, gifts, rules, weathers, guests. Each is a few lines of rules and a picture of its own. What makes them worth having is that they **stay and meet each other**: ice under the bees, a candle beside the paper boat, the third gift on top of the first two. One twist for each level, put away again at its end, was called "the same with new scenery".
+- **Name five meetings that nobody announces:** when this touches that, something happens that the player will tell a friend about. Hide more than one sitting can find.
+- **The first of them comes in the first half minute, and then one every half minute.** Not one toy a level and a wait. The wildest thing you have may not sit behind ten minutes of the plainest.
+- **Let the player choose what comes next** where the game can bear it, by doing the main move at it, not on a card in a menu. People forgive what they chose.
+- **After losing, never the same first minute again.** Start where they got to, or start it differently.
+- Put the things in `heap` in game.js and `node tools/play.mjs <id> --heap` tries each alone and dozens of piles of them: what changes nothing, what breaks beside what. `node tools/play.mjs <id> --news` lists when each new thing turned up, and the check says where the game goes quiet and how long all of it lasts. Hold that against the ask.
 - **A mistake costs seconds.** A safe spot before each hard bit, back in play in under a second, no black screens, nothing done twice.
 - **The first level is for slow hands.** Nothing in its first minute can kill you twice. A new move is learnt over safe ground, by itself; two of them in a row is for the second level. The special move comes in the first ten seconds, not later: it's why they'd stay.
 - **A near miss is a hit.** Pull it in, or keep what they'd done so far. When something doesn't count, say why. A safe spot looks like one.
 - **They always know why they're going on.** The big one, the moon, the last bell is in sight from the first second, and every win changes the place. One marker at a time, and it doesn't hop about.
+- **Numbers for how much:** the rivals that won had 18 secret meetings and 63 pieces in one, 24 things that stack in the other. An able robot through the whole of a "half an hour" game in three minutes means you're a fifth of the way.
 - **Reasons for another go:** three things to do in each part (get through, find them all, be quick), something that opens, a best to beat, and for the good ones something harder.
 - **The first ten seconds:** they see where they are, who they are and what they want, often the big thing waiting at the end. A sign shows the right button at the spot where it's needed and goes once it's been used.
 - The four robots, and `node tools/play.mjs <id>`: the able one finishes, the clumsy one mostly does, the one that ignores the main move doesn't. `late` comes free: your able robot with a new player's hands. On the first level it should take well under twice as long as `able`; on a later one, three times as long is a wall. Levels chosen by an option go in `tries` in game.js, or nothing but the first is ever checked: `--with tries` plays them all.

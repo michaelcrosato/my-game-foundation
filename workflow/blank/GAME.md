@@ -16,9 +16,18 @@ made: {{date}}
 
 <!-- What they see, what they want, what they do first. -->
 
-## What's new, and when
+## What the ask promises
 
-<!-- A list, one line for each level, area or minute: the new thing to play with | its colours, light and hour. -->
+<!-- Its own words, one a line, and what a player would see that keeps each: "half an hour" | new things for thirty minutes. -->
+
+## The heap
+
+<!-- Twenty things or more, a line each: what it is | what it does | when it first turns up. They stay, and pile up.
+     Then five meetings nobody announces: when this touches that, ... -->
+
+## The places
+
+<!-- One line for each level, area or chapter: its colours, light and hour | what the heap does here. -->
 
 ## The look
 

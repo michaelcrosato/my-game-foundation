@@ -46,7 +46,9 @@ if (what === 'serve') {                                    // the process that k
 } else if (what === 'open') {
   let file = path.resolve(who);
   if (!/\.html?$/.test(who)) { const b = spawnSync(process.execPath, [path.join(ROOT, 'tools/build.mjs'), who, '--no-try'], { encoding: 'utf8' }); if (b.status) { console.error(b.stdout + b.stderr); process.exit(1); } file = path.join(ROOT, 'out', `${path.basename(who)}.html`); }
-  const at = args.at ?? 'laptop', name = args.as ?? `${path.basename(file).replace(/\.html?$/, '')}-${at}`; fs.rmSync(cardOf(name), { force: true });
+  const at = args.at ?? 'laptop', name = args.as ?? `${path.basename(file).replace(/\.html?$/, '')}-${at}`; 
+  if (fs.existsSync(cardOf(name))) { try { await fetch(`http://127.0.0.1:${JSON.parse(fs.readFileSync(cardOf(name), 'utf8')).port}`, { method: 'POST', body: '{"end":true}', signal: AbortSignal.timeout(3000) }); } catch { /* it had gone already */ } }   // the one before, under the same name
+  fs.rmSync(cardOf(name), { force: true });
   const log = fs.openSync(path.join(dir, `${name}.log`), 'w');
   const p = spawn(process.execPath, [me, 'serve', file, '--at', at, '--as', name, '--near', args.near ?? ROOT], { detached: true, stdio: ['ignore', log, log] }); p.unref();
   let gone = null; p.on('exit', (c, s) => { gone = s ?? c; });

@@ -81,11 +81,15 @@ export class Touch {
       Object.assign(f, { role: 'stick', side: s.side, ox: x, oy: y, dx: 0, dy: 0, reach: s.r });
       return;
     }
+    if (!this.puller && Object.values(this.actions).some((a) => a.touch === 'pull')) { this.puller = f; seat.pullFrom(x, y, Math.min(96, Math.min(w, h) * 0.24)); }
     const whole = Object.values(this.actions).find((a) => a.touch?.hold);
-    if (whole) { this.hold(f, whole.name, seat); return; }   // one thumb, anywhere on the glass
+    if (whole?.touch.hold === 'still') { f.rests = whole.name; f.seat = seat; }                   // it holds once the finger has rested there: until then it may be a drag
+    else if (whole) { this.hold(f, whole.name, seat); return; }   // one thumb, anywhere on the glass
     if (Object.values(this.actions).some((a) => a.touch === 'drag')) f.role = 'drag';
     this.lead(f, seat);
   }
+  /** Once a frame: a finger that has lain still long enough is holding what is under it. */
+  tick(t) { for (const f of this.fingers.values()) if (f.rests && t - f.t >= 170) { const { rests, seat } = f; f.rests = null; this.lead(f, seat); this.hold(f, rests, seat); } }
   /** A finger takes a button. A second one on the same button is a new press, and the button stays down till the last lifts. */
   hold(f, name, seat) { f.role = 'button'; f.name = name; seat.set(`touch:${name}`, 0, 'touch', true); seat.set(`touch:${name}`, 1, 'touch', true); }
   /** Where a game has a pointer, a finger on open glass moves it. */
@@ -96,6 +100,8 @@ export class Touch {
     const mx = x - f.x, my = y - f.y;
     f.x = x; f.y = y;
     f.far = Math.max(f.far, Math.hypot(x - f.sx, y - f.sy));
+    if (f.far > 12) f.rests = null;
+    if (f === this.puller) seat.pullTo(x, y);
     if (f.role === 'stick') {
       let dx = (x - f.ox) / f.reach, dy = (y - f.oy) / f.reach;
       const len = Math.hypot(dx, dy);
@@ -119,6 +125,8 @@ export class Touch {
     const f = this.fingers.get(id);
     if (!f) return;
     this.fingers.delete(id); this.apart = 0;
+    if (f === this.puller) { this.puller = null; seat.pullEnd(); if (lost) seat.axes.pull = [0, 0]; }
+    if (f.rests && !lost && f.far < 12) { this.lead(f, seat); seat.tap(`touch:${f.rests}`, 'touch'); }
     if (f.role === 'button' && ![...this.fingers.values()].some((g) => g.role === 'button' && g.name === f.name)) seat.set(`touch:${f.name}`, 0, 'touch', true);
     if (f.role === 'stick') seat.axes[f.side === 'L' ? 'touchL' : 'touchR'] = [0, 0];
     if (lost || f.role === 'button') return;

@@ -73,8 +73,9 @@ export class App {
     return new Promise((ok) => this.env.requestAnimationFrame(() => this.env.setTimeout(ok, 0)));
   }
   fail(e) {
+    const known = this.errors.some((x) => x.message === e.message && x.stack === e.stack);   // a fault in draw comes back every frame
     this.errors.push(e);
-    this.env.console?.error?.(e);
+    if (!known) this.env.console?.error?.(e);
     if (e.kind === 'no-webgpu') { this.data = { why: 'This game needs WebGPU. A current Chrome, Edge or Safari has it.' }; this.screen = 'cannot'; }
     else if (this.screen === 'loading') { this.data = { why: `It could not start: ${e.message}` }; this.screen = 'cannot'; }
   }

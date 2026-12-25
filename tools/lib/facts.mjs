@@ -46,6 +46,7 @@ const HABITS = {
   'light words with a dark edge, laid on the picture': (g) => /outlin|dark (edge|rim)|straight on the (picture|scene)/i.test(`${g.letters} ${g.screens}`),
   'the choices as a stack of words': (g) => /stack|list|column|down the (left|right|side)|one under/i.test(g.menu ?? ''),
   'Start, Settings, Controls in that order': (g) => /start\W+(\w+\W+){0,4}settings\W+controls/i.test(g.menu ?? ''),
+  'the menu made of things that lie in the world': (g) => /\b(sign|tag|label|panel|poster|board|plank|sticker|card)s?\b/i.test(g.menu ?? ''),
   'an animal for a hero': (g) => /animal|bird|swallow|frog|elephant|dog|cat|fox|fish|bear|mouse|rabbit|creature/i.test(g.hero ?? ''),
   'glossy toy shapes': (g) => /toy|gloss|plastic|clay|inflat/i.test(`${g.matter} ${g.hero}`),
   'sea or water everywhere': (g) => /\bsea\b|water|harbour|lake|pond|puddle|tide|island|beach/i.test(`${g.place} ${g.matter}`),

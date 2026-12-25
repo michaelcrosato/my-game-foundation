@@ -72,9 +72,9 @@ export class Pane {
     if (track && 'letterSpacing' in ctx) ctx.letterSpacing = '0px';
     if (this.log) {
       const m = ctx.getTransform?.(), left = align === 'center' ? x - wide / 2 : align === 'right' || align === 'end' ? x - wide : x;
-      const top = base === 'top' ? y : base === 'middle' ? y - px / 2 : y - px * 0.78, k = (m?.a ?? this.dpr) / this.dpr;
+      const top = base === 'top' ? y : base === 'middle' ? y - px / 2 : y - px * 0.78, k = (m?.a ?? this.dpr) / this.dpr, j = (m?.d ?? this.dpr) / this.dpr;
       const straight = !m || (Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6);
-      this.log.push({ words: rows.join(' '), full: String(words), x: ((m?.e ?? 0) / this.dpr) + left * k, y: ((m?.f ?? 0) / this.dpr) + top * k, w: wide * k, h: (px + (rows.length - 1) * px * gap) * k, size: px * k, cut, straight, alpha: ctx.globalAlpha });
+      this.log.push({ words: rows.join(' '), full: String(words), x: ((m?.e ?? 0) / this.dpr) + left * k, y: ((m?.f ?? 0) / this.dpr) + top * j, w: wide * k, h: (px + (rows.length - 1) * px * gap) * j, size: px * Math.min(k, j), cut, straight, alpha: ctx.globalAlpha });
     }
     return { w: wide, h: px + (rows.length - 1) * px * gap, size: px, lines: rows };
   }

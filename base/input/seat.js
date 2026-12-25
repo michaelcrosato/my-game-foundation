@@ -69,7 +69,7 @@ export class Seat {
     this.rumbler = null;
   }
   reset() {
-    this.axes = { pad: [0, 0, 0, 0], touchL: [0, 0], touchR: [0, 0], doL: null, doR: null };
+    this.axes = { pad: [0, 0, 0, 0], touchL: [0, 0], touchR: [0, 0], pull: [0, 0], doL: null, doR: null }; this.pulling = null;
     this.axesMuted = false;
     this.turn = { mouse: [0, 0], drag: [0, 0], made: [0, 0] };
     this.pointer = { x: 0.5, y: 0.5 };
@@ -98,6 +98,16 @@ export class Seat {
     if (far > 0.5) this.use(device);
     if (this.device === device) this.axes.pad = out;
   }
+  /** A slingshot, a thumb anywhere: a finger or a held mouse came down at (x, y), in CSS px. `reach` px is a full pull; past that the start comes along. */
+  pullFrom(x, y, reach) { this.pulling = { x, y, reach }; this.axes.pull = [0, 0]; }
+  pullTo(x, y) {
+    const p = this.pulling; if (!p) return;
+    let dx = (x - p.x) / p.reach, dy = (y - p.y) / p.reach; const len = Math.hypot(dx, dy);
+    if (len > 1) { p.x = x - (dx / len) * p.reach; p.y = y - (dy / len) * p.reach; dx /= len; dy /= len; }
+    this.axes.pull = [dx, dy];
+  }
+  /** Let go. The step that sees the button come up still sees the pull, so the rules can shoot with it. */
+  pullEnd() { this.pulling = null; }
   /** Taking up a device lets go of the one before. */
   use(device) {
     if (device) this.stirs++;
@@ -118,6 +128,7 @@ export class Seat {
     if (!device || kind === 'pad') { this.axesMuted = this.axes.pad.some((v) => v !== 0); this.axes.pad = [0, 0, 0, 0]; }
     if (!device || kind === 'touch') { this.axes.touchL = [0, 0]; this.axes.touchR = [0, 0]; this.turn.drag = [0, 0]; }
     if (!device || kind === 'keys') this.turn.mouse = [0, 0];
+    this.pulling = null; this.axes.pull = [0, 0];
   }
   /** After a menu closes: what is down now started in the menu, or before it, so it presses nothing in the game. */
   swallow() {
@@ -146,6 +157,7 @@ export class Seat {
     const also = [];
     if (act.pad) also.push(act.pad === 'left' ? this.axes.pad.slice(0, 2) : this.axes.pad.slice(2, 4));
     if (act.touch === 'stick') also.push(act.kind === 'aim' || act.touchSide === 'right' ? this.axes.touchR : this.axes.touchL);
+    if (act.touch === 'pull' || act.pulls) also.push(this.axes.pull);
     if (this.wants[act.name]) also.push(this.wants[act.name]);
     for (const s of also) if (Math.hypot(...s) > Math.hypot(...best)) best = s;
     return best;
@@ -193,6 +205,7 @@ export class Seat {
       }
     }
     this.turn.mouse = [0, 0]; this.turn.drag = [0, 0]; this.turn.made = [0, 0];
+    if (!this.pulling) this.axes.pull = [0, 0];
     return it;
   }
 

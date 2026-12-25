@@ -158,3 +158,21 @@ test('ten seconds alone on the title starts the demo, and any input ends it', as
   go(60 * 10 + 5); assert.ok(app.demo); assert.equal(app.demo.name, 'one'); go(60 * 2 + 5); assert.equal(app.demo.name, 'two'); env.key('KeyW'); go(2); assert.equal(app.demo, null); assert.equal(app.screen, 'title');
   assert.deepEqual(env.attract.clips, ['one', 'two']); let ended = false; env.attract.play('two').then(() => { ended = true; }); go(65); await null; await null; assert.equal(ended, true);
 });
+
+test('a pull: a thumb anywhere, or a held mouse, gives how far it has come from where it went down, and the letting go still sees it', async () => {
+  const seen = [], game = { ...bare, actions: { ...bare.actions, sling: { keys: ['Mouse0'], pad: ['Pad2'], touch: { hold: true }, say: 'Hold' }, pull: { kind: 'stick', keys: 'IJKL', pad: 'right', mouse: 'pull', touch: 'pull', say: 'Pull back' } }, step(w, c) { bare.step(w, c); const s = c.seats[0], p = s.stick('pull'); seen.push([s.down('sling'), s.released('sling'), +p.x.toFixed(2), +p.y.toFixed(2)]); } };
+  delete game.actions.fire; delete game.actions.look;
+  const phone = await playing({ w: 390, h: 844, dpr: 2 }, game); seen.length = 0;
+  phone.env.finger.down(1, 200, 300); phone.go(2); phone.env.finger.move(1, 200 - 47, 300); phone.go(2); assert.ok(seen.at(-1)[0] && Math.abs(seen.at(-1)[2] + 0.5) < 0.02, String(seen.at(-1)));
+  phone.env.finger.move(1, 0, 300); phone.go(2); assert.equal(seen.at(-1)[2], -1); phone.env.finger.up(1); phone.go(1); const off = seen.find((x) => x[1]); assert.ok(off && off[2] === -1, 'the step that sees it let go still sees the pull'); phone.go(2); assert.equal(seen.at(-1)[2], 0);
+  const desk = await playing({}, game); seen.length = 0;
+  desk.env.mouse.move(640, 360); desk.env.mouse.down(); desk.go(1); desk.env.mouse.move(640, 360 + 72); desk.go(1);
+  assert.ok(Math.abs(seen.at(-1)[3] - 0.5) < 0.05, `a mouse pulls too: ${seen.at(-1)}`); desk.env.mouse.up(); desk.go(3); assert.equal(seen.at(-1)[3], 0);
+});
+test('hold: still waits for a finger to rest: a quick touch is a press at its place, one that moves off is a drag, one that stays holds', async () => {
+  const seen = [], game = { ...bare, actions: { ...bare.actions, build: { keys: ['Mouse0'], pad: ['Pad2'], touch: { hold: 'still' }, say: 'Build' }, turn: { kind: 'look', keys: 'IJKL', pad: 'right', touch: 'drag', say: 'Turn' } }, step(w, c) { bare.step(w, c); const s = c.seats[0]; seen.push([s.pressed('build'), s.down('build'), s.look('turn').x]); } }; delete game.actions.fire;
+  const { env, go } = await playing({ w: 390, h: 844, dpr: 2 }, game), did = (k) => seen.some((x) => x[k]);
+  seen.length = 0; env.finger.down(1, 200, 300); go(3); env.finger.up(1); go(2); assert.ok(did(0), 'a tap presses'); assert.ok(!seen.at(-1)[1]);
+  seen.length = 0; env.finger.down(1, 200, 300); go(2); env.finger.move(1, 260, 300); go(20); assert.ok(!did(1), 'a drag builds nothing'); assert.ok(did(2), 'it turns'); env.finger.up(1); go(2);
+  seen.length = 0; env.finger.down(1, 200, 300); go(5); assert.ok(!did(1)); go(20); assert.ok(seen.at(-1)[1], 'a finger that rests holds'); env.finger.up(1); go(2); assert.ok(!seen.at(-1)[1]);
+});

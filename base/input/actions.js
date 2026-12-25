@@ -60,7 +60,7 @@ export function readActions(given, changed = {}) {
       act.dirs2 = ways(name, own.dirs2 ?? a.keys2);
       act.pad = a.pad ?? null;                          // 'left' | 'right'
       act.dpad = a.dpad ? DPAD : null;
-      act.mouse = !!a.mouse;
+      act.mouse = !!a.mouse; act.pulls = a.mouse === 'pull';   // the mouse is held and pulled back, like a slingshot
       act.speed = a.speed ?? 1;
     }
     out[name] = act;
@@ -107,7 +107,7 @@ export function faultsInActions(actions) {
       if (!keys.length && !act.mouse && !act.by.keys) faults.push(`"${act.name}" can't be done with keys or mouse.`);
       if (!act.pad && !act.dpad && !act.by.pad) faults.push(`"${act.name}" can't be done with a controller.`);
     }
-    if (act.touch === null) faults.push(`"${act.name}" says nothing about touch. Give it touch: 'stick', 'drag', { size }, { hold: true }, { tap: true }, { offered: true }, or { auto: 'how the game does it' }.`);
+    if (act.touch === null) faults.push(`"${act.name}" says nothing about touch. Give it touch: 'stick', 'drag', 'pull', { size }, { hold: true }, { tap: true }, { offered: true }, or { auto: 'how the game does it' }.`);
     for (const [d, other] of Object.entries(act.by)) {
       const o = actions[other], there = o && (d === 'touch' ? o.touch && !o.by.touch : d === 'pad' ? (o.kind === 'button' ? o.pad.length : o.pad || o.dpad) : o.kind === 'button' ? o.keys.length : o.mouse || Object.values(o.dirs).flat().length);
       if (!there) faults.push(`"${act.name}" leaves ${{ keys: 'keys and mouse', pad: 'the controller', touch: 'touch' }[d]} to "${other}", which ${o ? "isn't there on it either" : "doesn't exist"}.`);

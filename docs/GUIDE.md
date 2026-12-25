@@ -55,6 +55,7 @@ export default {
   options: { size: 6 },                     // what a play may be started with: app.play({ options: { size: 8 } })
   tries: [{ size: 4 }, { size: 8 }],        // every other way to start that has to work: see Levels
   optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
+  heap: { things: ['ice', 'bees'], add: (world, thing, ctx) => { ... } },   // what piles up in a play: see The heap
   hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
   begin, step, bots, score: (result) => result.score,
@@ -66,6 +67,8 @@ export default {
 ```
 
 **Levels** that are chosen by an option, `options: { level: 0 }`, need two more lines, or the tools only ever play the first. `tries: [{ level: 1 }, { level: 2 }]` names the others: the check has the able robot finish each, and `node tools/play.mjs <id> --with tries` plays them all with every robot (`--with level=0..5` for a run of them). And a view for each, `cave: { seconds: 20, bot: 'able', options: { level: 2 } }`: words and pictures are only checked where a view goes.
+
+**The heap** is everything that can come into play and stay: foes, gifts, rules, weathers. Give each a name in one list, keep what's in play in the world as names or `{ kind }`, and let the rules ask for them. `add` puts one into a world that has just begun; the tools use it to try each alone (which change nothing?) and dozens of piles at once (what breaks beside what?): `node tools/play.mjs <id> --heap`. How often something new turns up is read from the kinds in your events and your world, so name them: `say('hit', { kind: 'toothbrush' })`, `{ type: 'ghost' }`.
 
 **Actions.** One list for every device; see `docs/CONTROLS.md` for which buttons.
 
@@ -79,6 +82,8 @@ talk:  { keys: ['KeyE'], pad: ['Pad3'], touch: { offered: true }, say: 'Talk' } 
 gas:   { keys: ['KeyW'], pad: ['Pad7'], touch: { auto: 'it drives itself', size: 'mid' }, say: 'Go' }   // the rules do it when seat.auto('gas'); the size is its button with touch help off
 spot:  { kind: 'point', mouse: true, pad: { by: 'step' }, touch: { tap: true }, say: 'Choose a square' }   // on a pad the action `step` does this job
 pick:  { keys: ['Mouse0', 'Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'Pick' }        // a tap; also { swipe: 'up' }
+grip:  { keys: ['Mouse0'], pad: ['Pad7'], touch: { hold: true }, say: 'Hold' }                // a thumb anywhere on the glass. { hold: 'still' }: once it has rested there, so that a drag can turn the view
+pull:  { kind: 'stick', keys: 'Arrows', pad: 'left', mouse: 'pull', touch: 'pull', say: 'Pull' }   // how far that thumb, or the held mouse, has come from where it went down. The step that sees it let go still has it
 ```
 
 Keys for sticks: `'WASD'`, `'Arrows'`, `'IJKL'`, `'Sides'` (A D and ← →, when W and S are pedals), joined by +, or `{ up, left, down, right }`. `keys2` is the right half when two share a keyboard. Pad0 ✕, 1 ○, 2 □, 3 △, 4 L1, 5 R1, 6 L2, 7 R2, 8 Create, 9 Options (pause, always), 10 L3, 11 R3, 12 to 15 d-pad, 17 touchpad.
@@ -145,7 +150,7 @@ title(ui, pane, app) {
 | `node tools/new.mjs <id> --title "..." --stage three` | the folder |
 | `node tools/alike.mjs <id> --idea` | the sheet against every game before it |
 | `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
-| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked |
+| `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked. `--news`: when each new thing turned up. `--heap`: what piles up, tried alone and in piles |
 | `node tools/feel.mjs <id> [action] [--no-pictures] [--set speed=5]` | what a press does, measured: how soon the world, the screen and a sound answer, how it grows, overshoots and stops, what gets no answer. Curves in `out/<id>/feel.png`. In 3D it watches the camera too, and if show.js returns `hero: () => ({ x, y, z })`, whether it loses the player |
 | `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view |
 | `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known |

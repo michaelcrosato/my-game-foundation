@@ -93,18 +93,20 @@ export class Devices {
       this.hover = { x: px, y: py, on: true };
       this.clicks.push({ x: px, y: py, down: true, button: e.button, seat });
       seat.set(`Mouse${e.button}`, 1, 'keys', true);
+      if (!e.button && Object.values(seat.actions).some((a) => a.pulls)) { const r = root.getBoundingClientRect(); seat.pullFrom(px, py, Math.min(220, Math.min(r.width, r.height) * 0.2)); }
     });
     on(env, 'mouseup', (e) => {
       if (afterTouch()) return;
       const [, , px, py] = place(e);
       this.clicks.push({ x: px, y: py, down: false, button: e.button, seat: this.seatOf('keys') });
-      this.seatOf('keys')?.set(`Mouse${e.button}`, 0, 'keys', true);
+      const seat = this.seatOf('keys'); seat?.set(`Mouse${e.button}`, 0, 'keys', true); if (!e.button) seat?.pullEnd();
     });
     on(env, 'mousemove', (e) => {
       if (afterTouch()) return;
       const seat = this.seatOf('keys');
       if (!seat) return;
       const [x, y, px, py] = place(e);
+      seat.pullTo(px, py);
       if (this.locked || (this.wantsMouse && this.noLock)) { seat.turn.mouse[0] += e.movementX || 0; seat.turn.mouse[1] += e.movementY || 0; seat.use('keys'); return; }
       const t = now();
       if (t - (this.movedAt ?? 0) > 250) this.moved = 0;
@@ -156,6 +158,7 @@ export class Devices {
 
   /** Reads the controllers. Call it at the start of every frame. */
   poll() {
+    this.touch.tick(this.env.performance?.now?.() ?? Date.now());
     const pads = this.read(), here = new Set();
     for (const pad of pads) {
       if (!pad || pad.connected === false) continue;

@@ -6,7 +6,11 @@ import { Seat, Intent } from './input/seat.js';
 import { readActions } from './input/actions.js';
 
 /** { speed: 4, jump: { v: 9, min: 4, max: 16, say: 'Jump height' } } -> the plain values the rules read */
-export const plainNumbers = (numbers = {}) => Object.fromEntries(Object.entries(numbers).map(([k, d]) => [k, d && typeof d === 'object' && 'v' in d ? d.v : d]));
+export const plainNumbers = (numbers = {}) => Object.fromEntries(Object.entries(numbers).map(([k, d]) => {
+  const v = d && typeof d === 'object' && 'v' in d ? d.v : d;
+  if (typeof v === 'function' || (v && typeof v === 'object' && !Array.isArray(v))) throw new Error(`numbers.${k} is ${typeof v === 'function' ? 'a function' : `an object without a v: { ${Object.keys(v).slice(0, 4).join(', ')} }`}. A number is 4 or { v: 4, min: 1, max: 12, say: 'Speed' }. Did it end up inside the wrong brackets?`);
+  return [k, v];
+}));
 
 export class Match {
   /** `seats` is how many people play. With game.seats.fill the computer takes the places that are left. */
@@ -107,7 +111,7 @@ export const HANDS = {
 const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
   const { ctx, rng, actions, game } = o, now = ctx.tick, steps = (s) => Math.round(s / ctx.dt), ahead = steps(thumb), none = () => {};
   // seen: worlds on their way to its eyes. world, at: the one in its head, and the step it has got to. thumbs: what each will do, and at which step
-  const m = (o.memory.hands ??= { at: 0, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, press: -99, stick: 0 });
+  const m = (o.memory.hands ??= { at: 0, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, again: {}, press: -99, stick: 0 });
   const thumbsAt = (step) => Object.fromEntries(Object.entries(m.thumbs).map(([a, list]) => [a, list.findLast((x) => x[0] <= step)?.[1]]));
   if (now) m.did[(now - 1) % 256] = ctx.seats;
   if (now % steps(change) === 0) m.seen.push([now, copyOf(world), ctx.seats]);
@@ -119,12 +123,12 @@ const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
   const t = m.at * ctx.dt, want = game.bots?.able?.(m.world, me, { ...o, t, ctx: { ...ctx, t, tick: m.at }, memory: m.own }) ?? {};
   const slip = () => now + Math.round(rng() * 2 * ahead), off = () => 1 + (rng() * 2 - 1) * push, fresh = now >= m.stick; if (fresh) m.stick = now + steps(change);
   for (const { name, kind } of Object.values(actions)) {
-    const w = want[name], list = m.thumbs[name], put = (step, v) => list.push([Math.max(step, list.at(-1)?.[0] ?? 0), v]);
+    const w = want[name], list = m.thumbs[name], again = w && m.again[name] <= now, put = (step, v) => list.push([Math.max(step, list.at(-1)?.[0] ?? 0), v]);
     if (kind === 'button') {
       const last = list.at(-1) ?? [0, 0];
-      if (!!w === !!m.was[name]) { if (last[1] && w && fresh && +w !== last[1]) put(slip(), +w); }                      // a trigger, pulled further or less far
+      if (!!w === !!m.was[name] && !again) { if (last[1] && w && fresh && +w !== last[1]) put(slip(), +w); }                      // a trigger, pulled further or less far
       else if (!w) { if (last[1]) put(Math.max(slip(), last[0] + steps(0.05)), 0); }
-      else { const step = Math.max(slip(), m.press + steps(change)); if (step <= now + 2 * steps(change) + 2 * ahead && rng() >= miss) put((m.press = step), +w); }   // the thumbs work through what they were told, up to a point
+      else { const step = Math.max(slip(), m.press + steps(change)); if (step <= now + 2 * steps(change) + 2 * ahead && rng() >= miss) { put((m.press = step), +w); m.again[name] = Infinity; } else m.again[name] = now + steps(sees + change); }   // the thumbs work through what they were told, up to a point; what never happened and is still wanted is seen, and tried again
       m.was[name] = w;
     } else if (kind === 'look') put(m.at, w && [w[0] * off(), w[1] * off()]);
     else if (fresh) { const [x, y] = Array.isArray(w) ? w : [w?.x, w?.y]; put(slip(), w && (kind === 'point' ? [x + (off() - 1) * 0.1, y + (off() - 1) * 0.1] : [x * off(), y * off()])); }
@@ -149,8 +153,9 @@ export function rivalsFor(game, match, seed = 1) {
 }
 
 /** Plays a whole match with robots and no picture. @returns {{ match:Match, seconds:number, over:boolean, heard:Record<string,number>, bad:string|null }} */
-export function playOut(game, { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, watch = null, device = null } = {}) {
+export function playOut(game, { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, watch = null, device = null, heap = [] } = {}) {
   const match = new Match(game, { seed, options, seats, numbers });
+  for (const thing of heap) game.heap.add(match.world, thing, match.ctx);
   const names = [bot].flat(), heard = {};
   const robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, names[i % names.length]), i, seed, device));
   const last = Math.round(seconds / match.ctx.dt);

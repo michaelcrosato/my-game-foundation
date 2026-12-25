@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { openGame, PLACES, loadGame, gameDir, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
 import { playsOf } from './lib/plays.mjs';
+import { newsLine, longestDull, clock, tryHeap } from './lib/news.mjs';
 import { playOut, Match, Robot, badNumber, ANY_BOTS } from '../base/match.js';
 import { Intent } from '../base/input/seat.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
@@ -76,7 +77,7 @@ async function robots() {
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
   const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
   const { practised, ...any } = ANY_BOTS, of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...any };
-  const played = Object.keys(table).map((bot) => many(bot === 'late' ? of * 2 : of, { bot, score: true }).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
+  const played = Object.keys(table).map((bot) => many(bot === 'late' ? of * 2 : of, (i) => ({ seed: `c${i}`, bot, score: true, news: bot === 'able' && !i })).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
   const touched = helps ? many(3, { device: 'touch' }) : null, tries = game.tries ?? [], tried = tries.map((options) => many(3, { options, score: true })), slow = tries.map((options) => many(args.quick ? 2 : 5, { options, score: true, bot: 'late' }));
   const crowd = most > 1 ? many(1, { seed: 's', seats: most }) : null, together = !!game.seats?.together, equal = most > 1 ? many(args.quick || together ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
   for (const p of [touched, crowd, equal, ...tried, ...slow]) p?.catch(() => {});                  // one that breaks is told where it is waited for
@@ -97,6 +98,14 @@ async function robots() {
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }
   say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
+  const tale = table.able?.[0]; if (tale?.news) {
+    say(newsLine(tale.news, tale.seconds)); const [a, b] = longestDull(tale.news, tale.seconds), all = [tale, ...(await Promise.all(tried)).map((rs) => rs[0])].reduce((s, r) => s + r.seconds, 0);
+    say(`the able robot is through all of it in ${clock(all)}. A person takes two or three times that. Is it as long as the ask said?`);
+    if (b - a > 45 && b - a > tale.seconds * 0.2) look(`Nothing new happens from ${clock(a)} to ${clock(b)}: no event, foe, piece or place that wasn't there before. Players stop where a game stops surprising them.`);
+  }
+  if (game.heap?.things?.length) { const h = await tryHeap(game, all, { seconds: 45, piles: args.quick ? 8 : 24, seeds: args.quick ? 1 : 2 });
+    for (const b of h.broke) fail(`With ${b.things.join(' + ')} in play a number breaks at ${b.bad}.`); if (h.slow > 4) look(`With many things piled up one step of the rules takes ${h.slow.toFixed(1)} ms here.`);
+    if (h.duds.length) look(`In 45 seconds of play these change nothing: ${h.duds.join(', ')}.`); say(`heap: ${game.heap.things.length} things, ${h.duds.length} of them change nothing in 45 s, ${h.piles} piles tried, ${h.broke.length} broke`); }
   if (over('able')) await slowHands([{}, ...tries], [table.able, ...await Promise.all(tried)], [table.late, ...await Promise.all(slow)], many);
   if (most > 1) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
     const by = {}, rs = await equal; let games = 0; for (const { winner: w } of rs) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
@@ -230,6 +239,7 @@ async function onePlace(at) {
       else if (a.touch?.tap) { env.finger.down(2, app.w * 0.6, app.h * 0.3); env.run(app, 1); env.finger.up(2); }
       else if (a.touch?.swipe) { const w = a.touch.swipe, x = app.w * 0.7, y = app.h * 0.3, q = { left: [-90, 0], right: [90, 0], up: [0, -90], down: [0, 90], any: [90, 0] }[w]; env.finger.down(2, x, y); env.run(app, 1); env.finger.move(2, x + q[0], y + q[1]); env.run(app, 1); env.finger.up(2); }
       else if (a.touch === 'stick') { const right = a.kind === 'aim' || a.touchSide === 'right', x = app.w * (right ? 0.8 : 0.2), y = app.h * 0.8; env.finger.down(2, x, y); env.finger.move(2, x + 50, y); env.run(app, 3); env.finger.up(2); }
+      else if (a.touch === 'pull') { env.finger.down(2, app.w * 0.5, app.h * 0.6); env.finger.move(2, app.w * 0.5 - 70, app.h * 0.6 + 40); env.run(app, 3); env.finger.up(2); env.run(app, 2); }
       else if (a.touch === 'drag') { env.finger.down(2, app.w * 0.65, app.h * 0.3); env.finger.move(2, app.w * 0.65 + 60, app.h * 0.3); env.run(app, 2); env.finger.up(2); }
       else if (a.touch?.auto) got.add(a.name);
       env.run(app, 2); errors(`pressing ${a.name}`);

@@ -55,6 +55,7 @@ export default {
   options: { size: 6 },                     // what a play may be started with: app.play({ options: { size: 8 } })
   tries: [{ size: 4 }, { size: 8 }],        // every other way to start that has to work: see Levels
   optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
+  losing: false,                            // a cosy game where nothing can be lost: a robot that hammers everything may get to the end
   heap: { things: ['ice', 'bees'], add: (world, thing, ctx) => { ... } },   // what piles up in a play: see The heap
   hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }

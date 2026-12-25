@@ -87,7 +87,8 @@ async function robots() {
   const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => table[n].reduce((s, r) => s + r.score, 0) / table[n].length;
   if (!over('able')) fail(`The able robot never reached an end in ${lasts} s. Can the game be finished? (game.lasts sets how long a play may take.)`);
   if (table.able.some((r) => r.says) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
-  for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
+  // losing: false in game.js says that nothing can be lost here, so getting to the end proves nothing
+  if (game.losing !== false) for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
   if (helps && over('able') && !(await touched).some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?');
   for (const [i, o] of tries.entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
@@ -233,7 +234,8 @@ async function onePlace(at) {
         if (k?.startsWith('Mouse')) { env.mouse.down(+k.slice(5)); env.run(app, 3); env.mouse.up(+k.slice(5)); if (!got.has(a.name)) { env.mouse.down(+k.slice(5)); env.run(app, 3); env.mouse.up(+k.slice(5)); } }
         else if (k?.startsWith('Wheel')) env.mouse.wheel(k === 'WheelUp' ? -1 : 1);
         else if (k) { env.key(k); env.run(app, 3); env.key(k, false); }
-        if (a.mouse) { env.mouse.move(300, 300); env.mouse.move(500, 380); env.run(app, 2); env.mouse.move(640, 330); }
+        if (a.pulls) { env.mouse.move(640, 300); env.mouse.down(0); env.run(app, 2); env.mouse.move(520, 380); env.run(app, 3); env.mouse.up(0); env.run(app, 2); }
+        else if (a.mouse) { env.mouse.move(300, 300); env.mouse.move(500, 380); env.run(app, 2); env.mouse.move(640, 330); }
       } else if (isButton(a.touch, app.settings.assists !== false)) { seat.offer(a.name, a.say); env.run(app, 1); const b = app.devices.touch.layout.buttons.find((x) => x.name === a.name); if (b && !b.lost) { env.finger.down(2, b.x, b.y); env.run(app, 3); env.finger.up(2); } seat.offer(a.name, null); }
       else if (a.touch?.hold) { env.finger.down(2, app.w * 0.6, app.h * 0.4); env.run(app, 3); env.finger.up(2); }
       else if (a.touch?.tap) { env.finger.down(2, app.w * 0.6, app.h * 0.3); env.run(app, 1); env.finger.up(2); }

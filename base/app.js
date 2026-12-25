@@ -76,7 +76,7 @@ export class App {
     const known = this.errors.some((x) => x.message === e.message && x.stack === e.stack);   // a fault in draw comes back every frame
     this.errors.push(e);
     if (!known) this.env.console?.error?.(e);
-    if (e.kind === 'no-webgpu') { this.data = { why: 'This game needs WebGPU. A current Chrome, Edge or Safari has it.' }; this.screen = 'cannot'; }
+    if (e.kind === 'no-webgpu') { this.data = { why: 'This game needs WebGPU, and this browser can’t use it on this device. A current Chrome, Edge or Safari on a newer device can.' }; this.screen = 'cannot'; }
     else if (this.screen === 'loading') { this.data = { why: `It could not start: ${e.message}` }; this.screen = 'cannot'; }
   }
 

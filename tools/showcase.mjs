@@ -13,10 +13,10 @@ picsFile(); if (args.pics) process.exit(0);
 fs.mkdirSync(path.join(out, 'play'), { recursive: true });
 build(here, path.join(out, 'index.html'));
 if (args.head) { const f = path.join(out, 'index.html'), more = fs.readFileSync(args.head, 'utf8').trim(), s = fs.readFileSync(f, 'utf8'); fs.writeFileSync(f, (/<title>/.test(more) ? s.replace(/<title>.*?<\/title>\n/, '') : s).replace('<meta charset="utf-8">\n', () => `<meta charset="utf-8">\n${more}\n`)); }
-// The way back: shown on a game's title only, so it is never in the way of a play. Circle does the same there.
+// The way back: shown on a game's title, and where a game can't start, so it is never in the way of a play. Circle does the same there.
 const back = `<style>#all{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:9;padding:13px 18px;font:600 16px system-ui,sans-serif;color:#fff;background:rgba(12,14,18,.82);text-decoration:none;border-radius:4px}#all:focus-visible{outline:3px solid #ffd84a}#all[hidden]{display:none}</style>
 <a id="all" href="../index.html" hidden>All seven games</a>
-<script>(() => { const a = document.getElementById('all'); let ready = 0; setInterval(() => { const g = window.__game?.app ?? window.__game, on = g?.screen === 'title'; a.hidden = !on; const down = on && [...(navigator.getGamepads?.() ?? [])].some((p) => p?.buttons[1]?.pressed); if (!on || down) { if (down && ready > 3) location.assign(a.href); ready = 0; } else ready++; }, 100); })();</script>
+<script>(() => { const a = document.getElementById('all'); let ready = 0; setInterval(() => { const g = window.__game?.app ?? window.__game, on = g?.screen === 'title' || g?.screen === 'cannot'; a.hidden = !on; const down = on && [...(navigator.getGamepads?.() ?? [])].some((p) => p?.buttons[1]?.pressed); if (!on || down) { if (down && ready > 3) location.assign(a.href); ready = 0; } else ready++; }, 100); })();</script>
 </body>`;
 for (const { id } of GAMES) { const f = path.join(out, 'play', `${id}.html`); build(id, f); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<\/body>(?![\s\S]*<\/body>)/, () => back)); }
 // every typeface keeps its licence beside it

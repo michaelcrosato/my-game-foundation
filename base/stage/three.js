@@ -6,12 +6,16 @@
 //   stage.split([{ x, y, w, h, scene, camera }, ...]);      // several players, each part 0 to 1 of the screen
 //   await stage.ready(scene, camera);                       // builds the shaders behind the loading screen, not in play
 
+const none = () => Object.assign(new Error('No WebGPU here.'), { kind: 'no-webgpu' });
+
 export async function threeStage({ canvas, env = globalThis, antialias = true, ...more }) {
-  if (!env.navigator?.gpu) throw Object.assign(new Error('This browser has no WebGPU.'), { kind: 'no-webgpu' });
+  if (!env.navigator?.gpu) throw none();
   const [THREE, TSL] = await Promise.all([import('three/webgpu'), import('three/tsl')]);
   const renderer = new THREE.WebGPURenderer({ canvas, antialias, ...more });
-  await renderer.init();
-  if (!renderer.backend.isWebGPUBackend) throw Object.assign(new Error('This browser has no WebGPU.'), { kind: 'no-webgpu' });
+  // Some browsers have WebGPU and no graphics card to use it on. three then falls back to WebGL, and where that's missing too it breaks on
+  // the way: the player should read what the game needs, not the fault that followed.
+  try { await renderer.init(); } catch (e) { const card = await env.navigator.gpu.requestAdapter?.({ featureLevel: 'compatibility' })?.catch?.(() => null); throw card ? e : none(); }
+  if (!renderer.backend.isWebGPUBackend) throw none();
   // a shader that won't build draws nothing and says so only here: the app takes it as an error of the game
   const told = renderer.onError.bind(renderer); renderer.onError = (info) => { told(info); stage.broke?.(new Error(`The graphics card refused something: ${String(info?.message ?? info).split('\n').slice(0, 2).join(' ').slice(0, 400)}`)); };
   // Quiet, the show draws as ever and the screen is not rendered: for frames that nobody looks at, which cost seconds each where there

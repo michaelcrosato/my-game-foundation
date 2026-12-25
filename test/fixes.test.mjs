@@ -99,3 +99,9 @@ test('dev mode opens with a knock while paused, and only then', async () => {
   app.play({ seed: 1 }); env.run(app, 2); app.pause(); env.run(app); env.key('Backquote'); env.run(app); assert.equal(app.screen, 'dev');
   app.go('pause'); env.run(app); env.pad(0).set(10); env.run(app); env.pad(0).set(11); env.run(app); assert.equal(app.screen, 'dev');
 });
+test('a browser with WebGPU but no graphics card says what the game needs, not the fault that followed', async () => {
+  const env = await standIn({ w: 1280, h: 720 }); env.navigator.gpu = { requestAdapter: async () => null, getPreferredCanvasFormat: () => 'bgra8unorm' };
+  const app = new App({ ...bare, stage: 'three', show: () => ({ draw() {} }) }, { env, root: env.root }); app.byHand = true;
+  const warn = console.warn, error = console.error; console.warn = console.error = () => {}; try { await app.open(); } finally { console.warn = warn; console.error = error; }
+  assert.equal(app.screen, 'cannot'); assert.match(app.data.why, /needs WebGPU/); assert.doesNotMatch(app.data.why, /could not start/);
+});

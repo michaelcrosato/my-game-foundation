@@ -127,6 +127,7 @@ export async function make(app, stage, tell) {
       finish(e) { if (e.car === 0) { announce(app, `${nth(e.place)} home`, e.place === 1, 9); rumble(0.6, 0.6, 400); } },
     },
     shadows(on) { mine.light.castShadow = on; },
+    hero: () => mine.all.position,
     /** Tools hold time still, so let the camera arrive first. */
     settle() { if (app.match) { view.cut = true; } },
     draw(world, alpha, app, dt) {

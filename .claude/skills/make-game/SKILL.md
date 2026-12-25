@@ -30,6 +30,8 @@ Only the main move, in a grey room, until you'd fiddle with it for a minute with
 
 Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down the numbers you'll keep.
 
+**Measure it:** `node tools/feel.mjs <id> --no-pictures` after each change of a number, without the flag before you go on. Read the main move's lines aloud: does it answer at once, does a longer hold give more, does it overshoot and settle, does it stop when you'd expect? Change the numbers until the words say what you meant, then press it again yourself. Fix a LOOK or know why you meant it: it can tell late from early, not dull from fun.
+
 ## 3. The whole way through, still grey
 
 - **Every goal is made of the main move.** In a flying game each goal is a turn; in a fighting game each door is a fight.

@@ -77,7 +77,7 @@ export async function make(app, stage, tell) {
   /** Plays a sound for somebody: yours at your ear, the others' as near as they are. */
   const hear = (name, i, more = {}, own = 1) => { if (app.hurrying) return; const g = i === 0 ? own : near(i) ** 2 * 0.5; if (g > 0.02) app.sound.play(name, { gain: g, pan: i ? pan(i) : 0, pitch: i ? 0.8 + i * 0.09 : 1, ...more }); };
   return {
-    list, camera, get t() { return t; }, place: () => place,
+    list, camera, get t() { return t; }, place: () => place, hero: () => list[0],
     begin(world) { blend.clear(); follow.cut(); spray.clear(); orbit = 0; punch = 0; fov = 62; hud.reset(); lay(world.course); ends = world.course.long; },
     stepped(world, first) { world.boats.forEach((b, i) => blend.keep(i, [b.s, b.d, b.gap, b.y, b.v, b.u], first)); if (!app.hurrying) t += 1 / 60; },
     near, pan,

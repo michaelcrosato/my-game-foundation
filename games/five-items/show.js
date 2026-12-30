@@ -21,8 +21,6 @@ export async function make(app, stage, tell) {
   const S = { u: 40, ox: 0, oy: 0, cam: 0, shake: 0, t: 0, fx: [], pops: [], notes: [], scarf: [], floors: new Map(), prev: null, title: null, lean: 0, back: 0, low: [], starPop: 0, chain: 0, chainOld: 0, hush: 0, lastDept: 'door', open: {}, seen: null, letters: new Map(), hopT: 0, chuck: [] };
   app.look = S; app.card = new Card(app);
   S.met = (id) => { if (!app.demo) app.card.met(id); };
-  app.keepTrip = () => { const w = app.match?.world; if (w && !app.demo && !w.done && app.screen === 'play' && !app.arriving && !app.stand) app.store.save('trip', 1, w); };
-  app.titleTrip = () => app.store.load('trip', 1);
   const shadowCanvas = doc.createElement('canvas'), sc = shadowCanvas.getContext('2d');
 
   // ---- where things are on the screen ----
@@ -101,7 +99,7 @@ export async function make(app, stage, tell) {
     peas() {}, cat() {}, peck(e) { S.peck = { x: e.x, y: e.y, t: 0.25 }; }, hatch(e) { chips(e.x, e.y, 10, 3, ['#f8e3c5', '#fffaf0']); note({ kind: 'main', icon: 'hen', words: 'It hatched', more: 'She pecks at everything you pass', long: 2.2 }); },
     fling(e) { ring(e.x, e.y, 1.8, '#f0a31c', 0.3); }, again(e) { ring(e.x, e.y, 0.9, '#e0a11b', 0.25); }, up(e) { ring(e.x, e.y, 1.1, '#7fb4f2', 0.3); },
     room(e) { S.crossed = S.t; note({ kind: 'place', words: DEPTS[e.dept].name, more: e.dept === 'tills' ? 'Get to the lamp. Five items or fewer' : `Get ${DEPTS[e.dept].wants}`, long: 2.3 }); buzz(18); },
-    settled(e) { if (e.chain >= 5) S.tally = { chain: e.chain, pot: e.pot, x: e.x, y: e.y, t: 0 }; app.keepTrip?.(); },
+    settled(e) { if (e.chain >= 5) S.tally = { chain: e.chain, pot: e.pot, x: e.x, y: e.y, t: 0 }; },
     won(e) { S.wonAt = S.t; for (let i = 0; i < 5; i++) chips(e.x + (i - 2), e.y, 14, 6, ['#ffcf1a', '#ffffff', '#e8371c', '#7fd4ff'], 1, 1.4); jolt(0.6); }, shut() { S.shutAt = S.t; },
   };
 
@@ -258,7 +256,7 @@ export async function make(app, stage, tell) {
 
   function draw(world, alpha, app, dt) {
     S.t += dt; measure();
-    let w = world; if (!w) { S.titleSeed ??= app.newSeed(); w = S.title ??= app.titleTrip?.() ?? blank(); }
+    let w = world; if (!w) { S.titleSeed ??= app.newSeed(); w = app.kept?.trip ?? (S.title ??= blank()); }
     if (S.shown !== w) { S.shown = w; S.jump = !S.soft; S.soft = false; S.fx.length = 0; S.pops.length = 0; S.low = []; S.open = {}; S.scarf = []; S.face = w.me.a; S.neck = null; S.tally = null; S.gotAt = null; }
     const playing = app.screen === 'play' || !world; if (playing && !w.still && !w.aim) S.beltT = (S.beltT ?? 0) + dt * 1.1;
     if (S.lastScreen === 'loading') S.jump = true;

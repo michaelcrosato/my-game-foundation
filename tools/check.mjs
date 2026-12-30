@@ -262,14 +262,15 @@ async function onePlace(at) {
     if (!leave(1)) return;                                 // over in a second and a half: there is no middle
     if (!app.kept) { fail("A play that is left in the middle can't be kept: its world can't be written down as JSON, is over a million letters long, or breaks when it goes on. Or say keeps: false."); return; }
     if (game.screens?.title) {
-      // picks each thing on the title, with nothing behind it, and sees what that asks for
+      // picks each thing on the title, with nothing behind it, and sees what that asks for. A game's own view of it is a play that got somewhere
+      const view = Object.values(game.views ?? {}).find((v) => v.kept); if (view) { app.keeper.show(view.kept); app.ui.memory.clear(); app.go('title'); env.run(app, 3); }
       const first = app.ui.focus, seat = app.devices.seats[0]; let asked = null; for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) app[k] = () => { asked ??= k; return true; };
       const picks = (id) => { asked = null; if (app.screen !== 'title') app.go('title'); env.run(app, 3); app.ui.focus = id; seat.set('do:menu.ok', 1, null, true); env.run(app); seat.set('do:menu.ok', 0, null, true); app.blind = true; env.run(app, 45); app.blind = false; return asked; };
       const now = ids(), by = picks(first), offered = by === 'goOn' || now.some((id) => !without.includes(id)) || now.some((id) => picks(id) === 'goOn');
-      for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) delete app[k]; app.go('title'); env.run(app, 2); errors('the title with a play kept');
+      for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) delete app[k]; app.keeper.shown = null; app.go('title'); env.run(app, 2); errors('the title with a play kept');
       if (!offered) look("The game's own title never offers the play that was kept, so it is lost to the player: if (app.kept), a choice that calls app.goOn(). Or say keeps: false where a play is too short for it.");
       else if (by === 'play') look(`The title offers the kept play, but its first choice is "${first}", which starts a new one and loses it. ui.begin('title', { first: app.kept ? 'goon' : 'play' }).`);
-      if (!Object.values(game.views ?? {}).some((v) => v.kept)) look("No view shows the title with a play kept, so nobody has looked at it: kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }.");
+      if (!view) look("No view shows the title with a play kept, so nobody has looked at it: kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }.");
     }
     const on = (people) => { if (!app.goOn()) { fail(`${at}: a kept play is there and can't be taken up again.`); return; } env.run(app, 10); if (app.screen === 'pause') app.resume(); env.run(app, 60); errors('a play taken up again'); if (app.match?.people !== people) fail(`${at}: a play for ${people} comes back for ${app.match?.people}.`); };
     on(1); if (at === 'tv' && most > 1) { home(); if (leave(2)) on(2); }

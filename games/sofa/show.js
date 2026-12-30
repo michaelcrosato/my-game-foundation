@@ -11,6 +11,7 @@ import { sounds, Tune } from './sounds.js';
 import { face as mid } from './type/solway-500.js';
 import { face as bold } from './type/solway-800.js';
 import { titleTown } from './titletown.js';
+import { townOf } from './screens.js';
 
 const X0 = -8, Y0 = -4, SX = 60, SY = 68, TX = 120;        // the sheet of light: two dots to a finger
 const FOV = 24, TAN = Math.tan((FOV / 2) * Math.PI / 180), FRONT = 3.1, HANG = 6.2;
@@ -214,7 +215,6 @@ export async function make(app, stage, tell) {
       key.target.position.set(C.x, C.y, 0); key.position.set(C.x - 14, C.y + 52, 46);
       if (w.finale && !this.finale) this.finale = 0.01;
       this.particles(w, dt); tune.tick(app, world, this); if (dt && !app.quiet) this.watchFingers(app);
-      if (playing && !app.demo && (this.keep += dt) > 8 && !w.finale) { this.keep = 0; app.store.save('town', 1, w); }
       stage.draw(scene, camera);
     },
     /** On glass: hold and drag, and it falls when the finger lifts. The base gives a press for a tap only. */
@@ -224,11 +224,12 @@ export async function make(app, stage, tell) {
       for (const f of this.fx) { f.t += dt; f.vy -= f.g * dt; f.x += (f.vx + (f.kind === 'snow' ? Math.sin(f.t * 1.7 + f.a) * 0.8 : 0)) * dt; f.y += f.vy * dt; f.vx *= 1 - Math.min(1, dt * 0.8); } if (this.fx.length) this.fx = this.fx.filter((f) => f.t < f.long);
       for (const n of this.notes) { n.t += dt; break; } const n = this.notes[0], long = n && (n.short ? 1.3 : this.notes.length > 2 ? 1.5 : 2.9); if (n && n.t > long) this.notes.shift(); this.dim = Math.max(0, (this.dim ?? 0) - dt); this.arrow = Math.max(0, (this.arrow ?? 0) - dt);
     },
-    onScreen(screen) { app.root.style.cursor = screen === 'play' ? 'none' : ''; if (screen === 'demo') this.robot = true; else if (screen === 'play') this.robot = !!app.stand; if ((screen === 'pause' || screen === 'title') && this.world && this.world.drops && !this.world.finale && !app.demo && !this.robot && app.match) app.store.save('town', 1, this.world); },
+    onScreen(screen) { app.root.style.cursor = screen === 'play' ? 'none' : ''; if (screen === 'demo') this.robot = true; else if (screen === 'play') this.robot = !!app.stand; },
     settle(app) { const w = this.world; if (!app.match || !w) { this.draw(null, 1, app, 0); return; } this.robot = true; for (let i = 0; i < 60; i++) { const quiet = app.quiet; app.stage.quiet = true; this.draw(w, 1, app, 0.05); app.stage.quiet = quiet; } this.robot = !!app.stand; if (this.notes[0]) this.notes[0].t = 0.6; },
     hero: () => ({ x: held.position.x, y: held.position.y, z: held.position.z }),
   };
-  const titleOf = (app) => { const own = app.store.load('town', 1); return (show.titled ??= own && own.pieces.length > 14 ? own : JSON.parse(JSON.stringify(titleTown))); };
+  /** Their own town behind the title, once there is something to see of it: on an upright screen the label hides the lower half. */
+  const titleOf = (app) => { const own = townOf(app); if (!show.titled || show.own !== own) { show.own = own; show.titled = JSON.parse(JSON.stringify(own && own.pieces.length > 14 && (app.w > app.h || own.tall > H * 0.45) ? own : titleTown)); } return show.titled; };
   sounds(app.sound); const tune = new Tune(app);
   await tell('Letting the light in', 0.8); print.needsUpdate = true;
   const every = new THREE.Group(); for (const [m, geo] of [[clay, shape('jar', 0, 0).body], [glassMat, shape('jar', 0, 0).glass], [paneMat, shape('jar', 0, 0).glassware], [ghostMat, shape('jar', 0, 0).body], [haloMat, quad], [flameMat, flameGeo], [threadMat, stringGeo]]) { const o = thing(geo, m); o.position.set(20, 20, 0); every.add(o); } scene.add(every); C.y = 20; frame(); await stage.ready(scene, camera); scene.remove(every);

@@ -3,7 +3,7 @@ import { begin, step } from './rules.js';
 import { bots } from './robots.js';
 import { KINDS, FINDS, HOURS } from './things.js';
 import { heard } from './heard.js';
-import { screens } from './screens.js';
+import { screens, townEnded } from './screens.js';
 
 const put = (w, kind, x, y, more = {}) => { const k = KINDS[kind], rot = more.rot ?? 0, [pw, ph] = rot ? [k.h, k.w] : [k.w, k.h]; w.pieces.push({ id: w.next++, kind, rot, x, y, w: pw, h: ph, fy: y, vy: 0, t: 0, down: false, hue: w.next % 4, who: null, lodger: false, born: 0, places: {}, ...more }); };
 export default {
@@ -12,7 +12,7 @@ export default {
   seats: { most: 1 },
   losing: false,
   lasts: 2400, linger: 0.4, goesOn: true,
-  options: { town: null },
+  options: { town: null }, keptAs: (world) => (world.drops ? { town: world } : {}),
   hides: ['flashes', 'assists'],
   actions: {
     point: { kind: 'point', keys: 'WASD+Arrows', mouse: true, pad: 'left', speed: 1.15, touch: { tap: true }, say: 'Fly' },
@@ -32,6 +32,7 @@ export default {
   score: (r) => r.score,
   views: {
     title: { screen: 'title', match: false },
+    kept: { screen: 'title', kept: { seconds: 150, bot: 'able', seed: 3 } },
     start: { seconds: 1.5 },
     first: { seconds: 60, bot: 'able', seed: 3, until: (w) => w.housed.length === 2, later: 1.4 },
     tea: { seconds: 400, bot: 'able', seed: 3, until: (w) => w.housed.length === 8, later: 2 },
@@ -45,6 +46,6 @@ export default {
   clips: { build: { seconds: 24, bot: 'able', seed: 4 } },
   heard, screens, drawsTouch: true,
   page: { ground: '#1b2a30', ink: '#f0e2c4', first: 'Looking behind the sofa', about: 'Build a town out of everything that ever fell down the back of the sofa, and light it window by window.' },
-  onScreen(screen, app) { app.show?.onScreen?.(screen); },
+  onScreen(screen, app) { if (screen === 'over' && app.real) townEnded(app, app.match.world); app.show?.onScreen?.(screen); },
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
 };

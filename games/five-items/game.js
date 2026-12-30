@@ -12,6 +12,7 @@ export default {
   lasts: 420, linger: 1.7,
   options: { cart: 'wonky', pool: Object.keys(ITEMS) },
   optionsFor: (app) => app.card?.options ?? {},              // what the loyalty card has opened
+  keptAs: (world) => ({ trip: world }),                      // the title says which department, and shows Nan standing in it
   settings: [{ id: 'buzz', say: 'Buzz', options: [{ value: true, say: 'On' }, { value: false, say: 'Off' }], start: true, touch: true }],
   drawsTouch: true,
   page: { ground: '#f1ede2', ink: '#17304a', first: 'Opening the shop', about: 'A one-thumb game for the queue: Nan, a trolley with a bad wheel, and a shop to go through.' },
@@ -30,7 +31,7 @@ export default {
   },
   begin, step, bots, score: (r) => r.score,
   views: {
-    title: { screen: 'title', match: false }, start: { seconds: 0.2 },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 6, seconds: 9, bot: 'without' } }, start: { seconds: 0.2 },
     letters: { seed: 2, seconds: 3, bot: 'straight', until: (w) => w.chain >= 3 },
     fruit: { seed: 4, seconds: 20, bot: 'without', options: { first: 'fruit' }, until: (w) => w.room === 1 && w.me.y < -21 && w.chain > 13 },
     bakery: { seed: 5, seconds: 20, bot: 'without', options: { first: 'bakery' }, until: (w) => w.room === 1 && w.me.y < -21 && w.chain > 13 },

@@ -9,11 +9,11 @@ import { openGame, PLACES, loadGame, gameDir, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
 import { playsOf } from './lib/plays.mjs';
 import { newsLine, longestDull, clock, tryHeap } from './lib/news.mjs';
-import { playOut, Match, Robot, badNumber, ANY_BOTS } from '../base/match.js';
-import { Intent } from '../base/input/seat.js';
+import { playOut, badNumber, ANY_BOTS } from '../base/match.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
 import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
+import { differs } from './lib/goeson.mjs';
 
 const args = readArgs(), id = args._[0], say = (o) => { console.log(o); };
 if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
@@ -67,13 +67,11 @@ process.exit(bad ? 1 : 0);
 async function robots() {
   const a = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) }), b = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) });
   if (a.match.hash() !== b.match.hash()) fail('Two plays with the same seed and the same robot end differently. Something in the rules is not seeded.');
-  try {
-    const m = new Match(game, { seed: 'save' }), r = new Robot(game, bots.able, 0, 1);
-    for (let i = 0; i < 300 && !m.result; i++) m.step([r.intent(m)]);
-    const back = Match.load(game, m.save());
-    for (let i = 0; i < 60; i++) { m.step([new Intent()]); back.step([new Intent()]); }
-    if (m.hash() !== back.hash()) look('A play saved in the middle goes on differently. The world holds something that is not plain data (a class, a Map, an outside variable).');
-  } catch (e) { look(`A play can't be saved in the middle: ${e.message}`); }
+  // the page may be closed at any time: what was written down has to go on as if nothing had happened
+  for (const o of args.quick ? [{}] : [{}, ...(game.tries ?? [])]) {
+    let how; try { how = differs(game, { options: o, ends: args.quick ? 60 : 210 }) ?? (most > 1 ? differs(game, { options: o, seats: most, ends: 60 }) : null); } catch (e) { how = `The able robot's play breaks: ${e.message}`; }
+    if (how) { (game.keeps === false ? look : fail)(`A play saved in the middle doesn't go on the same. ${how}. Is something in the world not plain data (a class, a Map, one thing in two places, a variable outside it), or does a robot change the world by thinking?`); break; }
+  }
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
   const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
   const { practised, ...any } = ANY_BOTS, of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...any };
@@ -192,8 +190,10 @@ async function onePlace(at) {
   }
   if (small.size) { const all = [...small].sort((a, b) => a[1].size - b[1].size), least = phone ? 12 : at === 'tv' ? 22 : 13; look(`${at}: words are too small ${at === 'tv' ? 'to read across a room' : 'to read'}, under ${least} px: ${all.slice(0, 6).map(([q, s]) => `${q} ${s.size.toFixed(1)}`).join(', ')}${all.length > 6 ? ` and ${all.length - 6} more` : ''}.`, [...new Set(all.flatMap(([, s]) => s.where))]); }
   if (app.devices.shared) app.devices.share(false);
+  const home = () => { app.quit(); app.keeper.drop(); app.go('title'); env.run(app, 2); };     // the title, with nothing kept
+  home(); if (game.keeps !== false) goingOn();
   // 2. from the title to play and back with this device only
-  app.quit(); env.run(app, 2);
+  home();
   // two players: each controller reaches its own seat and no other
   if (at === 'tv' && (game.seats?.most ?? 1) > 1) {
     app.lobby(); env.run(app, 2); env.pad(1).set(0); env.run(app, 1); env.pad(1).set(0, 0); env.run(app, 3); errors('a second player joining');
@@ -208,7 +208,7 @@ async function onePlace(at) {
       else if (heard[0].has(1) || heard[1].has(0)) fail(`${at}: with two players, one player's "${a.name}" reaches the other.`);
       env.pad(1).off(); env.run(app, 2);
     }
-    if (app.devices.shared) app.devices.share(false); app.quit(); env.run(app, 2);
+    if (app.devices.shared) app.devices.share(false); home();
   }
   const press = (keys, pad, item) => {
     if (place.device === 'pad') { env.pad(0).set(pad); env.run(app); env.pad(0).set(pad, 0); }
@@ -256,6 +256,24 @@ async function onePlace(at) {
   if (at === 'tv' && game.clips) { app.quit(); for (const c of Object.keys(game.clips)) { app.startDemo(c, () => {}); for (let left = args.quick ? 60 : Math.ceil(Math.min(game.clips[c].seconds ?? 8, 20) * 60) + 2; left > 0; left -= 240) { aloud(); env.run(app, Math.min(left, 240) - 1); } errors(`clip ${c}`); } if (app.match && badNumber(app.match.world)) fail(`A clip breaks a number at ${badNumber(app.match.world)}.`); }
   if (app.plain.size) { const own = [...app.plain].filter((s) => s !== 'cannot'); if (own.length) look(`Still the base's grey stand-ins: ${own.join(', ')}. The game isn't finished until it draws its own.`); }
   if (!pane.font) look("pane.font isn't set: the words are in the browser's own typeface.");
+  /** A play left in the middle: the title offers it, first, and it is taken up again without a fault. */
+  function goingOn() {
+    const ids = () => app.ui.items.filter((i) => !i.off && !i.dial && !i.away).map((i) => i.id), without = ids(), leave = (seats) => { app.play({ seed: 1, seats }); app.blind = true; env.run(app, 90); app.blind = false; if (app.match?.result) return false; app.quit(); env.run(app, 3); errors('leaving a play in the middle'); return true; };
+    if (!leave(1)) return;                                 // over in a second and a half: there is no middle
+    if (!app.kept) { fail("A play that is left in the middle can't be kept: its world can't be written down as JSON, is over a million letters long, or breaks when it goes on. Or say keeps: false."); return; }
+    if (game.screens?.title) {
+      // picks each thing on the title, with nothing behind it, and sees what that asks for
+      const first = app.ui.focus, seat = app.devices.seats[0]; let asked = null; for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) app[k] = () => { asked ??= k; return true; };
+      const picks = (id) => { asked = null; if (app.screen !== 'title') app.go('title'); env.run(app, 3); app.ui.focus = id; seat.set('do:menu.ok', 1, null, true); env.run(app); seat.set('do:menu.ok', 0, null, true); app.blind = true; env.run(app, 45); app.blind = false; return asked; };
+      const now = ids(), by = picks(first), offered = by === 'goOn' || now.some((id) => !without.includes(id)) || now.some((id) => picks(id) === 'goOn');
+      for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) delete app[k]; app.go('title'); env.run(app, 2); errors('the title with a play kept');
+      if (!offered) look("The game's own title never offers the play that was kept, so it is lost to the player: if (app.kept), a choice that calls app.goOn(). Or say keeps: false where a play is too short for it.");
+      else if (by === 'play') look(`The title offers the kept play, but its first choice is "${first}", which starts a new one and loses it. ui.begin('title', { first: app.kept ? 'goon' : 'play' }).`);
+      if (!Object.values(game.views ?? {}).some((v) => v.kept)) look("No view shows the title with a play kept, so nobody has looked at it: kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }.");
+    }
+    const on = (people) => { if (!app.goOn()) { fail(`${at}: a kept play is there and can't be taken up again.`); return; } env.run(app, 10); if (app.screen === 'pause') app.resume(); env.run(app, 60); errors('a play taken up again'); if (app.match?.people !== people) fail(`${at}: a play for ${people} comes back for ${app.match?.people}.`); };
+    on(1); if (at === 'tv' && most > 1) { home(); if (leave(2)) on(2); }
+  }
   const left = env.soundLog.live.size; if (left > 40) look(`${left} notes were started and never told to stop. A long play gets slower and louder: give each source a stop().`);
   if (at === 'tv' && !env.soundLog.made) look('The game never makes a sound.');
   if (app.sound.missing.size) look(`Things happen in silence: ${[...app.sound.missing].join(', ')}. Define a sound, or set heard: { ${[...app.sound.missing][0]}: null } if silence is meant.`);

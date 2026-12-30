@@ -40,7 +40,7 @@ function floors(w, k, x, f) {
 
 /**
  * Moves a kettle one step: the real one, and the ones a robot imagines. `power` is 0 to 1, how far the button is down.
- * What happened comes back in `out`: { whistle, dry, choke, land, off, floor }.
+ * What happened comes back in `out`: { whistle, dry, choke, land, off, floor, trod }.
  */
 export function glide(w, k, press, down, power, n, dt, out, blind = false) {
   k.want = press ? 0.14 : Math.max(0, k.want - dt);
@@ -64,7 +64,7 @@ export function glide(w, k, press, down, power, n, dt, out, blind = false) {
   if (k.on) {                                              // standing: follow whatever is underfoot, up and down
     let best = -99, kind = 0, slope = 0, piece = null;
     floors(w, k, x1, (y, s, what, i) => { if (blind && what === 2) return; if (y <= y0 + STEP && y >= y0 - STEP - Math.abs(k.slope) * go && y > best) { best = y; kind = what; slope = s; piece = i; } });
-    if (kind) { k.y = best; k.on = kind; k.vy = slope * k.v; k.slope = slope; if (piece) piece.r = 1; k.p = Math.min(1, k.p + dt / n.fill); }
+    if (kind) { k.y = best; k.on = kind; k.vy = slope * k.v; k.slope = slope; out.trod = piece; k.p = Math.min(1, k.p + dt / n.fill); }
     else { k.on = 0; k.vy = Math.max(-5, Math.min(5, k.vy)); out.off = true; }
   } else {
     k.y += k.vy * dt;
@@ -73,7 +73,7 @@ export function glide(w, k, press, down, power, n, dt, out, blind = false) {
     if (kind) {
       k.y = best;
       if (k.steam) k.vy = Math.max(k.vy, slope * k.v);
-      else { out.land = Math.max(0, slope * k.v - k.vy); k.on = kind; k.vy = slope * k.v; k.slope = slope; if (piece) piece.r = 1; }
+      else { out.land = Math.max(0, slope * k.v - k.vy); k.on = kind; k.vy = slope * k.v; k.slope = slope; out.trod = piece; }
     }
   }
   if (was !== 1 && k.on === 1) out.floor = true;
@@ -85,6 +85,7 @@ const loud = (w, by, most) => { w.loud = Math.min(most, Math.max(w.loud, 70) + b
 export function step(w, { seats, n, dt, t, say, end }) {
   const k = w.k, me = seats[0], down = me.down('steam'), out = {}, d0 = k.d, y0 = k.y, m = calm(n, w), was = k.steam;
   glide(w, k, me.pressed('steam'), down, Math.min(1, Math.max(0, (me.value('steam') - 0.5) * 2)), m, dt, out);
+  if (out.trod) out.trod.r = 1;                            // here and not in glide(): a robot that only imagines a run must not wear out the real ice
   const x = ringOf(k.d);
   if (out.whistle) { w.whistles++; say('whistle', { x: k.d, y: k.y }); }
   if (out.dry) say('dry', { x: k.d, y: k.y });               // pressed with nothing in it: the lid rattles

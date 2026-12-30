@@ -7,7 +7,7 @@ import { playsOf } from '../tools/lib/plays.mjs';
 test('every fault put into a game is said once, with every place it shows', () => {
   const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/faulty', '--at', 'laptop,phone-up'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
   assert.equal(r.status, 1); has(/^FAIL  There is no GAME\.md/m); has(/^FAIL  Started with \{"level":1\}, a number breaks at world\.x\./m); has(/^FAIL  Started with \{"level":2\}, the able robot never reaches an end/m);
-  has(/^FAIL  A robot that just holds everything down wins 8 of 8/m); has(/^FAIL  A robot that ignores the main idea does as well/m); has(/^robots: able 8\/8 won, 8\/8 ended; idle 0\/8 won/m);
+  has(/^FAIL  A robot that just holds everything down wins 8 of 8/m); has(/^FAIL  A robot that ignores the main idea does as well/m); has(/^FAIL  A play saved in the middle doesn't go on the same\. Saved after 2 s, world\.posts\[0\]\.n is 120, not 13\d /m); has(/^LOOK  The game's own title never offers the play that was kept/m); has(/^LOOK  No view shows the title with a play kept/m); has(/^robots: able 8\/8 won, 8\/8 ended; idle 0\/8 won/m);
   has(/^FAIL  phone-up, view broken: Error: a picture that breaks/m); has(/^FAIL  laptop: "Words that leave" runs off the screen\.  \[view first\]/m); has(/in more places than said above:[^]*laptop: "Words that leave" runs off the screen\.  \[view first; view second/);
   const lines = said.split('\n').filter((l) => /^(FAIL|LOOK)/.test(l) && !/;/.test(l.match(/\[.*\]$/)?.[0] ?? '')); assert.equal(new Set(lines).size, lines.length, 'nothing is said twice'); has(/\n\d+ to fix, \d+ to look at\.\n$/);
 });
@@ -20,7 +20,7 @@ test('plays in other processes are the plays they would be here, and a play that
 test('late says which level is the wall, and a game played together is not asked who won', () => {
   const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/posts', '--at', 'laptop'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
   has(/^late, .*: the first 16\/16 won in 1\d s \(1\d\); level 1 \d\/5 won in \d+ s \(1\d\)\. In brackets, able\. Hardest for it is level 1: it .*\.$/m); has(/^LOOK  level 1 is the wall: it may be too hard for new hands: late .* After practice: 5 of 5 in 1\d s\./m); assert.doesNotMatch(said, /The first start may/);
-  has(/^2 together: 8 of 8 won, 8 ended$/m); assert.doesNotMatch(said, /who won|equal robots/);
+  has(/^2 together: 8 of 8 won, 8 ended$/m); assert.doesNotMatch(said, /who won|equal robots|kept|saved in the middle/);
 });
 test('many plays at once, a new player\'s hands among them, and a time limit that says what was left out', () => {
   const play = (...a) => spawnSync(process.execPath, ['tools/play.mjs', 'test/fixtures/posts', ...a], { encoding: 'utf8' }).stdout, all = play('--with', 'tries', '--seeds', '3');

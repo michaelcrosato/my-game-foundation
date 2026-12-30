@@ -37,7 +37,7 @@ export const plain = {
   title(ui, pane, app) {
     const I = sheet(pane, app.game.title);
     ui.begin('title');
-    const list = [{ id: 'play', say: 'Play', do: () => app.play() }, ...((app.game.seats?.most ?? 1) > 1 ? [{ id: 'together', say: 'Play together', do: () => app.lobby() }] : []), { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
+    const k = app.kept, list = [...(k ? [{ id: 'goon', say: `Go on, after ${Math.floor(k.seconds / 60)}:${String(Math.floor(k.seconds % 60)).padStart(2, '0')}`, do: () => app.goOn() }] : []), { id: 'play', say: 'Play', do: () => app.play() }, ...((app.game.seats?.most ?? 1) > 1 ? [{ id: 'together', say: 'Play together', do: () => app.lobby() }] : []), { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
     rows(ui, pane, app, list, I.top, I.b - 40);
     if (app.wantsKey) pane.text('Press any key once for sound', I.x, I.b, { size: 'small', color: G.dim, max: I.w });
   },

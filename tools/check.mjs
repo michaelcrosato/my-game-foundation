@@ -294,7 +294,7 @@ async function onePlace(at) {
     }
     app.keeper.shown = null; home(); if (!leave(1)) return;
     const on = (people) => { if (!app.goOn()) { fail(`${at}: a kept play is there and can't be taken up again.`); return; } env.run(app, 10); if (app.screen === 'pause') app.resume(); env.run(app, 60); errors('a play taken up again'); if (app.match?.people !== people) fail(`${at}: a play for ${people} comes back for ${app.match?.people}.`); };
-    on(1); if (at === 'tv' && most > 1) { home(); if (leave(2)) on(2); }
+    on(1); if (at === 'tv' && (game.seats?.most ?? 1) > 1) { home(); if (leave(2)) on(2); }
   }
   const left = env.soundLog.live.size; if (left > 40) look(`${left} notes were started and never told to stop. A long play gets slower and louder: give each source a stop().`);
   if (at === 'tv' && !env.soundLog.made) look('The game never makes a sound.');

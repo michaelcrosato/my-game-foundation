@@ -1,10 +1,10 @@
 // The screens: the inside of a fogged-up window, and a finger. In play the fog clears and heat is a pipe along the top.
 import { strokeSymbol } from '../../base/index.js';
-import { PINK, SNOW, BLUE, GREEN, IRON, some, wheel } from './art.js';
+import { PINK, SNOW, BLUE, GREEN, IRON, GONE, some, wheel, kettle } from './art.js';
 const FOG = '#fbeaf2', DAMP = '#f3cbdc', WARN = '#cb2f6e';
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const NIGHTS = [{ value: 0, say: '-41°' }, { value: 1, say: '-49°' }, { value: 2, say: '-57°' }];
-const nightOf = (app) => app.store.load('night', 1) ?? 0, bestOf = (app, night) => (app.store.load('best', 1) ?? {})[night];
+const nightOf = (app) => app.store.load('night', 1) ?? 0, bestOf = (app, night) => app.best({ cold: night }).time, ran = (r) => (r?.won ? `all ten valves in ${clock(r.seconds)}` : `${r?.opened ?? 0} of 10 valves`);
 
 /** Breath on the glass. The damp gathers at the bottom, and beads that got too heavy have run. */
 function fog(pane, app, thick = 0.9) {
@@ -75,22 +75,26 @@ export const screens = {
   loading(ui, pane, app) { const { ctx: c, w, h } = pane, I = pane.inner; c.fillStyle = PINK; c.fillRect(0, 0, w, h); fog(pane, app); pane.text(app.loading.say, I.x, I.b - pane.size('body') * 2, { color: IRON, max: I.w }); wipe(c, I.x, I.b - pane.size('body') * 1.2, Math.max(8, I.w * app.loading.part), pane.size('body') * 0.7, IRON, 2); },
   title(ui, pane, app) {
     const { w, h, ctx: c } = pane, I = pane.inner, up = pane.place === 'phone-up' || h > w, t = (app.env.performance.now() / 1000) % 1000, night = nightOf(app), best = bestOf(app, night);
-    fog(pane, app, 0.76); const K = app.kept, about = K ? `Still warm: ${K.open} of ${K.of} valves open.` : best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.'; ui.begin('title', { first: K ? 'goon' : 'play' });
+    fog(pane, app, 0.76); const K = app.kept, A = app.asked, sent = A && !A.played, today = app.daily();
+    const about = sent ? (A.ghost ? `They ran it at ${NIGHTS[A.options.cold ?? 0]?.say}: ${ran(A.ghost.result)}. Chase them.` : `Somebody sent you their palm house, at ${NIGHTS[A.options.cold ?? 0]?.say}.`) : K ? `Still warm: ${K.open} of ${K.of} valves open.` : today.row > 1 ? `${today.row} nights running${today.played ? '.' : '. Not yet tonight.'}` : best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.'; ui.begin('title', { first: sent ? 'asked' : K ? 'goon' : 'play' });
+    const asked = A ? [{ id: 'asked', say: 'The run you were sent', big: sent, do: () => { app.sound.play('press'); app.play(A); } }] : [], first = sent || K;
     const rows = [
-      ...(K ? [{ id: 'goon', say: 'Run on', big: true, do: () => app.goOn() }] : []),
-      { id: 'play', say: K ? 'New run' : 'Run', big: !K, do: () => { app.sound.play('press'); app.play({ options: { cold: night } }); } },
+      ...(sent ? asked : []),
+      ...(K ? [{ id: 'goon', say: 'Run on', big: !sent, do: () => app.goOn() }] : []),
+      { id: 'play', say: first ? 'New run' : 'Run', big: !first, do: () => { app.sound.play('press'); app.play({ options: { cold: night } }); } },
+      ...(sent ? [] : asked), { id: 'daily', say: `Tonight’s run, ${NIGHTS[today.options.cold].say}`, do: () => { app.sound.play('press'); app.play(today); } },
       { id: 'night', say: 'How cold', value: night, options: NIGHTS, show: (v) => NIGHTS[v].say, do: (v) => { app.sound.play('press'); app.store.save('night', 1, v); } },
       { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) },
     ];
     const line = pane.size('small') * 1.35;
     if (up) {
       const s = Math.min(w * 0.405, h * 0.24); cut(pane, 'Hot', I.x, I.y + s * 0.95, s, t); cut(pane, 'Lap', I.x + s * 0.28, I.y + s * 1.83, s, t);
-      pane.text(about, I.x + 4, I.y + s * 2.35 + line, { size: 'body', color: IRON, max: I.w - 8, lines: 2 });
-      const tall = Math.max(50, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.x + I.w * 0.24, w: I.w * 0.76, y: I.b - tall * rows.length - line * 1.6, h: tall * rows.length, right: true });
+      const said = pane.text(about, I.x + 4, I.y + s * 2.35 + line, { size: 'body', color: IRON, max: I.w - 8, lines: 2 }), under = I.y + s * 2.35 + line + said.lines.length * said.size * 1.25;
+      const tall = Math.max(50, pane.size('body') * 2.05) + 6, low = I.b - line * 1.6, high = Math.min(tall * rows.length, low - under - 14); choices(ui, pane, app, rows, { x: I.x + I.w * 0.24, w: I.w * 0.76, y: low - high, h: high, right: true });
     } else {
       const s = Math.min(h * 0.44, w * 0.27); cut(pane, 'Hot', I.x, I.b - s * 1.08, s, t); cut(pane, 'Lap', I.x + s * 0.34, I.b - s * 0.24, s, t);
-      const wide = Math.min(I.w * 0.36, pane.size('body') * 15), tall = Math.max(pane.touch ? 50 : 40, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.r - wide, w: wide, y: I.y + (pane.place === 'phone-side' ? 0 : I.h * 0.06), h: tall * rows.length + 2, right: true });
-      pane.text(about, I.r, I.b - line * 1.35, { size: 'body', align: 'right', color: IRON, max: I.w * 0.42, lines: 2 });
+      const wide = Math.min(I.w * 0.36, pane.size('body') * 15), tall = Math.max(pane.touch ? 50 : 40, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.r - wide, w: wide, y: I.y + (pane.place === 'phone-side' ? 0 : I.h * 0.06), h: Math.min(tall * rows.length + 2, I.h * (pane.place === 'phone-side' ? 1 : 0.94) - line * 3.6), right: true });
+      const px = pane.size('body'), more = Math.min(2, pane.rows(about, px, '', I.w * 0.355).length) - 1; pane.text(about, I.r, I.b - (pane.touch ? 0.2 : 1.35) * line - more * px * 1.25, { size: 'body', align: 'right', color: IRON, max: I.w * 0.355, lines: 2 });
     }
     if (app.wantsKey && !pane.touch) pane.text('Press any key for sound: a controller can’t start it', up ? I.x : I.r, I.b, { size: 'small', align: up ? 'left' : 'right', color: WARN, max: I.w * (up ? 1 : 0.45) });
   },
@@ -101,13 +105,14 @@ export const screens = {
     const thick = Math.max(13, pane.size('body') * 0.7), x0 = I.x, x1 = pane.touch ? w - pane.safe.r - 74 : I.r, y = I.y + thick * 0.3, long = x1 - x0, part = world.heat / 100, low = world.heat < 30 && Math.sin(t * 14) > 0;
     c.fillStyle = IRON; c.fillRect(x0 - 3, y - 3, long + 6, thick + 6); c.fillStyle = low ? BLUE : SNOW; c.fillRect(x0, y, long, thick); c.fillStyle = GREEN; c.fillRect(x0, y, long * part, thick);
     c.fillStyle = IRON; for (let i = 0; i <= 5; i++) c.fillRect(x0 + (long * i) / 5 - thick * 0.22, y - thick * 0.3, thick * 0.44, thick * 1.6);
-    const r = Math.min(thick * 0.95, long / 42), gap = r * 2.7; let x = x0 + thick * 1.1;
-    for (let s = 0; s < 4; s++) { for (const v of world.valves) if (v.s === s) { const mine = s === world.storey, big = mine ? 1.25 : 1, yy = y + thick + r * 2.1; c.fillStyle = IRON; c.fillRect(x - 2, y + thick, 4, r * 1.3); c.save(); c.translate(x, yy); c.scale(1, -1); if (!v.open) { c.fillStyle = SNOW; c.beginPath(); c.arc(0, 0, r * big * 1.12, 0, 7); c.fill(); } wheel(c, 0, 0, r * big * (v.main ? 1.2 : 1), v.open ? 'open' : mine ? 'shut' : 'later', v.open ? -t * 4 : 0.3, 0, true); c.restore(); x += gap * (mine ? 1.12 : 0.95); } x += gap * 0.55; }
+    const r = Math.min(thick * 0.95, long / 42), gap = r * 2.7; let x = x0 + thick * 1.1; const spots = [];
+    for (let s = 0; s < 4; s++) { for (const v of world.valves) if (v.s === s) { const mine = s === world.storey, big = mine ? 1.25 : 1, yy = y + thick + r * 2.1; c.fillStyle = IRON; c.fillRect(x - 2, y + thick, 4, r * 1.3); c.save(); c.translate(x, yy); c.scale(1, -1); if (!v.open) { c.fillStyle = SNOW; c.beginPath(); c.arc(0, 0, r * big * 1.12, 0, 7); c.fill(); } wheel(c, 0, 0, r * big * (v.main ? 1.2 : 1), v.open ? 'open' : mine ? 'shut' : 'later', v.open ? -t * 4 : 0.3, 0, true); c.restore(); spots.push([x, yy + r * 1.7]); x += gap * (mine ? 1.12 : 0.95); } x += gap * 0.55; }
+    if (app.ghost) { const [gx, gy] = spots[Math.min(9, app.ghost.world.opened)]; c.save(); c.translate(gx, gy + r * 1.9); c.scale(r * 1.15, -r * 1.15); kettle(c, { p: 1, lean: 0, squash: 0, lid: 0, step: 1 }, GONE); c.restore(); }      // under the valve the pale kettle is after
     if (pane.touch && !app.demo) { const p = app.devices.touch.layout.pause; if (p) { c.fillStyle = FOG; c.beginPath(); c.arc(p.x, p.y, 21, 0, 7); c.fill(); c.fillStyle = IRON; c.fillRect(p.x - 8, p.y - 9, 5.5, 18); c.fillRect(p.x + 2.5, p.y - 9, 5.5, 18); } }
     if (app.demo) { if (!app.demo.asked) breath(pane, 'Hot Lap. Press anything', w / 2, I.b - pane.size('body') * 0.9, I.w * 0.86); return; }
     // three things worth saying, each once, each only until it has been done
     since += dt; const seat = app.devices.seats[0], how = pane.touch ? 'Hold anywhere to whistle' : `Hold ${seat.prompt?.('steam')?.text ?? 'the button'} to whistle`;
-    const now = world.won === false ? 'Stone cold.' : world.won ? 'Every pipe is hot!' : world.whistles < 2 && t < 14 ? how : k.on === 2 && world.rode < 60 ? 'That’s your own steam, from last lap' : world.opened >= 2 && world.storey === 0 && world.rode < 12 && t > 14 ? 'Too high? Whistle under it now, then run up it next lap' : null;
+    const now = world.won === false ? 'Stone cold.' : world.won ? 'Every pipe is hot!' : app.ghost && t > 0.4 && t < 6 ? (app.ghost.own ? 'The pale kettle is your best run here' : 'The pale kettle is who sent you this') : world.whistles < 2 && t < 14 ? how : k.on === 2 && world.rode < 60 ? 'That’s your own steam, from last lap' : world.opened >= 2 && world.storey === 0 && world.rode < 12 && t > 14 ? 'Too high? Whistle under it now, then run up it next lap' : null;
     if (now !== hint) { if (now || since > 1.6) { hint = now; since = 0; } }
     if (hint) breath(pane, hint, pane.place === 'far' ? w / 2 : w / 2, pane.place === 'phone-up' ? pane.h * 0.24 : I.b - pane.size('body') * 0.9, Math.min(I.w * 0.86, 760), Math.min(1, since * 5));
   },
@@ -135,14 +140,16 @@ export const screens = {
   over(ui, pane, app, dt) {
     shown += dt; const sure = (f) => () => { if (shown > 0.6) f(); };       // a thumb still whistling doesn't skip the result
     const d = app.data ?? {}, I = pane.inner, up = pane.h > pane.w, body = pane.size('body'), night = app.begun?.options?.cold ?? 0; fog(pane, app, d.won ? 0.8 : 0.93); if (!d.won) frost(pane, 0.55);
-    ui.begin('over', { first: 'again' });
+    const g = app.ghost, chosen = app.begun?.chosen; g?.follow(Infinity, Infinity); ui.begin('over', { first: chosen ? 'same' : 'again' });
     const s = up ? I.w * 0.27 : Math.min(pane.h * 0.24, I.w * 0.15), x = I.x + (d.won ? 0 : body * 0.6), y = I.y + s * 1.05; cut(pane, d.won ? 'Piping hot' : 'Stone cold', x, y, s, 3);
-    const left = 10 - (d.opened ?? 0), said = d.won ? [`All ten valves in ${clock(d.seconds ?? 0)}, ${d.laps ?? 1} laps.`, app.record ? 'Your warmest run yet.' : bestOf(app, night) ? `Your warmest run is ${clock(bestOf(app, night))}.` : ''] : [`${d.opened ?? 0} of 10 valves open, ${left} to go.`, `You lasted ${clock(d.seconds ?? 0)} and ${d.laps ?? 1} laps.`];
+    const left = 10 - (d.opened ?? 0), said = d.won ? [`All ten valves in ${clock(d.seconds ?? 0)}, ${d.laps ?? 1} laps.`, app.beat.time ? 'Your warmest run yet.' : bestOf(app, night) ? `Your warmest run is ${clock(bestOf(app, night))}.` : ''] : [`${d.opened ?? 0} of 10 valves open, ${left} to go.`, `You lasted ${clock(d.seconds ?? 0)} and ${d.laps ?? 1} laps.`];
+    if (g?.result) { const by = g.result.seconds - d.seconds; said.splice(1, 0, d.won && g.result.won ? `${Math.abs(by).toFixed(1)} seconds ${by > 0 ? 'ahead of' : 'behind'} the pale kettle.` : `The pale kettle: ${ran(g.result)}.`); }
     said.push(`Loudest: ${d.peak ?? 60} decibels, ${loudAs(d.peak ?? 60)}.`);
     let yy = y + s * 0.62; for (const t of said) if (t) { const r = pane.text(t, x, yy + body, { color: IRON, max: I.w - body, lines: 2 }); yy += r.lines.length * r.size * 1.25 + body * 0.25; }
-    const tall = Math.max(pane.touch ? 50 : 40, body * 2.05) + 6; choices(ui, pane, app, [{ id: 'again', say: 'Again', big: true, do: sure(() => app.again()) }, { id: 'quit', say: 'Leave', do: sure(() => app.quit()) }], { x: up ? I.x + I.w * 0.3 : I.r - I.w * 0.4, w: up ? I.w * 0.7 : I.w * 0.4, y: I.b - tall * 2 - (d.won ? 0 : body * 0.8), h: tall * 2 + 2, right: true });
+    const send = () => app.share({ ghost: true, text: `${d.won ? 'All ten valves' : `${d.opened ?? 0} of 10 valves`} in ${clock(d.seconds ?? 0)} at ${NIGHTS[night].say}. Chase my kettle:` }).then((how) => { d.sent = how; });
+    const rows = [{ id: 'again', say: chosen ? 'New run' : 'Again', big: !chosen, do: sure(() => app.again()) }, { id: 'same', say: 'Chase that run', big: !!chosen, do: sure(() => app.again(true)) }, ...(app.link() ? [{ id: 'send', say: { copied: 'Copied: paste it to them', sent: 'Sent', no: 'Send it by hand:' }[d.sent] ?? 'Send it to somebody', do: sure(send) }] : []), { id: 'quit', say: 'Leave', do: sure(() => app.quit()) }]; if (chosen) rows.unshift(...rows.splice(1, 1));
+    const tall = Math.max(pane.touch ? 50 : 40, body * 2.05) + 6, from = I.b - tall * rows.length - (d.won ? 0 : body * 0.8); if (d.sent === 'no') pane.text(app.link(), I.x, I.b, { size: 'small', color: IRON, max: I.w });
+    choices(ui, pane, app, rows, { x: up ? I.x + I.w * 0.2 : I.r - I.w * 0.4, w: up ? I.w * 0.8 : I.w * 0.4, y: from, h: tall * rows.length + 2, right: true });
   },
 };
 const loudAs = (db) => (db >= 130 ? 'like a jet engine' : db >= 116 ? 'like a brass band in a lift' : db >= 104 ? 'like a chainsaw' : db >= 90 ? 'like a kettle' : 'like somebody asleep');
-/** Keeps the best time for each night. Called when the end screen opens. */
-export function keepBest(app) { const d = app.data ?? {}, night = app.begun?.options?.cold ?? 0; app.record = false; if (!d.won || app.byHand && !app.match) return; const all = app.store.load('best', 1) ?? {}; if (!all[night] || d.seconds < all[night]) { all[night] = d.seconds; app.store.save('best', 1, all); app.record = true; } }

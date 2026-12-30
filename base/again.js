@@ -124,6 +124,9 @@ export class Again {
   /** The best of these options: { time: 73.1, flies: 5, plays: 12 }. Without a word, of the play that is on, or was last. */
   best(options = null) { const { begun } = this.app; return { plays: 0, ...(this.shown?.best ?? this.book.levels[options ? this.levelOf(options) : begun?.level ?? '']) }; }
 
+  /** Bests from somewhere else, like a save from before the base kept them: take({ level: 3 }, { time: 73.1 }). Only what is better goes in. */
+  take(options, bests) { const got = (this.book.levels[this.levelOf(options)] ??= { plays: 0 }); for (const { name, way } of this.counts) { const now = bests[name]; if (now != null && way in BETTER && (got[name] === undefined || BETTER[way](now, got[name]))) got[name] = now; } this.write(); }
+
   // ---- the day ----
   today() { return this.shown?.day ?? dayOf(); }
   /** Today's challenge, for app.play(): { seed, options, day, played, best, row, days }. The day is the player's own: it is a new one when theirs begins. */
@@ -165,13 +168,16 @@ export class Again {
     const all = { ...asked.options, ...more };
     try {
       const g = this.raise({ text, seed: asked.seed, options: all, own: false }); g.follow(Infinity, Infinity); if (g.lost || !g.result) return;
-      const value = this.value(g.match); asked.ghost = { seconds: g.seconds, value }; Object.defineProperty(asked, 'tape', { value: { text, seed: asked.seed, options: all, value, own: false } });      // not for eyes, nor for JSON
+      const value = this.value(g.match); asked.ghost = { seconds: g.seconds, value, result: g.result }; Object.defineProperty(asked, 'tape', { value: { text, seed: asked.seed, options: all, value, own: false } });      // not for eyes, nor for JSON
     } catch { /* then it is a challenge without one */ }
   }
   /** Reads the address, now and whenever another link of this game is opened in the same tab. */
   open() {
-    this.asked = this.read(); this.app.env.addEventListener('hashchange', () => { this.asked = this.read(); if (this.app.screen === 'title') { this.app.ui.memory.delete('title'); this.app.go('title'); } });
+    const look = () => { this.asked = this.read(); this.fresh = !!this.asked; }; look();
+    this.app.env.addEventListener('hashchange', () => { look(); if (this.app.screen === 'title') this.app.go('title'); });
   }
+  /** The title opens. When it has a challenge that it hasn't shown yet, the focus isn't left where it was last. */
+  look() { if (this.fresh) this.app.ui.memory.delete('title'); this.fresh = false; }
   /**
    * Hands a link to the player's own sharing or clipboard. On glass the share sheet comes first, elsewhere the clipboard.
    * @returns {Promise<'sent'|'copied'|'left'|'no'>} It never throws: 'left' when they closed the sheet, 'no' where a browser allows neither, as after a press on a pad. Then show them the link.
@@ -191,7 +197,7 @@ export class Again {
    * For a view: { asked: { seed, options, ghost: { seconds, value } }, day: '2026-12-24', days: { '2026-12-23': {} }, best: { time: 73 }, beat: { time: { was: 80, now: 73 } } } as the title shows them, only to look at;
    * and `ghost: 'late'`, the same play by that robot, to run beside the view's own.
    */
-  show(view) { this.shown = { asked: view.asked ? { played: false, ghost: null, options: {}, ...view.asked } : null, best: view.best ?? null, day: view.day ?? '2026-12-24', days: view.days ?? {} }; this.beat = view.beat ?? {}; }
+  show(view) { this.shown = { asked: view.asked ? { played: false, ghost: null, options: {}, ...view.asked } : null, best: view.best ?? null, day: view.day ?? '2026-12-24', days: view.days ?? {} }; this.beat = view.beat ?? {}; this.fresh = !!view.asked; }
   /** A robot's play of a clip or view, as a ghost. Cut off before its end it is `open`: it stands still there. */
   shade(setup, bot, { seconds = this.app.game.lasts ?? 180, set } = {}) {
     const { app } = this, { game } = app, m = new Match(game, setup), t = new Tape(app.actions, m.people, m.ctx.dt), robots = app.allRobots(m, bot, setup.seed); set?.(m.world, m.ctx);

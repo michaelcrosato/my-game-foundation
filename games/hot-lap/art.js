@@ -113,11 +113,14 @@ export function wheel(c, x, y, r, state, turn, beat = 0, small = false) {
 }
 
 // ---- the kettle ----
+const WARM = { line: IRON, hot: GREEN, skin: SNOW, cold: '#c9d9ff' };
+/** The kettle that ran here before: no colour but the pink of what is behind the ice, so nobody takes it for something to stand on or bump into. */
+export const GONE = { line: FAR, hot: PALE, skin: DEW, cold: DEW };
 /**
  * Feet at 0, 0. o: { p steam left 0..1, lean, squash, lid, step (radians of the run), air, steam, cold }
  * Green up to its steam, bare white enamel above: it is its own gauge.
  */
-export function kettle(c, o) {
+export function kettle(c, o, { line: IRON, hot: GREEN, skin: SNOW, cold: ICY } = WARM) {
   const legs = (back) => {
     const t = o.step + (back ? Math.PI : 0), hx = back ? -0.2 : 0.22, hy = 0.62; let fx, fy, tip;
     if (o.steam) { fx = hx + 0.55 + Math.sin(o.step * 1.7 + (back ? 2 : 0)) * 0.12; fy = 0.2 + (back ? 0.05 : 0.22); tip = 0.7; }
@@ -134,7 +137,7 @@ export function kettle(c, o) {
   c.beginPath(); c.moveTo(-0.5, 0.2); c.quadraticCurveTo(-1, 0.22, -1.12, 0.72); c.lineTo(-1.34, 0.76); c.lineTo(-1.22, 1); c.lineTo(-0.86, 0.9); c.quadraticCurveTo(-0.82, 0.66, -0.5, 0.72); c.closePath(); c.fill(); c.stroke();
   c.strokeStyle = IRON; c.lineWidth = 0.14; c.beginPath(); c.moveTo(-0.52, 0.86); c.bezierCurveTo(-0.62, 1.95, 0.62, 1.95, 0.52, 0.86); c.stroke();   // the bail
   const body = () => { c.beginPath(); c.moveTo(-0.62, 0); c.bezierCurveTo(-0.98, 0.32, -0.76, 1.02, -0.38, 1.04); c.lineTo(0.38, 1.04); c.bezierCurveTo(0.76, 1.02, 0.98, 0.32, 0.62, 0); c.closePath(); };
-  body(); c.fillStyle = o.cold ? '#c9d9ff' : SNOW; c.fill();
+  body(); c.fillStyle = o.cold ? ICY : SNOW; c.fill();
   if (!o.cold && !o.pale) { c.save(); body(); c.clip(); c.fillStyle = GREEN; c.fillRect(-1, 0, 2, 0.02 + o.p * 1.06); c.restore(); }
   c.fillStyle = IRON; c.beginPath(); c.ellipse(-0.58, 0.16, 0.07, 0.1, 0.5, 0, TAU); c.ellipse(0.44, 0.13, 0.12, 0.05, -0.3, 0, TAU); c.fill();         // chips
   c.strokeStyle = SNOW; c.lineWidth = 0.09; c.lineCap = 'round'; c.beginPath(); c.moveTo(0.63, 0.42); c.quadraticCurveTo(0.65, 0.72, 0.45, 0.86); c.stroke();

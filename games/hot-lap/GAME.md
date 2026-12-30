@@ -30,6 +30,8 @@ Camera: from the side, twelve metres wide on an upright phone, twenty-five on a 
 
 Screens: the inside of a fogged-up window. Words are wiped into the fog with a finger, so you see the dark glasshouse through them, and they drip. Title low on the left, as high as a hand reaches, choices down the right-hand edge. In play there is no fog: heat is a length of iron pipe along the top, hot part green, with this storey's valve wheels hung on it. As you cool, frost closes in from the screen's edges.
 
+The pale kettle is a run that was here before: your best one in this ring of valves, or that of whoever sent you the link. It has only the pinks of what lies behind the ice, so nobody takes it for something to stand on, and it runs where it was at this very second, since the gallery is a ring. A small one hangs under the valve it is after. Everybody gets the same ring tonight, on one of the three nights.
+
 ## Never
 
 Neon city, night-blue ground, cyan with magenta glow, synthwave, coins, jetpack hero, spikes, distance counter, slow motion, a logo in the middle over a pulsing "tap to start". Faces on the kettle. Parchment, orange, serif letters, paper labels, old Europe, wood or cloth (the last four games). Gradients that pretend to be light.

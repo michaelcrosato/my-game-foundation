@@ -110,7 +110,7 @@ export class App {
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
     this.behind = screen === 'title' && !!this.game.behind && !!this.show;
     if (this.behind) this.playBehind();
-    if (screen === 'title') { this.pane.cut(); if (!this.behind) this.tape = this.ghost = null; this.keeper.look(); }
+    if (screen === 'title') { this.pane.cut(); if (!this.behind) this.tape = this.ghost = null; this.keeper.look(); this.records.look(); }
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
   }
@@ -127,7 +127,7 @@ export class App {
     this.go('play'); this.enter();
   }
   // ---- the same game again: base/again.js ----
-  /** The challenge that the page's address asks for, for a title to offer first: { seed, options, ghost: { seconds, value } | null, played }, or null. app.play(app.asked) starts it. */
+  /** The challenge that the page's address asks for, for a title to offer first: { seed, options, ghost: { seconds, value, result } | null, played }, or null. app.play(app.asked) starts it. */
   get asked() { return this.records.shown ? this.records.shown.asked : this.records.asked; }
   /** What the play that just ended was better at than any before: { time: { was, now } }. Empty when nothing. */
   get beat() { return this.records.beat; }

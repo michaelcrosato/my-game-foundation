@@ -37,7 +37,7 @@ export const plain = {
   title(ui, pane, app) {
     const I = sheet(pane, app.game.title);
     ui.begin('title');
-    const k = app.kept, list = [...(k ? [{ id: 'goon', say: `Go on, after ${Math.floor(k.seconds / 60)}:${String(Math.floor(k.seconds % 60)).padStart(2, '0')}`, do: () => app.goOn() }] : []), { id: 'play', say: 'Play', do: () => app.play() }, ...((app.game.seats?.most ?? 1) > 1 ? [{ id: 'together', say: 'Play together', do: () => app.lobby() }] : []), { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
+    const k = app.kept, a = app.asked, list = [...(a ? [{ id: 'asked', say: `The one you were sent${a.ghost ? `, ${a.ghost.seconds.toFixed(1)} s long` : ''}`, do: () => app.play(a) }] : []), ...(k ? [{ id: 'goon', say: `Go on, after ${Math.floor(k.seconds / 60)}:${String(Math.floor(k.seconds % 60)).padStart(2, '0')}`, do: () => app.goOn() }] : []), { id: 'play', say: 'Play', do: () => app.play() }, ...(app.game.daily ? [{ id: 'daily', say: `Today's, ${app.daily().row} days running`, do: () => app.play(app.daily()) }] : []), ...((app.game.seats?.most ?? 1) > 1 ? [{ id: 'together', say: 'Play together', do: () => app.lobby() }] : []), { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
     rows(ui, pane, app, list, I.top, I.b - 40);
     if (app.wantsKey) pane.text('Press any key once for sound', I.x, I.b, { size: 'small', color: G.dim, max: I.w });
   },
@@ -80,7 +80,8 @@ export const plain = {
     const lines = Object.entries(app.data ?? {}).filter(([, v]) => typeof v !== 'object').map(([k, v]) => `${k}: ${typeof v === 'number' ? +v.toFixed(1) : v}`);
     pane.text(lines.join('   '), I.x, I.top, { color: G.ink, max: I.w, lines: 2 });
     ui.begin('over', { first: 'again' });
-    rows(ui, pane, app, [{ id: 'again', say: 'Again', do: () => app.again() }, { id: 'quit', say: 'Leave', do: () => app.quit() }], I.top + pane.size('body') * 3, I.b);
+    const send = () => app.share({ ghost: true }).then((how) => { if (app.data) app.data.sent = how === 'no' ? app.link() : how; });
+    rows(ui, pane, app, [{ id: 'again', say: 'Again', do: () => app.again() }, ...(app.game.ghost ? [{ id: 'same', say: 'The very same again', do: () => app.again(true) }] : []), { id: 'send', say: 'Send it to somebody', do: send }, { id: 'quit', say: 'Leave', do: () => app.quit() }], I.top + pane.size('body') * 3, I.b);
   },
   other(ui, pane, app) { sheet(pane, `No screen called "${app.screen}"`); },
   /** The touch controls as grey rings. A game draws its own from app.devices.touch.layout and sets drawsTouch: true. */

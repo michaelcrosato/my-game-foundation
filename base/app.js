@@ -13,6 +13,7 @@ import { Sharp } from './sharp.js';
 import { Sound } from './sound.js';
 import { Store, SETTINGS } from './store.js';
 import { Keeper } from './keep.js';
+import { Again } from './again.js';
 import { plain, devScreen } from './plain.js';
 import { makeRng } from './rng.js';
 import { rehearse } from './rehearse.js';
@@ -34,7 +35,7 @@ export class App {
     this.errors = []; this.plain = new Set(); this.notice = null;
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
-    this.sharp = 1; this.eyes = new Sharp(); this.hush = false; this.keeper = new Keeper(this, stamp);
+    this.sharp = 1; this.eyes = new Sharp(); this.hush = false; this.keeper = new Keeper(this, stamp); this.tape = this.ghost = null; this.records = new Again(this);
     this.cold = !!env.__cold;                                // the tools that look at one moment build nothing ahead: they have no graphics card, and time to wait
   }
 
@@ -68,7 +69,7 @@ export class App {
       this.fit();
       const show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
       await rehearse(this, show); this.show = show;
-      await this.tell('Ready', 1); this.stage.loaded = true;
+      await this.tell('Ready', 1); this.stage.loaded = true; this.records.open();
       this.eyes.rest(2000); this.go('title');
     } catch (e) { this.fail(e); }
     return this;
@@ -109,21 +110,31 @@ export class App {
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
     this.behind = screen === 'title' && !!this.game.behind && !!this.show;
     if (this.behind) this.playBehind();
-    if (screen === 'title') { this.pane.cut(); this.keeper.look(); }
+    if (screen === 'title') { this.pane.cut(); if (!this.behind) this.tape = this.ghost = null; this.keeper.look(); }
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
   }
   /** game.behind names a clip that robots play, without a sound, behind the title. The show draws it like any play. */
   playBehind() { const clip = this.game.clips?.[this.game.behind]; if (!clip) { this.behind = false; return; } const match = new Match(this.game, this.clipSetup(clip)); clip.set?.(match.world, match.ctx); this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); }
   /** Starts a new play. */
-  play({ seed = this.newSeed(), options = {}, seats = null } = {}) {
+  play({ seed, options = {}, seats = null } = {}) {
+    const chosen = seed !== undefined, day = chosen ? this.records.isDaily(seed, options) : undefined; if (!chosen) seed = this.newSeed();      // chosen: it may be played again, so a ghost of it is worth keeping
     this.demo = null; this.notice = null; this.keeper.drop();
     this.devices.joining = this.devices.shared && !!this.game.seats?.dropIn;   // nobody joins half way unless the game says so
     const count = seats ?? (this.devices.shared ? this.devices.seats.length : 1);
-    this.begun = { seed, options, seats: count }; this.stand = null;
+    this.begun = { seed, options, seats: count, chosen, day }; this.stand = null;
     this.begin(new Match(this.game, { seed, options: { ...this.game.optionsFor?.(this), ...options }, seats: count, numbers: this.numbers }));
     this.go('play'); this.enter();
   }
+  // ---- the same game again: base/again.js ----
+  /** The challenge that the page's address asks for, for a title to offer first: { seed, options, ghost: { seconds, value } | null, played }, or null. app.play(app.asked) starts it. */
+  get asked() { return this.records.shown ? this.records.shown.asked : this.records.asked; }
+  /** What the play that just ended was better at than any before: { time: { was, now } }. Empty when nothing. */
+  get beat() { return this.records.beat; }
+  best(options) { return this.records.best(options); }
+  daily() { return this.records.daily(); }
+  link(what) { return this.records.link(what); }
+  share(what) { return this.records.share(what); }
   /** What was kept of a play that stopped in the middle: { seconds, when, people, options, ...game.keptAs(world) }, or null. base/keep.js says when. */
   get kept() { return (this.keeper.shown ?? this.keeper).about; }
   /**
@@ -138,7 +149,7 @@ export class App {
     const { match, robots, begun, offers } = got;
     this.demo = this.stand = this.notice = null; this.begun = begun;
     if (match.people > 1) devices.shareAgain(match.people, devices.seats[0].device); else if (devices.shared) devices.share(false);
-    this.begin(match, robots); this.real = true;
+    this.begin(match, robots, { got }); this.real = true;
     offers.forEach((list, i) => { for (const [action, words] of list) devices.seats[i]?.offer(action, words); });
     if (paused) { devices.wantsMouse = false; this.ui.owner = null; this.go('pause'); } else this.resume();
     return true;
@@ -146,12 +157,13 @@ export class App {
   /** Several players on one screen: opens the lobby, where a press on any free device joins. */
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
-  begin(match, robots = null) { this.pane.cut(); this.match = match; this.real = !robots; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  /** `got`: it was kept, and goes on. `ghost`: runs beside a view. */
+  begin(match, robots = null, { got = null, ghost = null } = {}) { this.pane.cut(); this.match = match; this.real = !robots; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); this.tape = null; this.ghost = ghost; if (got || !robots) this.records.begin(match, got); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
   /** Another play with the same people and options. again(true) is the very same one: the same seed. */
   again(same = false) { this.play({ ...(same ? { seed: this.begun?.seed } : {}), options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
   enter() {
-    for (const s of this.devices.seats) s.swallow();
+    for (const s of this.devices.seats) s.swallow(); this.tape?.lift();
     this.clock.rest(); this.ui.owner = null; this.notice = null;
     const mouse = Object.values(this.actions).some((a) => a.kind === 'look' && a.mouse) && kindOf(this.devices.seats[0].device) !== 'touch';
     this.devices.wantsMouse = mouse;
@@ -178,7 +190,10 @@ export class App {
   get wantsKey() { return this.sound.waiting && kindOf(this.devices.seats[0].device) === 'pad'; }
   /** Is there a controller, or could there be? A phone without one needn't hear about it. */
   get padAbout() { return this.devices.pads.size > 0 || kindOf(this.devices.seats[0].device) !== 'touch'; }
-  set(id, value) { this.settings[id] = value; this.store.save('settings', 1, this.settings); this.sound.level(); this.game.onSetting?.(id, value, this); }
+  set(id, value) {
+    this.settings[id] = value; this.store.save('settings', 1, this.settings); this.sound.level(); if (!this.game.onSetting) return;
+    const was = this.tape && this.match.hash(); this.game.onSetting(id, value, this); if (was && this.match.hash() !== was) this.tape = null;      // the game changed the world: no press says so
+  }
   /** The Controls screen's rows: what each action is on the keyboard and mouse, and on a controller. */
   controlRows() {
     const names = (a, d) => (a.by[d] ? names(this.actions[a.by[d]], d) : buttonsOf(a, d).map((id) => nameOf(id, this.settings.symbols)));
@@ -206,8 +221,8 @@ export class App {
     for (const id of Object.values(fresh).flatMap((a) => a.keys ?? [])) this.devices.bound.add(id);
     this.store.save('buttons', 1, this.changed);
   }
-  setNumber(name, value) { this.numbers[name] = value; }
-  resetNumbers() { Object.assign(this.numbers, plainNumbers(this.game.numbers)); }
+  setNumber(name, value) { this.numbers[name] = value; this.records.off(); }
+  resetNumbers() { this.records.off(); Object.assign(this.numbers, plainNumbers(this.game.numbers)); }
 
   // ---- time ----
   loop() {
@@ -235,14 +250,16 @@ export class App {
     if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
     if ((this.screen === 'play' || (this.behind && this.screen === 'title')) && this.match && !this.held) this.clock.advance(dt);
     if (this.screen === 'title' && this.game.clips && this.still > 10) this.startDemo();
+    if (this.ghost && this.ghost.tick < this.match?.tick) this.records.run(this.match.tick);      // a play was taken up again, and its ghost has to catch up
     this.keepSharp(seconds * 1000);
     this.paint(dt);
   }
   step() {
     const m = this.match;
     if (!m) return;
-    const seats = Array.from({ length: m.count }, (_, i) => { const robot = this.rivals?.[i] ?? this.stand?.[i]; return robot ? robot.intent(m) : (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt); });
-    const events = m.step(seats);
+    if (this.stand) this.tape = null;
+    const seats = Array.from({ length: m.count }, (_, i) => { const robot = this.rivals?.[i] ?? this.stand?.[i]; if (robot) return robot.intent(m); const it = (this.devices.seats[i] ?? this.spare(i)).sample(m.ctx.dt); return this.tape ? this.records.hear(i, it) : it; });
+    const events = m.step(seats); this.tape?.heard(events); if (this.ghost) this.records.run(m.tick); if (m.result) this.records.end(m);
     for (const [i, action, words] of m.offers) this.devices.seats[i]?.offer(action, words);
     for (const e of events) { this.show?.on?.[e.name]?.(e, this); this.hear(e); }
     this.show?.stepped?.(m.world, false);
@@ -353,7 +370,7 @@ export class App {
     const bare = ['title', 'settings', 'controls', 'lobby', 'play', 'pause', 'over', 'dev'].includes(name) || this.game.screens?.[name] ? { screen: name, match: ['play', 'pause', 'over', 'dev'].includes(name) } : null;
     const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
     if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys({ ...this.game.views, ...this.game.screens }).join(', ')}`);
-    this.demo = null; this.stand = null; this.errors.length = 0; this.keeper.show(v.kept);
+    this.demo = null; this.stand = null; this.errors.length = 0; this.keeper.show(v.kept); this.records.show(v);
     const screen = v.screen ?? 'play', data = v.data ?? null;
     if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; this.go(screen, data); }
     else {
@@ -375,9 +392,9 @@ export class App {
     const [match, robots] = fresh();
     this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
     // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough
-    this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })));
+    this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })), { ghost: v.ghost ? this.records.shade(setup, v.ghost, v) : null });
     this.hurrying = this.arriving = true;                      // arriving: the end screen waits, however long after the end the moment is
-    while (match.tick < did.length - LEAD && runs(match)) { for (const e of match.step(this.rivals.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.show?.stepped?.(match.world, false); }
+    while (match.tick < did.length - LEAD && runs(match)) { for (const e of match.step(this.rivals.map((r) => r.intent(match)))) this.show?.on?.[e.name]?.(e, this); this.ghost?.follow(match.tick); this.show?.stepped?.(match.world, false); }
     this.hurrying = false;
     this.go('play', data);
     const { held, quiet } = this; this.held = false; this.quiet = this.sound.deaf = true;

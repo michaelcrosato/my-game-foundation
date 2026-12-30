@@ -22,7 +22,10 @@ function round(x, y) {                                    // a stick's dead midd
   return [(x / len) * out, (y / len) * out];
 }
 
-/** What one player wants during one step. Plain data inside, so it can be recorded, sent and played back. */
+/** The actions that the game does by itself for a touch player: all with touch: { auto }, less those that have a button while touch help is off. */
+export const autosOf = (actions, helped) => Object.values(actions).filter((a) => a.touch?.auto && !(a.touch.size && !helped)).map((a) => a.name);
+
+/** What one player wants during one step. Plain data inside, so it can be recorded, sent and played back: tape.js. */
 export class Intent {
   constructor(data = {}) { this.data = { b: {}, s: {}, l: {}, a: {}, p: {}, d: 'keys', h: 0, ...data }; }
   /** 'pad', 'keys' or 'touch' */
@@ -168,7 +171,7 @@ export class Seat {
     const it = new Intent(), D = it.data;
     D.d = kindOf(this.device) ?? 'keys';
     D.h = D.d === 'touch' && this.settings.assists !== false ? 1 : 0;
-    if (D.d === 'touch') { const o = Object.values(this.actions).filter((a) => a.touch?.auto && !(a.touch.size && !D.h)).map((a) => a.name); if (o.length) D.o = o; }
+    if (D.d === 'touch') { const o = autosOf(this.actions, D.h); if (o.length) D.o = o; }
     for (const act of Object.values(this.actions)) {
       const name = act.name;
       if (act.kind === 'button') {

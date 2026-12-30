@@ -39,7 +39,7 @@ export class Keeper {
     this.since = 0;
     if (!m) return;
     const people = app.devices.seats.slice(0, m.people), when = Date.now();
-    const data = { stamp: this.stamp, when, begun: app.begun, play: m.plain(), offers: people.map((s) => [...s.offers]) };
+    const data = { stamp: this.stamp, when, begun: app.begun, play: m.plain(), offers: people.map((s) => [...s.offers]), ...(app.tape ? { tape: { text: app.tape.text, sum: app.tape.sum } } : {}) };      // its presses so far go along, so that it can still become a ghost
     const text = write({ v: FORM, data: { ...data, minds: app.rivals.map((r) => r?.plain() ?? null) } }) ?? write({ v: FORM, data });   // a mind may hold what can't be written down: then it thinks afresh
     if (!text || text.length > MOST || !app.store.put(NAME, text)) return;
     this.about = this.tell(m, when); this.fresh = true;

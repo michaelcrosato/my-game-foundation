@@ -19,9 +19,9 @@ const BIG = { ...BIPED, tall: 1.5, leg: 0.3, girth: 0.17, hips: 0.2, shoulders: 
 const on = (v) => (t) => { const h = Math.abs(v) / 30; return { z: t < h ? -Math.sign(v) * 15 * t * t : -v * (t - h / 2) }; }, then = (f, more) => (t) => ({ ...f(t), ...more(t) });
 const speed = (list) => { let z = 0, last = 0, v = 0; return (t) => { const to = list.reduce((a, [at, w]) => (t >= at ? w : a), 0), most = 40 * (t - last); v += max(-most, min(most, to - v)); z += v * (t - last); last = t; return { z: -z }; }; };
 export const SCENES = {
-  walk: { go: on(1.4), from: 2, every: 5, n: 14 }, creep: { go: on(0.35), from: 3, every: 14, n: 10 }, jog: { go: on(2.6), from: 2, every: 4, n: 10 }, run: { go: on(4.2), from: 2, every: 3, n: 12 }, sprint: { go: on(8), from: 2, every: 2, n: 12 },
+  walk: { go: on(1.4), from: 2, every: 5, n: 14 }, creep: { go: on(0.35), from: 3, every: 14, n: 10 }, jog: { go: on(2.6), from: 2, every: 4, n: 10 }, run: { go: on(4.2), from: 2, every: 3, n: 14 }, sprint: { go: on(8), from: 2, every: 2, n: 12 },
   front: { go: on(1.4), from: 2, every: 6, n: 10, cam: PI * 0.92 }, runfront: { go: on(4.2), from: 2, every: 3, n: 12, cam: PI * 0.92 },
-  start: { go: () => speed([[0.5, 4.5], [1.6, 0]]), made: true, from: 0.42, every: 6, n: 18 },
+  start: { go: () => speed([[0.5, 4.5], [1.6, 0]]), made: true, from: 0.47, every: 5, n: 21 },
   turn: { go: () => (t) => ({ face: t < 0.4 ? 0 : t < 1.7 ? PI * 0.9 : -PI * 0.5 }), made: true, from: 0.3, every: 7, n: 16, cam: PI * 0.8 }, spin: { go: (t) => ({ face: t * 2.4 }), from: 1, every: 8, n: 12, cam: PI * 0.8 },
   corner: { go: () => { let x = 0, z = 0, f = 0, l = 0; return (t) => { const h = t - l; l = t; f = t < 1 ? 0 : min(PI, (t - 1) * 4); x += sin(f) * 4.2 * h; z -= cos(f) * 4.2 * h; return { x, z, face: f }; }; }, made: true, from: 0.9, every: 5, n: 14, cam: 0.25, down: 0.35 },
   side: { go: (t) => ({ x: -on(1.3)(t).z }), from: 2, every: 6, n: 12, cam: PI }, sidefast: { go: (t) => ({ x: -on(4)(t).z }), from: 2, every: 3, n: 12, cam: PI }, back: { go: on(-1.2), from: 2, every: 6, n: 11 },
@@ -36,7 +36,7 @@ export const SCENES = {
   thin: { build: THIN, go: on(1.5), from: 2, every: 6, n: 11 }, round: { build: BIG, go: on(1.2), from: 2, every: 5, n: 11 }, child: { build: CHILD, go: on(1.4), from: 2, every: 4, n: 11 }, childrun: { build: CHILD, go: on(3.4), from: 2, every: 3, n: 11 }, roundfront: { build: BIG, go: on(1.2), from: 2, every: 5, n: 11, cam: PI * 0.9 },
   swagger: { how: { swagger: 1, bounce: 0.7 }, go: on(1.4), from: 2, every: 6, n: 11, cam: PI * 0.88 }, timid: { how: { timid: 1 }, go: on(1), from: 2, every: 6, n: 11, cam: PI * 0.7 }, tired: { how: { tired: 1, bounce: 0.1 }, go: on(0.9), from: 2, every: 8, n: 11 },
   beast: { build: BEAST, go: on(0.9), from: 2, every: 6, n: 12 }, trot: { build: BEAST, go: on(2.2), from: 2, every: 3, n: 12 }, gallop: { build: BEAST, go: on(6), from: 2, every: 2, n: 14 }, beaststart: { build: BEAST, go: () => speed([[0.5, 4.5], [1.6, 0]]), made: true, from: 0.45, every: 6, n: 16 }, beastturn: { build: BEAST, go: () => (t) => ({ face: t < 0.4 ? 0 : PI * 0.8 }), made: true, from: 0.35, every: 6, n: 14, cam: PI * 0.75, down: 0.3 },
-  bird: { build: BIRD, go: on(0.5), from: 2, every: 5, n: 10 }, fly: { build: BIRD, go: (t) => { const y = max(0, min(1.2, (t - 0.8) * 1.6)); return { z: -max(0, t - 0.6) * 3, y, ground: y <= 0 }; }, from: 0.7, every: 4, n: 16 }, bug: { build: BUG, go: on(0.35), from: 2, every: 3, n: 12, cam: PI * 0.75, down: 0.5 },
+  bird: { build: BIRD, go: on(0.5), from: 2, every: 5, n: 10 }, fly: { build: BIRD, go: (t) => { const y = max(0, min(1.2, (t - 0.8) * 1.6)); return { z: -max(0, t - 0.6) * 3, y, ground: y <= 0 }; }, from: 0.7, every: 3, n: 18, zoom: 0.62, cam: PI * 0.75, down: 0.15 }, bug: { build: BUG, go: on(0.35), from: 2, every: 3, n: 12, cam: PI * 0.75, down: 0.5 },
 };
 
 /** Balls, shaded and hidden behind each other by depth: enough of a renderer to judge a pose. */
@@ -47,11 +47,11 @@ class Clay {
   end() { this.x.putImageData(this.img, 0, 0); return this.x; }
 }
 export function film(name, o = SCENES[name]) {
-  const b = new Body(o.build ?? BIPED, { seed: o.seed ?? 3, ...(o.how ?? {}) }), go = o.made ? o.go() : o.go, floorAt = o.floor ?? null, cells = [], yaw = o.cam ?? PI / 2, tilt = o.down ?? 0.08, L = limbs(b), T = b.size.T, scale = b.size.n === 2 && !b.size.wing ? (H * 0.8) / (T * 1.05) : (W * 0.8) / (T * (b.size.four ? 2.3 : b.size.bug ? 5.5 : 3.6)); let frame = 0; const first = round(o.from * 60), hits = [...(o.at ?? [])];
+  const b = new Body(o.build ?? BIPED, { seed: o.seed ?? 3, ...(o.how ?? {}) }), go = o.made ? o.go() : o.go, floorAt = o.floor ?? null, cells = [], yaw = o.cam ?? PI / 2, tilt = o.down ?? 0.08, L = limbs(b), T = b.size.T, scale = (b.size.n === 2 && !b.size.wing ? (H * 0.8) / (T * 1.05) : (W * 0.8) / (T * (b.size.four ? 2.2 : b.size.bug ? 5.5 : 1.9))) * (o.zoom ?? 1); let frame = 0; const first = round(o.from * 60), hits = [...(o.at ?? [])];
   for (let i = 0; cells.length < o.n; i++) {
     const t = i * dt, now = { x: 0, y: 0, z: 0, face: 0, ground: true, ...go(t) }; if (floorAt && now.ground) now.y = floorAt(now.x, now.z); while (hits.length && t >= hits[0][0]) hits.shift()[1](b); b.step(dt, now, floorAt);
     if (i < first || (i - first) % o.every) continue;
-    const clay = new Clay(W, H), c = cos(yaw), s = sin(yaw), cd = cos(tilt), sd = sin(tilt), at = { x: now.x, y: now.y * (o.floor ? 1 : 0), z: now.z }, P = (p) => { const x = p.x - at.x, y = p.y - at.y, z = p.z - at.z, r = x * c + z * s, d = -(x * s - z * c); return [W / 2 + r * scale, H * 0.9 - (y * cd - d * sd) * scale, (d * cd + y * sd) * scale]; }; clay.begin();
+    const clay = new Clay(W, H), c = cos(yaw), s = sin(yaw), cd = cos(tilt), sd = sin(tilt), at = { x: now.x, y: now.y * (o.floor || b.size.wing ? 1 : o.rise ?? 0.7), z: now.z }, P = (p) => { const x = p.x - at.x, y = p.y - at.y, z = p.z - at.z, r = x * c + z * s, d = -(x * s - z * c); return [W / 2 + r * scale, H * (b.size.bug ? 0.7 : 0.9) - (y * cd - d * sd) * scale, (d * cd + y * sd) * scale]; }; clay.begin();
     // ground: dots that stand still in the world, 25 cm apart
     const g0 = b.size.T > 1 ? 0.25 : 0.1, n = ceil(W / scale / g0 / 1.6); for (let gx = -n; gx <= n; gx++) for (let gz = -n; gz <= n; gz++) { const x = (round(at.x / g0) + gx) * g0, z = (round(at.z / g0) + gz) * g0, y = floorAt ? floorAt(x, z) : 0, p = P({ x, y, z }); if (Math.abs((round(at.x / g0) + gx) % 4) + Math.abs((round(at.z / g0) + gz) % 4) === 0) clay.ball(p[0], p[1], p[2] - 40, 2.6, 60); else if (yaw % PI ? gx === 0 || o.down : gz === 0 || o.down) clay.ball(p[0], p[1], p[2] - 40, 1.3, 90); }
     if (floorAt) for (let k = -60; k <= 60; k++) { const z = at.z + k * 0.02 * T, p = P({ x: at.x, y: floorAt(at.x, z), z }); clay.ball(p[0], p[1] + 2, p[2] - 60, 2, 120); }

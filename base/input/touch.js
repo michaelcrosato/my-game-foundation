@@ -84,16 +84,16 @@ export class Touch {
     if (!this.puller && Object.values(this.actions).some((a) => a.touch === 'pull')) { this.puller = f; seat.pullFrom(x, y, Math.min(96, Math.min(w, h) * 0.24)); }
     const whole = Object.values(this.actions).find((a) => a.touch?.hold);
     if (whole?.touch.hold === 'still') { f.rests = whole.name; f.seat = seat; }                   // it holds once the finger has rested there: until then it may be a drag
-    else if (whole) { this.hold(f, whole.name, seat); return; }   // one thumb, anywhere on the glass
+    else if (whole) { this.lead(f, seat); f.glass = true; this.hold(f, whole.name, seat); return; }   // one thumb, anywhere on the glass
     if (Object.values(this.actions).some((a) => a.touch === 'drag')) f.role = 'drag';
     this.lead(f, seat);
   }
   /** Once a frame: a finger that has lain still long enough is holding what is under it. */
-  tick(t) { for (const f of this.fingers.values()) if (f.rests && t - f.t >= 170) { const { rests, seat } = f; f.rests = null; this.lead(f, seat); this.hold(f, rests, seat); } }
+  tick(t) { for (const f of this.fingers.values()) if (f.rests && t - f.t >= 170) { const { rests, seat } = f; f.rests = null; this.lead(f, seat); f.glass = true; this.hold(f, rests, seat); } }
   /** A finger takes a button. A second one on the same button is a new press, and the button stays down till the last lifts. */
   hold(f, name, seat) { f.role = 'button'; f.name = name; seat.set(`touch:${name}`, 0, 'touch', true); seat.set(`touch:${name}`, 1, 'touch', true); }
-  /** Where a game has a pointer, a finger on open glass moves it. */
-  lead(f, seat) { if ((this.points ??= Object.values(this.actions).some((a) => a.kind === 'point')) && f.role !== 'stick' && f.role !== 'button') { seat.pointer.x = f.x / this.layout.w; seat.pointer.y = f.y / this.layout.h; } }
+  /** Where a game has a pointer, a finger on open glass moves it, also while it holds something: that is how a thing is dragged. */
+  lead(f, seat) { if ((this.points ??= Object.values(this.actions).some((a) => a.kind === 'point')) && f.role !== 'stick' && (f.role !== 'button' || f.glass)) { seat.pointer.x = f.x / this.layout.w; seat.pointer.y = f.y / this.layout.h; } }
   move(id, x, y, seat) {
     const f = this.fingers.get(id);
     if (!f) return;

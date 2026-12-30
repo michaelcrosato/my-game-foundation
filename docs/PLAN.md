@@ -25,15 +25,15 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 | I3 | Sharpness that drops for good after a hidden or throttled tab | one game ended at 61% on a strong card | a test; it climbs back |
 | I4 | Upright screens: a title across the giant's face, half a screen of bare floor, lines cut with "…" | half of all players hold a phone upright, and strangers marked it down in rounds 2 and 4 | the check names each; pictures before and after |
 | I5 | The same strangers' pass for both sides | tells what the foundation adds and what the pass adds | picks on two pairs after a pass each |
-| I6 | Looks: still the line the rivals win | 14 of 26 picks went to the rival on looks | the looks line of the picks |
-| I7 | Cheaper builds | about 500,000 tokens a game; his Gecam engine cut its games' new tokens to 38% of a build without it | tokens a game, before and after |
+| I6 | Looks: still the line the rivals win | 18 of 26 picks went to the rival on looks | the looks line of the picks |
+| I7 | Cheaper builds | about 500,000 tokens a game; the owner's Gecam engine cut its games' new tokens to 38% of a build without it | tokens a game, before and after |
 
 ## Extend: what it can't do yet
 
 | | What | Why it matters | Judged by |
 |---|---|---|---|
 | E1 | **Stop and go on:** a play that is still there after the page was closed | "in line at the shop" and "half an hour" both ask for it, phones close tabs, and no game had it. The world is plain data, so the base can do it for every game | a test over all games; the title says "Go on" |
-| E2 | **Bodies:** people and animals that walk, turn, reach and fall, seen up close | missing, and in half of all games; his Geco engine lost its looks and motion lines on it until it was fixed | a shelf part without a look; one fresh 3D game with a cast; the feel and looks lines |
+| E2 | **Bodies:** people and animals that walk, turn, reach and fall, seen up close | missing, and in half of all games; the owner's Geco engine lost its looks and motion lines on it until it was fixed | a shelf part without a look; one fresh 3D game with a cast; the feel and looks lines |
 | E3 | **Things that fall, stack and topple** | nothing here can do a pile, a tower or a ragdoll | a shelf part, plain data, same on every machine; a fresh game made of it |
 | E4 | **Crowds:** hundreds of one shape | two games wrote it by hand, so it has earned the shelf | both games use the part and look the same |
 | E5 | **Kinds never tried:** first person, words or cards, a story with people who talk, a sport against a friend | sixteen games, and none of these | one fresh game each, against a rival |

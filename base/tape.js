@@ -17,16 +17,17 @@ const MOST = 60 * 60 * 20;                                 // steps. Nobody race
 const DEVICES = ['keys', 'pad', 'touch'], R = Math.SQRT1_2, WAYS = [[0, 0], [1, 0], [R, R], [0, 1], [-R, R], [-1, 0], [-R, -R], [0, -1], [R, -R]];   // what keys can do with a stick, exactly: rules may tell a key by it
 
 class Out {
-  constructor() { this.b = []; }
+  constructor(from = '') { this.done = from; this.b = []; }
   /** A whole number from 0, seven bits to a byte. */
   u(n) { while (n > 127) { this.b.push((n % 128) + 128); n = Math.floor(n / 128); } this.b.push(n); }
   /** One that may be below 0. */
   s(n) { this.u(n < 0 ? -2 * n - 1 : 2 * n); }
   word(t) { const b = new TextEncoder().encode(t); this.u(b.length); this.b.push(...b); }
-  get text() { let t = ''; for (let i = 0; i < this.b.length; i += 4096) t += String.fromCharCode(...this.b.slice(i, i + 4096)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  /** All of it, a letter for each byte. What is done stays done, so that asking again costs nothing: a play is written down every ten seconds. */
+  get all() { for (let i = 0; i < this.b.length; i += 4096) this.done += String.fromCharCode(...this.b.slice(i, i + 4096)); this.b.length = 0; return this.done; }
 }
 class In {
-  constructor(text) { this.b = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)); this.at = 0; }
+  constructor(text) { this.all = atob(text.replace(/-/g, '+').replace(/_/g, '/')); this.b = Uint8Array.from(this.all, (c) => c.charCodeAt(0)); this.at = 0; }
   u() { let n = 0; for (let k = 1; k < 2 ** 50; k *= 128) { const x = this.b[this.at++]; if (x === undefined) break; n += (x % 128) * k; if (x < 128) return n; } throw new Error('This tape is torn.'); }
   s() { const n = this.u(); return n % 2 ? -(n + 1) / 2 : n / 2; }
   word() { const n = this.u(); this.at += n; return new TextDecoder().decode(this.b.slice(this.at - n, this.at)); }
@@ -65,7 +66,7 @@ const differ = (a, b) => a.length !== b.length || a.some((v, i) => v !== b[i]);
 class Hand {
   constructor(actions) {
     this.actions = actions; this.lines = [{ name: '', kind: 'hands', side: 'd' }, ...Object.values(actions).map(({ name, kind }) => ({ name, kind, side: { button: 'b', stick: 's', look: 'l', aim: 'a', point: 'p' }[kind] }))];
-    for (const l of this.lines) Object.assign(l, KINDS[l.kind], { now: KINDS[l.kind].rest, list: [], last: 0 }); this.lift();
+    for (const l of this.lines) Object.assign(l, KINDS[l.kind], { now: KINDS[l.kind].rest, list: null, o: new Out(), count: 0, last: 0, was: KINDS[l.kind].rest }); this.lift();       // o: what is written of it, up to its `last` change, the `count`th, from which it `was` so
   }
   /** A menu was open: what is still held down was pressed for nobody, and counts from now. */
   lift() { for (const l of this.lines) { l.down = false; l.held = 0; } }
@@ -102,7 +103,7 @@ export class Tape {
       else if (l.kind === 'look') now = v ? [whole(v[0], TURN), whole(v[1], TURN)] : l.rest;
       else if (l.kind === 'point') { if (v) { now = l.from(v); if (!l.known) l.now = []; l.known = true; } }
       else now = l.from(v ?? (l.kind === 'stick' ? WAYS[0] : null), l.now);
-      if (differ(now, l.now)) { l.list.push([this.steps, now]); l.now = now; }
+      if (differ(now, l.now)) { l.put(l.o, this.steps - l.last, now, l.was); l.last = this.steps; l.count++; l.now = l.was = now; }
     }
     return hand.intent(this.dt);
   }
@@ -115,8 +116,8 @@ export class Tape {
   get text() {
     const o = new Out(); o.u(FORM); o.u(this.hands.length); o.u(this.steps);
     o.u(this.lifts.length); this.lifts.forEach((t, i) => o.u(t - (this.lifts[i - 1] ?? 0))); for (const m of this.marks) o.b.push(m);
-    for (const h of this.hands) for (const l of h.lines) { o.u(l.list.length); let at = 0, was = l.rest; for (const [t, now] of l.list) { l.put(o, t - at, now, was); at = t; was = now; } }
-    return o.text;
+    for (const h of this.hands) for (const l of h.lines) { o.u(l.count); o.done = o.all + l.o.all; }
+    return btoa(o.all).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
   /** Throws when it can't be read. The tape can be played, or gone on with. */
   static from(text, actions, dt) {
@@ -124,12 +125,12 @@ export class Tape {
     const people = i.u(); if (!(people > 0 && people < 9)) throw new Error('This tape is torn.');
     const t = new Tape(actions, people, dt); t.steps = i.u(); if (t.long) throw new Error('This tape is too long.');
     for (let n = i.u(), at = 0; n > 0; n--) t.lifts.push(at += i.u()); for (let n = Math.floor(t.steps / MARK); n > 0; n--) t.marks.push(i.b[i.at++]);
-    for (const h of t.hands) for (const l of h.lines) { let at = 0, was = l.rest; for (let n = i.u(); n > 0; n--) { const [gap, now] = l.get(i, was); l.list.push([at += gap, now]); was = now; } }
+    for (const h of t.hands) for (const l of h.lines) { l.list = []; l.count = i.u(); const from = i.at; for (let n = l.count; n > 0; n--) { const [gap, now] = l.get(i, l.was); l.list.push([l.last += gap, now]); l.was = now; } l.o = new Out(i.all.slice(from, i.at)); }
     if (i.at !== i.b.length) throw new Error('This tape is torn.');
     return t;
   }
   /** To record on from here: everything as it was held when it stopped. `sum` isn't on the tape: whoever kept the play kept it. */
-  goOn(sum) { this.sum = sum; for (const h of this.hands) for (const l of h.lines) { l.known = l.list.length > 0; l.now = l.kind === 'look' ? l.rest : l.kind === 'button' ? [l.list.at(-1)?.[1][0] ?? 0, 0] : l.list.at(-1)?.[1] ?? l.rest; } this.lift(); return this; }
+  goOn(sum) { this.sum = sum; for (const h of this.hands) for (const l of h.lines) { l.known = l.count > 0; l.now = l.kind === 'look' ? l.rest : l.kind === 'button' ? [l.was[0], 0] : l.was; } this.lift(); return this; }
 }
 const tally = (sum, events) => { for (const { name } of events) sum = (sum * 33 + name.length * 7 + name.charCodeAt(0) + name.charCodeAt(name.length - 1)) % 65521; return sum; };
 

@@ -13,12 +13,14 @@ import { makeRng } from './rng.js';
 
 const TAPES = 16, RUNS = 60, DAYS = 400;                   // how many are kept: of ghosts, of challenges, of days
 const LONGEST = 2000;                                      // letters. Any chat passes on a link of this length whole
-const LETTERS = 20000;                                     // and what comes in may not be longer than this
+const LETTERS = 20000, WAIT = 1500;                        // and what comes in may not be longer than this, nor take longer to try, in ms
 const TRY = 30;                                            // steps, for a challenge from outside, before a title may offer it
 const BETTER = { low: (now, was) => now < was, high: (now, was) => now > was, any: (now, was) => !!now && !was };
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), kind = (v) => (Array.isArray(v) ? 'list' : v === null ? 'null' : typeof v);
 const wordOf = (v) => encodeURIComponent(typeof v === 'string' && !/^([-\d"[{]|(true|false|null)$)/.test(v) ? v : JSON.stringify(v)), valueOf = (t) => { const s = decodeURIComponent(t); try { return JSON.parse(s); } catch { return s; } };
+/** Could this value have been written for that option? Of the same kind as the example, and no board of a million squares. */
+const fits = (value, example) => (example === null || example === undefined || kind(value) === kind(example)) && !(typeof value === 'number' && Math.abs(value) > Math.max(1000, 10 * Math.abs(example ?? 0)));
 /** { level: 3, hard: true } as letters for an address, in one order whoever wrote them. */
 const wordsOf = (options, names) => names.slice().sort().map((k) => `${encodeURIComponent(k)}=${wordOf(options[k])}`).join('&');
 const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, before = (day) => new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
@@ -70,7 +72,7 @@ export class Again {
     if (g.own && app.real) { app.env.console?.warn?.(`The ghost went astray at ${(g.tick * g.match.ctx.dt).toFixed(1)} s. Does something besides seed, options and presses change the world?`); this.forget(g); }
   }
   forget(ghost) { const { runs } = this.book; for (const k in runs) if (ghost.key === k) { delete runs[k]; this.drop(k); this.write(); } }
-  raise({ text, tape, seed, options, own = true, key = null }) { const { app } = this; return Object.assign(new Ghost(app.game, tape ?? Tape.from(text, app.actions), { seed, options: { ...app.game.options, ...options }, numbers: plainNumbers(app.game.numbers), own, actions: app.actions }), { key }); }
+  raise({ text, seed, options, own = true, key = null }) { const { app } = this; return Object.assign(new Ghost(app.game, Tape.from(text, app.actions), { seed, options: { ...app.game.options, ...options }, numbers: plainNumbers(app.game.numbers), own, actions: app.actions }), { key }); }
   /** Who runs along: the best play of this challenge. When it came with a link, whoever sent it, until they are beaten. */
   rival(seed, level) {
     const mine = this.tapeOf(this.keyOf(seed, level)) ?? this.tapeOf(this.keyOf('*', level)), { asked, races } = this, theirs = asked?.tape && asked.seed === String(seed) && this.levelOf(this.by ? asked.tape.options : asked.options) === level ? asked.tape : null;
@@ -147,7 +149,7 @@ export class Again {
    */
   link({ seed = this.app.begun?.seed, options = this.app.begun?.options ?? {}, ghost = false, most = LONGEST } = {}) {
     const { env, game } = this.app, at = game.page?.address ?? String(env.location?.href ?? '').replace(/[?#].*$/s, ''); if (!/^https?:/.test(at)) return null; if (seed === undefined || seed === null) return at;
-    const { known } = this, o = wordsOf(options, Object.keys(options).filter((k) => k in known && !same(options[k], game.options?.[k]))), short = `${at}#/${encodeURIComponent(seed)}${o ? `/${o}` : ''}`; if (!ghost || !this.races) return short;
+    const { known } = this, o = wordsOf(options, Object.keys(options).filter((k) => k in known && !same(options[k], game.options?.[k]))), short = `${at}#/${encodeURIComponent(seed)}${o ? `/${o}` : ''}`; if (!ghost || !this.races || (options === this.app.begun?.options && this.app.begun.seats > 1)) return short;          // a ghost of two is for two
     const level = options === this.app.begun?.options ? this.app.begun.level : this.levelOf(options), key = [this.keyOf(seed, level), this.keyOf('*', level)].find((k) => this.tapeOf(k)), t = key && this.tapeOf(key); if (!t) return short; if (this.book.runs[key].once) { this.settle(key); this.write(); }
     const more = Object.keys(t.options).filter((k) => !same(t.options[k], options[k])), long = `${at}#/${encodeURIComponent(seed)}/${o}/${this.stamp}${more.length ? `/${wordsOf(t.options, more)}` : ''}/${t.text}`; return long.length <= most ? long : short;
   }
@@ -156,7 +158,7 @@ export class Again {
     const { app } = this, { game } = app, { known } = this; if (!hash.startsWith('#/') || hash.length > LETTERS) return null;
     try {
       const parts = hash.slice(2).split('/'), seed = decodeURIComponent(parts[0]); if (!seed || seed.length > 64) return null;
-      const options = (text = '') => { const o = {}; for (const bit of text.split('&').filter(Boolean)) { const [k, v] = bit.split('='), name = decodeURIComponent(k), value = valueOf(v); if (!Object.hasOwn(known, name) || kind(value) !== kind(known[name] ?? value)) throw new Error('Not of this game.'); o[name] = value; } return o; };
+      const options = (text = '') => Object.fromEntries(text.split('&').filter(Boolean).map((bit) => { const [k, v] = bit.split('='), name = decodeURIComponent(k), value = valueOf(v); if (!Object.hasOwn(known, name) || !fits(value, known[name])) throw new Error('Not of this game.'); return [name, value]; }));
       const asked = { seed, options: options(parts[1]), ghost: null, played: false }, m = new Match(game, { seed, options: { ...game.optionsFor?.(app), ...asked.options }, numbers: plainNumbers(game.numbers) });
       for (let i = 0; i < TRY; i++) m.step(Array.from({ length: m.count }, () => new Intent())); if (badNumber(m.world)) return null;
       if (parts.length > 3 && this.races && parts[2] === this.stamp) this.meet(asked, parts.at(-1), parts.length > 4 ? options(parts[3]) : {});
@@ -167,7 +169,7 @@ export class Again {
   meet(asked, text, more) {
     const all = { ...asked.options, ...more };
     try {
-      const g = this.raise({ text, seed: asked.seed, options: all, own: false }); g.follow(Infinity, Infinity); if (g.lost || !g.result) return;
+      const g = this.raise({ text, seed: asked.seed, options: all, own: false }), now = () => this.app.env.performance.now(), end = now() + WAIT; while (!g.lost && !g.follow(Infinity, 300) && now() < end); if (g.lost || !g.done || !g.result) return;
       const value = this.value(g.match); asked.ghost = { seconds: g.seconds, value, result: g.result }; Object.defineProperty(asked, 'tape', { value: { text, seed: asked.seed, options: all, value, own: false } });      // not for eyes, nor for JSON
     } catch { /* then it is a challenge without one */ }
   }
@@ -202,6 +204,6 @@ export class Again {
   shade(setup, bot, { seconds = this.app.game.lasts ?? 180, set } = {}) {
     const { app } = this, { game } = app, m = new Match(game, setup), t = new Tape(app.actions, m.people, m.ctx.dt), robots = app.allRobots(m, bot, setup.seed); set?.(m.world, m.ctx);
     while (!m.result && m.tick < seconds / m.ctx.dt) t.heard(m.step(robots.map((r, i) => (i < m.people ? t.hear(i, r.intent(m)) : r.intent(m)))));
-    const g = this.raise({ tape: t, ...setup }); set?.(g.world, g.match.ctx); g.open = !m.result; return g;
+    const g = this.raise({ text: t.text, ...setup }); set?.(g.world, g.match.ctx); g.open = !m.result; return g;
   }
 }

@@ -57,6 +57,7 @@ export default {
   optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
   losing: false,                            // a cosy game where nothing can be lost: a robot that hammers everything may get to the end
   keptAs: (world) => ({ day: world.day }),  // your words for a play that was left in the middle; keeps: false when a play is a minute or two: see Stop and go on
+  bests: { by: ['level'], time: ['low', (r) => r.won && r.seconds], flies: 'high', dry: 'any', wins: ['sum', (r) => r.won] }, ghost: 'time', daily: (rng) => ({ level: rng.int(4) }),   // see The same game again
   heap: { things: ['ice', 'bees'], add: (world, thing, ctx) => { ... } },   // what piles up in a play: see The heap
   hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
@@ -80,6 +81,16 @@ export default {
 - **You must:** let `show.begin(world)` start in the middle: whatever the show counts or lays down from events (a score that rolls, ground that was burnt) it has to find in the world. `node tools/shot.mjs <id> <view> --again` puts both pictures side by side.
 - **You needn't** think of old saves. The build stamps rules.js and all it imports, and a play from other rules is dropped, as is one that is broken, too big (a million letters), or throws in the half second it is tried in secret. A new picture or sound drops nothing.
 - Something of your own that outlives a play, like a finished village, goes in `app.store`, with `app.keeper.stamp` beside it if it is a world.
+
+**The same game again.** A play is its seed, its options and its presses, and nothing else. So the base can give the same one to somebody else, to everybody today, or to you with your best run beside you. All of it is there for any game; you say it and draw it.
+
+- **Bests.** `bests` in game.js names what counts, read from the result by its name or by a function; false, null or nothing doesn't count. Before the end screen opens the base has kept what is better, for each level by itself (the options that aren't the usual ones, or only those in `by`): `app.beat.time` is `{ was, now }` when it was just beaten, `app.best()` is `{ time, flies, wins, plays }`, `app.best({ level: 3 })` that of another level for a list of them. Without `bests` it keeps `score`. Robots, views, the demo and dev mode's other numbers beat nobody. An older save goes in with `app.ledger.take({ level: 3 }, { time: 73 })`. Unlocked places and settings are still yours to keep.
+- **A link.** `app.link()` is the address of this very challenge, some 40 letters: `...#/483920/level=3`. `app.share({ text: 'Beat this:' })` hands it to the share sheet on glass and to the clipboard elsewhere, and answers `'sent'`, `'copied'`, `'left'` or `'no'`; on `'no'` (a press on a pad may not touch the clipboard) show `app.link()`. It is null for a file on somebody's disk; a page inside another page needs `page: { address: 'https://...' }`. **You must** offer what a link asks for first on your title: `app.asked` is null or `{ seed, options, ghost: { seconds, value, result } | null, played }`, and `app.play(app.asked)` starts it. Only options named in `options` or `tries` travel.
+- **Today's.** `app.play(app.daily())` is the same play for everybody whose date it is; `app.daily()` also says `played`, `best`, `row` (days running) and `days`. `daily: (rng, day) => options` in game.js picks its level.
+- **A ghost.** `ghost: 'time'` keeps the presses of the best play by that count, and `app.ghost` is that play as a world of its own at the same step: `{ world, events, done, result, seconds, own }`, or null. Draw it faintly from `app.ghost.world`, with its place kept in `stepped` like any other, in your own look and so that nobody takes it for something real. It runs in `app.again(true)`, today's, a link, and in every play of a level where the rules roll no dice. A link carries it with `app.link({ ghost: true })` while the whole stays under 2000 letters; whoever opens it races the sender until they beat them (`own` is false).
+  - What it costs: one more step of the rules a step, 0.005 to 0.3 ms in these games. What it weighs: one button some 150 bytes a minute, so ten minutes fit into a link; thumbs and keys that hold and let go 1 to 2 KB, a minute or so; a stick or mouse that never rests 10 to 17 KB, five to eight seconds. The check says it for yours.
+  - It is dropped when the rules, the numbers or the actions have changed since. The presses are rounded a little, for the rules too (a stick has 250 places each way), only in a game that asks for ghosts. A world that `onSetting` changes in the middle of a play has no ghost.
+- Look at it: `chase: { seed: 1, bot: 'able', seconds: 12, ghost: 'late' }` runs one robot beside the other; `sent: { screen: 'title', asked: { seed: 9, ghost: { seconds: 61 } }, best: { time: 70 }, days: { '2026-12-23': {} } }` and `beat` on an `over` view show the rest. A view's day is 24 December 2026. `games/hot-lap` does all of it.
 
 **Actions.** One list for every device; see `docs/CONTROLS.md` for which buttons.
 
@@ -207,6 +218,20 @@ pegs.end();
 - **Give it drawn places** (blended ones, on a fast screen) and call `step` once for every picture. It measures its speed from them, so a body that is pushed against a wall stands still. After a jump to another place, `b.place(x, y, z, face)`.
 - **Characters:** `bounce`, `weight`, `swagger`, `timid` and `tired`, 0 to 1, and another `seed` for each.
 - **Look at it:** `node tools/body.mjs walk run turn` films the plain body. Try your build there before you dress it.
+
+## Crowds
+
+Many of one shape in one drawing, each with its own place, turn, size and tint: `shelf/flock.js`. The shape, the paint and how they move are yours.
+
+```js
+import { Flock, beat } from '../../shelf/flock.js';
+const birds = new Flock(THREE, shape, material, 300); scene.add(birds.mesh);                                           // in make. { front: 'x' } for shapes that look along x
+birds.begin(); for (const b of world.birds) birds.put(b.x, b.y, b.z, -b.face, 1, 1, 1, b.dive, b.bank, 1, 0.8, 0.8); birds.end();      // in draw: place, yaw, size, pitch, roll, tint
+material.positionNode = positionLocal.add(vec3(0, beat(TSL, time, 9).mul(attribute('wing', 'float')), 0));         // each beats in its own time
+```
+
+- `tint: 4` gives your material four numbers to read as it likes, `attribute('tint', 'vec4')`: how hot, how wet, a flash.
+- What stands still is put once; `move(i, ...)` and `end()` for the few that change.
 
 ## Screens
 

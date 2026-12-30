@@ -20,9 +20,9 @@ These are other models, other sizes and small numbers. So it was tested here, in
 
 ## What is in the base, and the test for it
 
-A thing belongs in the base when every game needs it, it is hard to get right twice, and **a player couldn't tell from it which base a game was made on**: steps and seeds, controls on every device, how menus behave, words that fit a TV and a phone, sound switching on, saves, robots, pictures. Everything that shows is a grey stand-in, ugly on purpose, and the check lists each one still in use.
+A thing belongs in the base when every game needs it, it is hard to get right twice, and **a player couldn't tell from it which base a game was made on**: steps and seeds, controls on every device, how menus behave, words that fit a TV and a phone, sound switching on, saves, bests, the same play again by link, by date or as a ghost, robots, pictures. Everything that shows is a grey stand-in, ugly on purpose, and the check lists each one still in use.
 
-Not in it: lights, colours, typefaces, camera distances, characters, menu layouts, sounds, effects, waves, scores.
+Not in it: lights, colours, typefaces, camera distances, characters, menu layouts, sounds, effects, waves, what is scored and how a ghost looks.
 
 The shelf holds mechanisms that two unlike games needed, or will. A one-look engine is welcome on top: that is a specific thing, and it says so.
 

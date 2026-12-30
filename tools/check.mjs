@@ -15,6 +15,7 @@ import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
 import { lateBuilds } from './lib/late.mjs';
 import { differs } from './lib/goeson.mjs';
+import { ghostOf, sends, offersAsked } from './lib/again.mjs';
 import { watch, LOST, SIGHT } from './lib/eyes.mjs';
 import { groundOf, meanGround, groundLine, LARGE, LOUD } from './lib/ground.mjs';
 
@@ -77,6 +78,7 @@ async function robots() {
     let how; try { how = differs(game, { options: o, ends: args.quick ? 60 : 210 }) ?? (most > 1 ? differs(game, { options: o, seats: most, ends: 60 }) : null); } catch (e) { how = `The able robot's play breaks: ${e.message}`; }
     if (how) { (game.keeps === false ? look : fail)(`A play saved in the middle doesn't go on the same. ${how}. Is something in the world not plain data (a class, a Map, one thing in two places, a variable outside it), or does a robot change the world by thinking?`); break; }
   }
+  if (game.ghost) { const g = ghostOf(game, { seconds: Math.min(lasts, 120) }); if (g.astray !== null) fail(`A ghost goes astray after ${g.astray.toFixed(0)} s: the same seed and presses gave another play. Something outside the world changes it, or the rules read what isn't a press.`); else say(`ghost: ${clock(g.seconds)} of the late robot is ${g.letters} letters. A link holds ${clock(g.holds)} of that`); }
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
   const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
   const { practised, ...any } = ANY_BOTS, of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...any };
@@ -207,6 +209,7 @@ async function onePlace(at) {
   if (app.devices.shared) app.devices.share(false);
   const home = () => { app.quit(); app.keeper.drop(); app.go('title'); env.run(app, 2); };     // the title, with nothing kept
   home(); if (game.keeps !== false) await goingOn();
+  if (sends(dir)) { home(); const how = offersAsked(env, app); errors('the title of somebody who was sent a link'); if (how !== 'first') look(how === 'no' ? 'The game sends links, but its title never offers what one asks for: if (app.asked), a choice that calls app.play(app.asked).' : "The title offers the challenge from a link, but not first: somebody who opened it came for that. ui.begin('title', { first: app.asked ? 'asked' : 'play' })."); }
   // 2. from the title to play and back with this device only
   home();
   // two players: each controller reaches its own seat and no other

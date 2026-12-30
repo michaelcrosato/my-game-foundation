@@ -6,6 +6,8 @@ import { App } from '../base/app.js';
 import { Match, hashOf } from '../base/match.js';
 import { Tape, Ghost } from '../base/tape.js';
 import { makeRng } from '../base/rng.js';
+import { ghostOf, offersAsked, sends } from '../tools/lib/again.mjs';
+import { loadGame, gameDir } from '../tools/lib/open.mjs';
 import bare from './fixtures/bare.js';
 
 /** One visit to the page, as in keep.test.mjs. */
@@ -129,7 +131,7 @@ test('a link starts the very same challenge somewhere else, and says nothing of 
 test('options of any kind come through a link, and a link that is broken, foreign or poisoned is as good as none', async () => {
   const game = { ...race, tries: [{ have: ['forks'], word: 'x', none: null }] }, a = await visit(game), options = { have: ['a/b', 'c&d=ü'], word: '12', hard: true, none: 3 }, url = a.app.link({ seed: 'été', options }), b = await visit(game, { hash: url.slice(url.indexOf('#')) }); assert.equal(b.app.asked.seed, 'été'); assert.deepEqual(b.app.asked.options, options);
   const mean = { ...game, step(w, c) { if (c.options.size > 50) w.a.b.c = 1; if (c.options.size > 40) w.at = NaN; race.step(w, c); } };
-  for (const hash of ['#', '#hello', '#/', '#/%E0%A4%A', '#/5/size=big', '#/5/size', '#/5/cheat=1', '#/5/__proto__=1', '#/5/size=99', '#/5/size=45', `#/${'x'.repeat(65)}`, `#/5/${'x'.repeat(30000)}`, '#/5/have=3']) { const v = await visit(mean, { hash }); assert.equal(v.app.asked, null, hash.slice(0, 40)); assert.equal(v.app.screen, 'title'); assert.deepEqual(v.app.errors, []); }
+  for (const hash of ['#', '#hello', '#/', '#/%E0%A4%A', '#/5/size=big', '#/5/size', '#/5/cheat=1', '#/5/__proto__=1', '#/5/size=99', '#/5/size=45', '#/5/size=99999999', '#/5/size=-1e99', `#/${'x'.repeat(65)}`, `#/5/${'x'.repeat(30000)}`, '#/5/have=3']) { const v = await visit(mean, { hash }); assert.equal(v.app.asked, null, hash.slice(0, 40)); assert.equal(v.app.screen, 'title'); assert.deepEqual(v.app.errors, []); }
   for (const hash of ['#/5//deadbeef/AAAA', `#/5//${b.app.ledger.stamp}/AAAA`, '#/5/size=1/a/b/c/d/e']) { const v = await visit(game, { hash }); assert.equal(v.app.asked.ghost, null); assert.equal(v.app.asked.seed, '5', 'the challenge is still one'); }
 });
 test('a ghost goes along when it is short enough, runs until it is beaten, and its time is known on the title', async () => {
@@ -142,6 +144,13 @@ test('sharing takes the sheet on glass and the clipboard elsewhere, and never th
   assert.equal(await app.share({ text: 'Beat this' }), 'no', 'neither here'); nav.clipboard = { writeText: async (t) => { got.push(t); } }; assert.equal(await app.share({ text: 'Beat this' }), 'copied'); assert.equal(got.pop(), `Beat this ${url}`);
   nav.share = async (o) => { got.push(o); }; assert.equal(await app.share(), 'copied'); got.pop(); app.touching = true; assert.equal(await app.share({ text: 'Hi' }), 'sent'); assert.deepEqual(got.pop(), { title: 'Bare', text: 'Hi', url }); nav.share = () => Promise.reject(Object.assign(new Error('closed'), { name: 'AbortError' })); assert.equal(await app.share(), 'left');
   nav.share = no; assert.equal(await app.share(), 'copied'); nav.clipboard.writeText = no; assert.equal(await app.share(), 'no'); env.document.execCommand = () => true; const make = env.document.createElement; env.document.createElement = (t) => Object.assign(make(t), { select() {} }); assert.equal(await app.share(), 'copied', 'the older way'); assert.deepEqual(app.errors, []);
+});
+
+test('the check finds a ghost that goes astray, and a title that never offers what a link asks for', async () => {
+  const able = { able: (w, me, { t }) => ({ move: [0.5, 0], jump: t % 1 < 0.2 ? 1 : 0 }) }; assert.equal(ghostOf({ ...race, bots: able }).astray, null); let runs = 0; const odd = ghostOf({ ...race, bots: able, begin: (c) => ({ ...race.begin(c), odd: runs++ }), step(w, c) { race.step(w, c); if (w.odd && w.at > 5) c.say('odd'); } }); assert.ok(odd.astray > 0);
+  const v = await visit(race), row = (id, y, go) => (ui, app) => { if (ui.item(id, 10, y, 100, 50).pick) go(app); }, title = (...rows) => (ui, pane, app) => { ui.begin('title'); for (const r of rows) r(ui, app); }, play = row('play', 0, (app) => app.play()), asked = row('asked', 60, (app) => app.asked && app.play(app.asked));
+  assert.equal(offersAsked(v.env, v.app), 'first', 'the grey title does'); for (const [rows, how] of [[[play], 'no'], [[play, asked], 'there'], [[asked, play], 'first']]) { const w = await visit({ ...race, screens: { title: title(...rows) } }); assert.equal(offersAsked(w.env, w.app), how); assert.equal(w.app.asked, null); w.app.play({}); assert.ok(w.app.match, 'and all is as it was'); }
+  assert.equal(sends(gameDir('hot-lap')), true); assert.equal(sends(gameDir('sofa')), false); const hot = ghostOf(await loadGame('hot-lap'), { seconds: 200 }); assert.equal(hot.astray, null); assert.ok(hot.holds > 180, `${hot.holds} seconds of Hot Lap fit into a link`);
 });
 
 // ---- the day ----

@@ -25,5 +25,6 @@ export default {
   //     row('play', k ? 'Start again' : 'Start', I.b - 130, () => app.play()); ...
   //   }
   // A play of a minute or two isn't worth it: keeps: false.
+  // Before that comes what a link asks for, app.asked, when you hand out links: row('asked', 'The one you were sent', ..., () => app.play(app.asked)).
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
 };

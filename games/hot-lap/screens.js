@@ -112,7 +112,7 @@ export const screens = {
     if (app.demo) { if (!app.demo.asked) breath(pane, 'Hot Lap. Press anything', w / 2, I.b - pane.size('body') * 0.9, I.w * 0.86); return; }
     // three things worth saying, each once, each only until it has been done
     since += dt; const seat = app.devices.seats[0], how = pane.touch ? 'Hold anywhere to whistle' : `Hold ${seat.prompt?.('steam')?.text ?? 'the button'} to whistle`;
-    const now = world.won === false ? 'Stone cold.' : world.won ? 'Every pipe is hot!' : app.ghost && t > 0.4 && t < 6 ? (app.ghost.own ? 'The pale kettle is your best run here' : 'The pale kettle is who sent you this') : world.whistles < 2 && t < 14 ? how : k.on === 2 && world.rode < 60 ? 'That’s your own steam, from last lap' : world.opened >= 2 && world.storey === 0 && world.rode < 12 && t > 14 ? 'Too high? Whistle under it now, then run up it next lap' : null;
+    const now = world.won === false ? 'Stone cold.' : world.won ? 'Every pipe is hot!' : world.whistles < 2 && t < 14 ? how : app.ghost && t < 10 ? (app.ghost.own ? 'The pale kettle is your best run here' : 'The pale kettle is who sent you this') : k.on === 2 && world.rode < 60 ? 'That’s your own steam, from last lap' : world.opened >= 2 && world.storey === 0 && world.rode < 12 && t > 14 ? 'Too high? Whistle under it now, then run up it next lap' : null;
     if (now !== hint) { if (now || since > 1.6) { hint = now; since = 0; } }
     if (hint) breath(pane, hint, pane.place === 'far' ? w / 2 : w / 2, pane.place === 'phone-up' ? pane.h * 0.24 : I.b - pane.size('body') * 0.9, Math.min(I.w * 0.86, 760), Math.min(1, since * 5));
   },

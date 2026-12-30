@@ -27,9 +27,9 @@ test('the rehearsal leaves no trace: the stage is as it was, nothing is saved, a
 });
 test('a game that saves in its show saves nothing while it rehearses, and one that breaks there still starts', async () => {
   const { default: game } = await import('./fixtures/late/game.js'), { show } = game, drew = []; let breaks = false;
-  game.show = async (app, ...a) => { const s = await show(app, ...a), { draw } = s; s.draw = (w, ...b) => { if (breaks && w) throw new Error('not yet'); drew.push(!!app.demo); if (app.demo) assert.ok(app.store.save('town', 1, 'overwritten')); draw(w, ...b); }; return s; };
+  game.show = async (app, ...a) => { const s = await show(app, ...a), { draw } = s; s.draw = (w, ...b) => { if (breaks && w) throw new Error('not yet'); drew.push(!!app.demo); if (app.demo) assert.ok(app.store.save('town', 1, 'overwritten')); draw(w, ...b); }; const { bolt } = s.on; s.on.bolt = (...b) => { app.seen = 9; bolt(...b); }; return s; };
   try {
-    const { app } = await openGame(GAME, small, { warm: true, quiet: true }); assert.ok(drew.filter(Boolean).length > 20, 'the robots played'); assert.equal(app.store.load('town', 1), null); assert.equal(app.screen, 'title');
+    const { app } = await openGame(GAME, small, { warm: true, quiet: true }); assert.ok(drew.filter(Boolean).length > 20, 'the robots played'); assert.equal(app.store.load('town', 1), null); assert.ok(!('seen' in app), 'nor is it the player who got so far'); assert.equal(app.screen, 'title');
     breaks = true; await assert.rejects(openGame(GAME, small, { warm: true, quiet: true }), /not yet/, 'the tools are told');
   } finally { game.show = show; }
 });

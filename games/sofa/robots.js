@@ -1,5 +1,5 @@
 // Players made of code. They point, turn and drop as a person does.
-import { W, H, KINDS, MEETINGS, isHome, sizeOf } from './things.js';
+import { W, H, KINDS, MEETINGS, LAST, isHome, sizeOf } from './things.js';
 import { landing, foresee } from './rules.js';
 
 /** Weighs every place for every thing to hand, and takes the best. care: how much it minds wishes and meetings. */
@@ -14,7 +14,7 @@ function plan(w, rng, care) {
         const mx = x + pw / 2, at = landing(w, item, rot, mx, my); if (!at.lit || at.y + at.h > H + 2) continue;
         const key = `${at.x}/${at.y}`; if (seen.has(key)) continue; seen.add(key);
         let s = rng() * 2 - at.y * 0.02 + (isHome({ kind: item.kind }) ? 1 : 0) - Math.max(0, at.h - at.w) * 0.25 + Math.min(4, (w.t - (memo.get(item) ?? (memo.set(item, w.t), w.t))) * 0.06);
-        if (care) { const f = foresee(w, item, at.x, at.y, at.w, at.h); s += care * (f.folk.length * 30 + f.meets.filter((m) => !w.met[m.name]).length * 12 + f.meets.length * 0.5); if (w.hour >= 4 && isHome({ kind: item.kind })) s += at.y * 0.5 + at.h; }
+        if (care) { const f = foresee(w, item, at.x, at.y, at.w, at.h); s += care * (f.folk.length * 30 + f.meets.filter((m) => !w.met[m.name]).length * 12 + f.meets.length * 0.5); if (w.hour >= LAST && isHome({ kind: item.kind })) s += at.y * 0.5 + at.h; }
         if (!best || s > best.s) best = { s, slot, rot, mx, my: Math.max(my, at.y + at.h / 2), y: at.y, h: at.h, x: at.x };
       }
     }

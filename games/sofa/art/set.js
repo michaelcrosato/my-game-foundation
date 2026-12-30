@@ -18,7 +18,7 @@ function boards(doc) {
 }
 
 export function buildSet({ THREE, doc, Clay, mat, plainMat, look, atlas }) {
-  const a = SOFAS[look % 4], g = new THREE.Group(), shade = (m) => { m.receiveShadow = true; return m; }, tex = (canvas, x, y) => { const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const a = SOFAS[look % 4], g = new THREE.Group(), shade = (m) => { m.receiveShadow = true; return m; }, awake = {}, tex = (canvas, x, y) => { const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const wool = tex(tweed(doc, a), 1, 1), wood = tex(boards(doc), 1, 1);
   // the back: three cushions of cloth in a frame of piping, a little fatter in the middle
   const cloth = plainMat({ map: wool, rough: 1, scale: 0.21 }), n = 60, big = new THREE.PlaneGeometry(W + 10, H - 2, n, 48), p = big.attributes.position;
@@ -41,7 +41,20 @@ export function buildSet({ THREE, doc, Clay, mat, plainMat, look, atlas }) {
   const floor = shade(new THREE.Mesh(new THREE.PlaneGeometry(300, 60), plainMat({ map: wood, rough: 0.6, scale: 0.055, flat: true }))); floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2, 0, 6); g.add(floor);
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 9, 5), new THREE.MeshBasicNodeMaterial({ color: '#07090a' })); under.position.set(W / 2, 1, -6); g.add(under);
 
-  // ---- hidden things
+  // ---- hidden things. Three of the big ones have a second shape for when the light has reached them
+  function pocket(f, up) {                                  // a patch pocket with a dormouse in it
+    f.box(8, 6, 0.7, a.pipe, { at: [0, -1.4, 0.35], r: 0.3, rough: 1 }); f.box(7.4, 5.4, 0.74, a.wool, { at: [0, -1.4, 0.4], r: 0.25, rough: 1 }); f.box(8.3, 0.9, 0.95, a.pipe, { at: [0, 1.55, 0.45], r: 0.3, rough: 1 }); for (let i = 0; i < 12; i++) f.box(0.36, 0.09, 0.06, '#f1e7cf', { at: [-3.4 + i * 0.62, 1.2, 0.95], r: 0.02 }); for (const s of [-1, 1]) f.disc(0.42, 0.16, '#e0b048', { at: [s * 3.3, 1.55, 0.95] });
+    const fur = '#b57b4c', pale = '#ecd3ae', y = up ? 3.7 : 2.9; f.ball(2.1, fur, { at: [0, y, 0.35], scale: [1.12, 0.92, 0.5], rough: 1 }); f.ball(1.25, pale, { at: [0, y - 0.65, 1.0], scale: [1.2, 0.72, 0.45], rough: 1 }); for (const s of [-1, 1]) { f.ball(0.72, fur, { at: [s * 1.75, y + 1.4, 0.2], scale: [1, 1, 0.4], rough: 1 }); f.ball(0.45, '#e2a08c', { at: [s * 1.75, y + 1.4, 0.45], scale: [1, 1, 0.3] }); f.ball(0.5, pale, { at: [s * 1.5, 1.95, 0.95], scale: [1.2, 0.7, 0.7], rough: 1 }); if (up) { f.ball(0.32, '#241a16', { at: [s * 0.82, y + 0.18, 1.35], seg: 12, rough: 0.1 }); f.ball(0.1, '#fff', { at: [s * 0.82 + 0.1, y + 0.32, 1.62], seg: 6, glow: 1 }); } else f.tube([[s * 1.15, y + 0.12, 1.3], [s * 0.82, y - 0.08, 1.42], [s * 0.5, y + 0.12, 1.36]], 0.07, '#241a16'); } f.ball(0.24, '#b5524a', { at: [0, y - 0.35, 1.62], seg: 8 });
+    if (up) f.ball(0.3, '#7a3b32', { at: [0, y - 0.95, 1.5], scale: [1, 0.8, 0.5], seg: 8 }); f.cyl(0.1, 1.5, 2.3, '#4f7fb0', { at: [0.5, y + 2.6, 0.3], rot: [0, 0, -0.35], scale: [1, 1, 0.5], rough: 1 }); f.ball(0.42, '#f6efe0', { at: [0.95, y + 3.75, 0.3], rough: 1 }); f.box(3.1, 0.55, 1.1, '#f6efe0', { at: [0.05, y + 1.55, 0.4], r: 0.25, rot: [0, 0, -0.2], rough: 1 });
+  }
+  function calendar(f, up) {                                // an advent calendar: a printed street, and all its windows
+    f.box(7.4, 8.4, 0.16, '#24405c', { at: [0, 0, 0.12], r: 0.04 }); f.box(6.9, 7.9, 0.1, '#1d3247', { at: [0, 0, 0.2], r: 0.02 }); f.slab([[-3.2, 1.4], [0, 3.7], [3.2, 1.4]], 0.14, '#b8483a', { at: [0, 0, 0.3], bevel: 0.02 }); f.box(5.8, 5, 0.12, '#c98f5a', { at: [0, -1.2, 0.28], r: 0.02 }); for (let i = 0; i < 9; i++) f.ball(0.32, '#f6f2ea', { at: [-3 + i * 0.75, 1.42, 0.38], scale: [1.4, 0.7, 0.4], seg: 7 });
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = -2.1 + i * 1.4, y = -3.1 + j * 1.22, on = up; f.box(0.9, 0.86, 0.1, on ? ['#ffd98a', '#ffc46a', '#ffe7b0'][(i + j) % 3] : '#3a2c26', { at: [x, y, 0.38], r: 0.02, glow: on ? 1.5 : 0 }); f.box(0.07, 0.86, 0.12, '#f1e7cf', { at: [x, y, 0.4], r: 0.01 }); f.box(0.9, 0.07, 0.12, '#f1e7cf', { at: [x, y, 0.4], r: 0.01 }); if (on) f.box(0.42, 0.86, 0.05, '#a05a38', { at: [x + (i % 2 ? 0.62 : -0.62), y, 0.55], r: 0.01, rot: [0, i % 2 ? -0.9 : 0.9, 0] }); }
+    f.ball(0.55, up ? '#ffe7a8' : '#8a7a50', { at: [0, 2.45, 0.42], scale: [1, 1, 0.3], glow: up ? 1.8 : 0 }); f.box(1.4, 0.5, 0.08, '#d9cba0', { at: [0, 4.2, 0.25], r: 0.01, rot: [0, 0, 0.08] });
+  }
+  function chain(f, up) {                                   // paper lanterns on a string
+    const at = (t) => [-8 + t * 16, -1.2 + 5 * (t - 0.5) ** 2 * 4 * 0.42, 0.5]; f.tube(Array.from({ length: 17 }, (_, i) => at(i / 16)), 0.07, '#e4c892', { steps: 50, seg: 5 }); for (let i = 0; i < 7; i++) { const [x, y] = at((i + 0.5) / 7), c = ['#e0604a', '#f0b84a', '#7fb060', '#5fa0c0', '#e58ab0'][i % 5]; f.ball(0.98, c, { at: [x, y - 1.35, 0.7], scale: [1, 0.92, 0.6], rough: 0.8, glow: up ? 1.25 : 0, seg: 16 }); for (const s of [-1, 1]) f.box(0.72, 0.18, 0.62, '#3a2a1c', { at: [x, y - 1.35 + s * 0.86, 0.7], r: 0.05 }); f.box(0.05, 0.6, 0.05, '#e4c892', { at: [x, y - 0.25, 0.6] }); f.box(0.1, 0.8, 0.1, c, { at: [x, y - 2.6, 0.7], r: 0.03 }); }
+  }
   const finds = {}; for (const kind of Object.keys(FINDS)) {
     const f = new Clay(); ({
       label: () => { f.box(5.4, 3.3, 0.08, '#f1e7cf', { at: [0, 0, 0.1], r: 0.02, pic: atlas.get('care', 330, 200, pic.care) }); for (const x of [-2.6, 2.6]) for (const y of [-1.4, 0, 1.4]) f.box(0.3, 0.07, 0.06, '#24405c', { at: [x, y, 0.16], r: 0.02 }); },
@@ -52,9 +65,15 @@ export function buildSet({ THREE, doc, Clay, mat, plainMat, look, atlas }) {
       patch: () => f.box(3.8, 3.6, 0.12, '#b7593a', { at: [0, 0, 0.1], r: 0.05, rot: [0, 0, -0.1], pic: atlas.get('patch', 190, 180, pic.cloth) }),
       pin: () => { f.tube([[-2, 0.4, 0.2], [1.6, 0.45, 0.28], [2.1, 0.1, 0.25], [1.6, -0.25, 0.28], [-1.9, -0.3, 0.2]], 0.08, '#d9d4c8', { steps: 40, metal: 1 }); f.box(0.9, 1.05, 0.3, '#d9d4c8', { at: [-2.1, 0.05, 0.22], r: 0.14, metal: 1 }); },
       hole: () => { f.disc(0.95, 0.05, '#0d0f10', { at: [0, 0, 0.05] }); for (let i = 0; i < 20; i++) { const t = i * 0.314; f.tube([[Math.cos(t) * 1.02, Math.sin(t) * 1.02, 0.08], [Math.cos(t) * 0.7, Math.sin(t) * 0.7 - 0.1, 0.2 + (i % 3) * 0.06]], 0.04, i % 2 ? a.fleck : a.wool, { steps: 3, seg: 4 }); } },
-    })[kind](); const mesh = new THREE.Mesh(f.done(), mat); mesh.receiveShadow = true; finds[kind] = mesh; g.add(mesh);
+      scarf: () => { const c = ['#d9b45a', '#b8483a']; for (let i = 0; i < 12; i++) f.box(2.6, 0.92, 0.5, c[i % 2], { at: [Math.sin(i * 0.5) * 0.35, 4.9 - i * 0.88, 0.25], r: 0.2, rough: 1, rot: [0, 0, Math.cos(i * 0.5) * 0.12] }); for (let i = 0; i < 6; i++) f.tube([[-1.3 + i * 0.5, -5.2, 0.3], [-1.35 + i * 0.52, -5.8, 0.4], [-1.25 + i * 0.5, -6.4, 0.35]], 0.1, c[i % 2], { steps: 5, seg: 5 }); f.tube([[0, 5.9, 0], [0, 5.7, 0.9], [0, 5.2, 0.9]], 0.16, '#d9d4c8', { metal: 1 }); },
+      pocket: () => pocket(f, false),
+      calendar: () => calendar(f, false),
+      stocking: () => { f.slab((s) => { s.moveTo(-1.5, 3.4); s.lineTo(-1.4, -1.2); s.bezierCurveTo(-1.5, -4.4, 2.2, -4.6, 3.1, -3.4); s.bezierCurveTo(3.7, -2.2, 2, -1.8, 1.5, -0.9); s.lineTo(1.4, 3.4); }, 0.9, '#c8432e', { at: [0, 0, 0.3], bevel: 0.35, rough: 1 }); f.box(3.6, 1.4, 1.2, '#f6efe0', { at: [0, 3.7, 0.4], r: 0.45, rough: 1 }); f.box(2, 0.4, 0.2, '#f6efe0', { at: [0, 0.8, 0.8], r: 0.1 }); f.box(2, 0.3, 0.2, '#e0b048', { at: [0, 0, 0.8], r: 0.1 }); f.ball(0.8, '#f6efe0', { at: [2.5, -3.1, 0.55], scale: [1, 1, 0.5], rough: 1 }); f.ball(0.85, '#d98a2e', { at: [-0.5, 4.7, 0.4], scale: [1, 1, 0.6] }); f.tube([[0.7, 4.2, 0.4], [0.75, 5.6, 0.4], [1.2, 6, 0.4], [1.6, 5.5, 0.4]], 0.2, '#f6efe0'); for (let i = 0; i < 3; i++) f.ring(0.21, 0.07, '#c8432e', { at: [0.74, 4.6 + i * 0.45, 0.4], rot: [1.57, 0, 0], seg: 5, steps: 12 }); f.tube([[-1.4, 4.2, 0.3], [-1.6, 5.4, 0.2], [-1, 5.2, 0.2], [-1.1, 4.3, 0.3]], 0.1, '#e0b048'); },
+      chain: () => chain(f, false),
+    })[kind](); if (kind === 'pocket' || kind === 'calendar' || kind === 'chain') { const up = new Clay(); ({ pocket, calendar, chain })[kind](up, true); const k = new THREE.Mesh(up.done(), mat); k.receiveShadow = true; k.visible = false; awake[kind] = k; g.add(k); }
+    const mesh = new THREE.Mesh(f.done(), mat); mesh.receiveShadow = true; finds[kind] = mesh; g.add(mesh);
   }
-  return { group: g, finds, look: a };
+  return { group: g, finds, awake, look: a };
 }
 
 /** The living room, from the top of the sofa: the tree, the window with snow in it, the fire. Nobody sees it till the end. */

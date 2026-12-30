@@ -45,6 +45,17 @@ export const KINDS = {
   car: K('Toy car', 6, 3, 'car', { mat: 'metal', odds: 2 }),
   duck: K('Rubber duck', 5, 5, 'duck', { mat: 'wool', odds: 1 }),
   globe: K('Snow globe', 5, 5, 'globe lens', { mat: 'glass', odds: 1 }),
+  // the big ones: one comes down from upstairs at the end of each chapter. lamp: they bring their own light, so they may stand in the dark
+  teapot: K('The Teapot', 8, 6, 'home china gift', { mat: 'china', odds: 0, lamp: 11 }),
+  torch: K('The Torch', 3, 8, 'home gift', { mat: 'metal', odds: 0, lamp: 15 }),
+  ginger: K('The Gingerbread', 7, 7, 'home sweet gift', { mat: 'wood', odds: 0, lamp: 11 }),
+  lantern: K('The Lantern', 5, 7, 'home gift', { mat: 'metal', odds: 0, lamp: 15 }),
+  musicbox: K('The Music Box', 7, 6, 'home music gift', { mat: 'wood', odds: 0, lamp: 12 }),
+  boot: K('The Welly', 7, 8, 'home gift', { mat: 'wool', odds: 0, lamp: 12 }),
+  cuckoo: K('The Cuckoo Clock', 6, 8, 'home clock gift', { mat: 'wood', odds: 0, lamp: 13 }),
+  hat: K('The Top Hat', 8, 6, 'home wool gift', { mat: 'wool', odds: 0, lamp: 13 }),
+  rocket: K('The Rocket', 5, 11, 'home gift', { mat: 'metal', odds: 0, lamp: 14 }),
+  castle: K('The Castle', 10, 8, 'home game gift', { mat: 'wood', odds: 0, lamp: 14 }),
 };
 export const has = (p, tag) => KINDS[p.kind].tags.includes(tag);
 export const isHome = (p) => has(p, 'home');
@@ -134,14 +145,22 @@ export const FINDS = {
   patch: { say: 'A patch, sewn on with love and no skill.', gives: ['buttons'] },
   pin: { say: 'A safety pin, doing its best.', gives: ['thimble'] },
   hole: { say: 'A moth hole. It wasn’t you.', gives: ['yarn'] },
+  // the ones higher up are big and have a place of their own: something to climb to. They can be made out in the dark
+  scarf: { say: 'A scarf. Somebody has been cold since 1987.', gives: ['yarn', 'buttons'], at: [14, 33] },
+  pocket: { say: 'You woke the dormouse in the pocket. He gives you his candle.', gives: ['candle', 'mitten'], at: [30, 34] },
+  calendar: { say: 'An advent calendar. Every window in it lights up!', gives: ['bulb', 'battery'], at: [8, 44] },
+  stocking: { say: 'A Christmas stocking. Not empty at all.', gives: ['marble', 'humbug', 'candle'], at: [36, 45] },
+  chain: { say: 'Paper lanterns. They still work.', gives: ['globe', 'candle'], at: [22, 49] },
 };
 
 // ---- the evening upstairs. from: how many neighbours have moved in by then
 export const HOURS = [
-  { say: 'A winter afternoon', from: 0 },
-  { say: 'Tea time. Somebody sat down.', from: 5, visit: 'sit' },
-  { say: 'The telly is on. So is the cat.', from: 11, visit: 'cat' },
-  { say: 'They have lit the fire.', from: 18, visit: 'sit' },
-  { say: 'Bedtime up there. The way to the top is clear.', from: 26, visit: 'stand' },
+  { id: 'grey', name: 'A winter afternoon', say: 'Nobody down here has ever seen over the top.', from: 0 },
+  { id: 'tea', name: 'Tea time', say: 'Upstairs, somebody sat down.', from: 4, visit: 'sit', gifts: ['teapot', 'torch'] },
+  { id: 'tree', name: 'They light the tree', say: 'Some of the lights fell down here.', from: 9, visit: 'sit', gifts: ['ginger', 'lantern'] },
+  { id: 'telly', name: 'The telly goes on', say: 'So is the cat.', from: 15, visit: 'cat', gifts: ['musicbox', 'boot'] },
+  { id: 'fire', name: 'They light the fire', say: 'It gets warm along the top.', from: 21, visit: 'sit', gifts: ['cuckoo', 'hat'] },
+  { id: 'bed', name: 'Bedtime up there', say: 'The way to the top is clear. Go and look!', from: 27, visit: 'stand', gifts: ['rocket', 'castle'] },
 ];
+export const LAST = HOURS.length - 1;
 export const START = ['matchbox', 'tin', 'candle', 'lolly'];

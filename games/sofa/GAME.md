@@ -10,7 +10,7 @@ You are a moth. Build a town out of everything that ever fell down the back of t
 
 She carries things on a thread. They swing behind her when she turns, settle when she waits, and drop with a thump that makes the houses next door jump. A matchbox set down grows a door, then a window, then a light. Stand it on its end and it's a tower. Let it stick out over nothing and a match appears under it. Put two houses near each other and somebody hangs out washing. Every place on the pile can be hovered over, and the thing in your claws says what it would do there: that is the second move, sweeping a teabag along a street to see where it turns into something.
 
-**The one rule: you can only build where there's light, and there's light where somebody lives.**
+**The one rule: you can only build where there's light, and there's light where somebody lives.** A running stitch in gold thread shows how far the light goes. Nothing is ever refused: what is let go over the dark drifts to the nearest lit place, and a dotted line says where.
 
 ## The first ten seconds
 
@@ -21,31 +21,34 @@ The top of the sofa with the room's glow behind it, a line that says nobody down
 - "cosy" | nothing can be lost, broken or late; lit windows, a waltz, snow; a mistake is picked up again with whoever lives in it
 - "building" | every goal is met by putting one more thing somewhere
 - "game" | wishes to read, meetings to find, a top to reach, an ending
-- "half an hour" | five hours of the evening, 34 neighbours, 25 meetings; a robot that never thinks needs 8 minutes at four seconds a thing, a person takes three or four times that
+- "half an hour" | six parts of the evening with a rest and a present between, 34 neighbours, 25 meetings; a robot that never thinks needs 7 to 8 minutes at four seconds a thing, a person takes three or four times that
 - "sink into" | the next small thing is always eight seconds away; the town is kept when you leave
 
 ## What's new, and when
 
+Each part ends the same way: hands off, the camera goes back until the whole sofa stands in its room, a label says what o'clock it is up there, and two presents come down on ribbons. You fly to one and take it; the other goes up again. They are the big houses of the town and bring their own light, so they may stand in the dark: they are the way on when you are stuck.
+
 - 0 min | matchbox, sardine tin, candle, lolly stick; bakery, washing line. A grey winter afternoon
-- 3 min | teacups, books, teabags, beans; bath, tea room, bridge, post office. Tea time: golden, and somebody sits down
-- 8 min | wool, battery and fairy light, jars; beanstalk, electric light, lift. The telly: blue and flickering, and the cat's paw
-- 14 min | cassette, clock, mouth organ; band, disco, clock tower, library. The fire: orange
-- 20 min | snow globe, duck, magnet, car; snow day, taxi, lighthouse, shadow show. Bedtime: dark, and only your windows
+- 1 min | Tea time (4 neighbours): golden. The teapot or the torch. Teacups, books, beans; bath, tea room, bridge, post office
+- 3 min | They light the tree (9): coloured lights along the top. The gingerbread or the lantern. Wool, battery, jars; beanstalk, electric light, lift
+- 8 min | The telly (15): blue and flickering, and the cat's paw. The music box or the welly. Cassette, clock, mouth organ
+- 14 min | The fire (21): orange. The cuckoo clock or the top hat. Snow globe, duck, magnet, car
+- 20 min | Bedtime (27, or ten things after the town has reached the top): dark, and only your windows. The rocket or the castle
 - the end | they all climb up and look
 
 ## The heap
 
-39 things that fall down, 34 neighbours, 25 meetings, 8 things hidden on the cloth. All in `things.js`. They all stay.
+39 things that fall down, 10 presents (you get 5), 34 neighbours, 25 meetings, 13 things on the cloth: 8 small ones hidden low down, and 5 big ones above that wake or light up when your light gets there (a scarf, a dormouse in a pocket, an advent calendar, a stocking, paper lanterns). All in `things.js`. They all stay.
 
 Five nobody announces: a snow globe set high enough makes it snow on the whole town, and the roofs go white. A mouth organ, a bell, a clock or a cassette on the pile joins the tune. Wool beside buttons, and every mouse in town turns out in a scarf. A lit candle beside a marble throws light twice as far, so you can build out over the dark. A beanstalk's flowers glow, so it is a way up. (And a car with its key drives off along the floor.)
 
 ## The places
 
-- One sofa, five hours, each with its own light: grey, gold, blue, orange, dark. Four sofas: teal, rust, green, blue.
+- One sofa, six hours, each with its own light: grey, gold, rose, blue, orange, dark. Four sofas: teal, rust, green, blue.
 
 ## The look
 
-Things as they are, at the size a mouse sees them: printed card, china, tin, wool, tweed. Real light and shadow, and every window lights what's round it. The moth is the palest, biggest-winged thing on the screen and carries her own glow. Where a thing would land shows as its ghost: cream, gold if something would happen, blue if it's too dark. The camera looks straight at the sofa and slides up with the town. The title is the sofa's washing label, and its menu is washing symbols.
+Things as they are, at the size a mouse sees them: printed card, china, tin, wool, tweed. Real light and shadow, and every window lights what's round it. The moth is the palest, biggest-winged thing on the screen and carries her own glow. Where a thing would land shows as its ghost: cream, or gold if something would happen. When what you carry would please somebody, their face stands on a pin over the place. What is to hand lies in four stitched pouches on a strip of dark felt that nothing else ever touches; the camera frames the town in what is left above it, keeps the moth and her load inside, and stays low enough that the town fills most of the picture as it climbs. The title is the sofa's washing label, and its menu is washing symbols.
 
 ## What a mistake costs, what a good go earns
 
@@ -67,7 +70,7 @@ Everything lands as what it is: card, tin, china, glass, wool, wood. A felt pian
 
 ## Finished means
 
-- the able robot reaches the top in 6 to 9 minutes with 26 or more neighbours; the clumsy one does too, in half as long again; the one that ignores the wishes never does
+- the able robot reaches the top in 6 to 9 minutes with 27 or more neighbours, and never goes more than a dozen things without a new one; the clumsy one does too, in half as long again; the one that ignores the wishes needs half as many things again
 - something new every half minute for the first eight minutes of robot time
 - a stranger puts down a first house within ten seconds of Start
 

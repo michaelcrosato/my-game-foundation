@@ -62,6 +62,7 @@ export default {
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
   begin, step, bots, score: (result) => result.score,
   views, clips, heard: { hit: 'thud', tick: null }, screens,
+  takes: (pane, app) => ({ score: { top: 60 }, tray: app.match?.world.tray ? { bottom: 90 } : null }),   // what your words and trays take of the picture: see The whole place in one picture
   page: { ground: '#101418', ink: '#eee', first: 'Opening the lock gates', about: 'One sentence.' },   // the page before the game is there
   onScreen(screen, app) {}, onSetting(id, value, app) {}, onJoin(seat, app) {},
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
@@ -134,6 +135,31 @@ export async function make(app, stage, tell) {
 - On a slow card the base draws the 3D softer, down to half, and sharper again when there is room; the words stay sharp. `keepSharp: false` in game.js leaves the sharpness alone.
 - `app.settings.shake` (0 to 1) and `app.settings.flashes` (true or false) are the player's: respect them. `app.devices.seats[0].rumble(0.6, 0.3, 120)`.
 
+## The whole place in one picture
+
+Strangers keep the games that show all of the place, with words, trays and thumbs beside it. Two things do that: `pane.free` is the part of the picture that nothing lies on, and `shelf/frame.js` fits the place into it, never stretched.
+
+```js
+// game.js: what is taken, in CSS pixels, asked every frame. A tray that comes and goes pushes the place softly
+takes: (pane, app) => ({ score: { top: pane.size('big') * 1.5 }, map: pane.place === 'far' ? { corner: 'top right', w: 260, h: 160 } : null, tray: app.match?.world.tray ? { bottom: 90 } : null }),
+// show.js
+import { Frame, onPlane, onGlass } from '../../shelf/frame.js';
+const frame = new Frame(); app.devices.seats[0].project = (u, v) => onPlane(camera, u, v, { y: 0 });      // the pointer's place on the floor: { x, z }
+// begin(w) { frame.cut(); }      in draw, before stage.draw(scene, camera):
+const view = frame.look(camera, app.pane, { place: [[-12, 0, -7], [12, w.high, 7]], down: 0.9, hero: { x: w.me.x, y: 1, z: w.me.z, r: 1 }, dt });
+// screens.js: the tray goes where you said it would, and slides with k, 0 to 1
+const T = pane.strip('tray'); if (T) drawTray(T.x, T.y + (1 - T.k) * T.h, T.w, T.h);
+// a flat game: the same as a scale and a place
+const v = frame.flat(app.pane, { place: { x: 0, y: 0, w: 24, h: 14 }, dt }); c.save(); v.put(c); /* draw in the world's own units */ c.restore();      // seat.project = (a, b) => v.from(a * app.w, b * app.h)
+```
+
+- **Thumbs, buttons, notches and a TV's edge are counted already,** for each `pane.place`. Of the free boxes you get the one the place comes out largest in: between the thumbs or above them. `{ left: -99 }` lets the place go past a margin, `thumbs: false` lets it lie under the thumbs.
+- **`place`** is two corners of a box, or points: the rim of a round thing needs no room for its corners. When it grows the camera eases out. `hero`, one or several, never leaves the free part, however fast.
+- **Too small on a phone?** `least: 18` keeps a unit at 18 pixels or more: then a part shows and goes along with the hero, never past the end of the place. `view.seen` is how much of it is in, `view.more.left` how many units go on that way. `turn: 'auto'` stands a long place upright where that makes it larger; it's for pointers, since with a stick the rules have to know `view.yaw`.
+- The lens (`camera.fov`), the direction, shakes (add them after `look`) and what stands round the place are yours. On an upright phone there is a lot of round: look at it. A camera that has been framed keeps its off-centre view: `camera.clearViewOffset()` where the title uses it another way.
+- `test/fixtures/framed` shows it all in grey: `node tools/shot.mjs test/fixtures/framed`.
+- Leave it for games about travelling somewhere.
+
 ## Things that pile up
 
 `shelf/piles.js` moves loose things in two dimensions, from the side or from above. Its state is a part of your world, so a play with a heap in it is kept, replayed and tested like any other. Ten lines are a hand that builds a tower, with a mouse, a pad and a finger:
@@ -199,7 +225,7 @@ title(ui, pane, app) {
 
 - `ui.item(id, x, y, w, h, { value, min, max, step })` is a slider, `{ value, options }` a list to turn; then `.changed` and `.value`. Also `ui.back`, `ui.tab`, `ui.swiped`.
 - `ui.list(rows, { x, y, w, h, tall, gap }, (row, it, at) => { ...draw one... })` for rows that may not all fit: it scrolls by focus, finger and wheel. Rows are `{ id, do(value), value, options, ... }`; it returns `{ from, to, count }`.
-- `pane.text(words, x, y, { size, weight, color, align, base, max, lines, edge })` fits, wraps and shrinks. `pane.size('small' | 'body' | 'big' | 'huge')`. `pane.place` is `far`, `phone-up` or `phone-side`: lay out for each.
+- `pane.text(words, x, y, { size, weight, color, align, base, max, lines, edge })` fits, wraps and shrinks. `pane.size('small' | 'body' | 'big' | 'huge')`. `pane.place` is `far`, `phone-up` or `phone-side`: lay out for each. `pane.free` is what is left for the place.
 - `app.settingRows()` with `app.set(id, value)`; `app.controlRows()` with `app.rebind(name)`; `app.play()`, `.again()`, `.goOn()`, `.resume()`, `.quit()`, `.lobby()`, `.go(name, { from })`, `.fullscreen()`; `app.data` is what `go` passed, and the result on `over`; `app.notice` is a line to show on the pause screen.
 - Touch controls: set `drawsTouch: true` and draw `app.devices.touch.layout`: `sticks`, `buttons` `{ name, say, x, y, r, held }` and `pause`. Hits are already handled.
 - Prompts: `app.devices.seats[0].prompt('throw').text`.

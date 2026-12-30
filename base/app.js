@@ -5,6 +5,7 @@ import { readActions, faultsInActions, buttonsOf } from './input/actions.js';
 import { Devices, kindOf } from './input/devices.js';
 import { nameOf } from './input/glyphs.js';
 import { Seat } from './input/seat.js';
+import { restOf } from './input/touch.js';
 import { Match, Robot, plainNumbers, mindOf, rivalsFor } from './match.js';
 import { Menu } from './menu.js';
 import { Pane } from './pane.js';
@@ -42,7 +43,7 @@ export class App {
     const layer = (z) => { const c = doc.createElement('canvas'); Object.assign(c.style, { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', zIndex: z, display: 'block' }); this.root.appendChild(c); return c; };
     Object.assign(this.root.style, { touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none', overflow: 'hidden' });
     const under = layer(0), over = layer(1);
-    this.pane = new Pane(env, over); this.pane.quiet = this.hush;
+    this.pane = new Pane(env, over); this.pane.quiet = this.hush; this.pane.ask = () => this.taken();
     this.actions = readActions(game.actions, this.changed);
     const faults = faultsInActions(this.actions);
     if (faults.length) env.console?.warn?.(`${game.title}: controls\n- ${faults.join('\n- ')}`);
@@ -108,7 +109,7 @@ export class App {
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
     this.behind = screen === 'title' && !!this.game.behind && !!this.show;
     if (this.behind) this.playBehind();
-    if (screen === 'title') this.keeper.look();
+    if (screen === 'title') { this.pane.cut(); this.keeper.look(); }
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
   }
@@ -145,7 +146,7 @@ export class App {
   /** Several players on one screen: opens the lobby, where a press on any free device joins. */
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
-  begin(match, robots = null) { this.match = match; this.real = !robots; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  begin(match, robots = null) { this.pane.cut(); this.match = match; this.real = !robots; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
   /** Another play with the same people and options. again(true) is the very same one: the same seed. */
   again(same = false) { this.play({ ...(same ? { seed: this.begun?.seed } : {}), options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
@@ -272,9 +273,21 @@ export class App {
   }
 
   // ---- the picture ----
+  /**
+   * What lies over the picture, for pane.free: what game.takes says, and in play on glass the thumbs and buttons. They count from the start of a play
+   * until the title, on the pause screen too, or the place would grow and shrink behind it. `thumbs: false` in there leaves them out.
+   */
+  taken() {
+    if (this.demo || ['title', 'lobby', 'loading'].includes(this.screen)) this.thumbs = false; else if (this.screen === 'play') this.thumbs = true;
+    const takes = (this.show && this.game.takes?.(this.pane, this)) || {}, { w, h } = this, { safe } = this.pane, { flipped, assists } = this.settings;
+    if (!this.thumbs || !this.pane.touch || takes.thumbs === false) return { takes };
+    const key = JSON.stringify([w, h, safe, flipped, assists]); if (key !== this.restFor) { this.restFor = key; this.rest = restOf(this.actions, w, h, safe, flipped, assists !== false); }
+    return { takes, thumbs: this.rest };
+  }
   paint(dt) {
     const { pane, ui, game } = this;
     try {
+      pane.settle(dt);
       if (this.show && this.stage && !this.blind) this.show.draw(this.match?.world ?? null, this.screen === 'play' || this.behind ? this.clock.alpha : 1, this, dt);
       pane.clear();
       if (this.noui && this.screen === 'play') return;

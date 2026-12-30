@@ -7,6 +7,12 @@
 //   await stage.ready(scene, camera);                       // builds for everything in the scene, hidden or not: ahead.js
 import { ahead } from './ahead.js';
 
+/**
+ * Gives a camera the shape of the picture, so that nothing is stretched. One that has a view of its own (setViewOffset: a place framed beside a tray, as
+ * shelf/frame.js does it) already knows the shape it was made for, and is left alone.
+ */
+export const shape = (camera, w, h) => { if (camera.isPerspectiveCamera && !camera.view?.enabled && Math.abs(camera.aspect - w / h) > 1e-4) { camera.aspect = w / h; camera.updateProjectionMatrix(); } };
+
 const none = () => Object.assign(new Error('No WebGPU here.'), { kind: 'no-webgpu' });
 
 export async function threeStage({ canvas, env = globalThis, antialias = true, ...more }) {
@@ -23,7 +29,7 @@ export async function threeStage({ canvas, env = globalThis, antialias = true, .
   const stage = {
     kind: 'three', canvas, THREE, TSL, renderer, w: 1, h: 1, dpr: 1, quiet: false, cold: false, broke: null,
     size(w, h, dpr) { if (w === this.w && h === this.h && dpr === this.dpr) return; this.w = w; this.h = h; this.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
-    shape(camera, w = this.w, h = this.h) { if (camera.isPerspectiveCamera && Math.abs(camera.aspect - w / h) > 1e-4) { camera.aspect = w / h; camera.updateProjectionMatrix(); } },
+    shape(camera, w = this.w, h = this.h) { shape(camera, w, h); },
     draw(scene, camera) { this.shape(camera); renderer.render(scene, camera); },
     split(parts) {
       if (this.isBuilding) { for (const p of parts) { this.shape(p.camera, p.w * this.w, p.h * this.h); renderer.render(p.scene, p.camera); } return; }

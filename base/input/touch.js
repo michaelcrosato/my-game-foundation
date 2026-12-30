@@ -152,3 +152,11 @@ export class Touch {
 /** True when an action's touch entry asks for a button on the glass. { auto, size } is one only while touch help is off. */
 export const isButton = (t, helped = true) => !!t && typeof t === 'object' && !t.by && (t.auto ? !!t.size && !helped : t.size !== undefined || !(t.tap || t.swipe || t.hold));
 const rank = (a) => (a.touch.at ?? ({ big: 1, mid: 2, small: 3 }[a.touch.size ?? 'mid'] + (a.touch.offered ? 0.5 : 0)));
+/**
+ * What the thumbs and buttons take of the glass when nobody touches it, as boxes with a little air: for pane.free. Buttons that only show when they are
+ * offered count too, or the whole place would move whenever there is somebody to talk to.
+ */
+export function restOf(actions, w, h, safe, flipped = false, helped = true) {
+  const all = new Map(Object.values(actions).filter((a) => a.touch?.offered).map((a) => [a.name, a.say])), L = new Touch(actions).arrange(w, h, safe, all, flipped, helped), AIR = 6;
+  return [...L.sticks, ...L.buttons.filter((b) => !b.lost), L.pause].map(({ x, y, r }) => ({ x: x - r - AIR, y: y - r - AIR, w: 2 * (r + AIR), h: 2 * (r + AIR) }));
+}

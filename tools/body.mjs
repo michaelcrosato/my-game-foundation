@@ -1,6 +1,6 @@
 // Films bodies from shelf/body.js as plain grey shapes, to look at how they move. No page, no graphics card: it shades balls itself.
-//   node tools/body.mjs [scene ...] [--out file.png] [--every 5] [--big 190] [--measure]
-// Scenes: walk, run, sprint, creep, start, turn, side, back, slope, steps, reach, carry, blow, fall, faint, idle, jump, sit, wave, builds, crowd, beast, gallop, bird, bug.
+//   node tools/body.mjs [scene ...] [--big 190] [--wide 1990] [--out file.png]          big: one picture's width, wide: the sheet's. It goes to out/body/sheet.png
+// Scenes are the names in SCENES below: walk, run, start, turn, side, steps, reach, carry, blow, fall, idle, jump, trio, crowd, trot, fly, bug and more. Add your own build there.
 // Each scene is one row of moments. The left limbs are darker. The marks on the ground stand still in the world: a foot that carries weight must too.
 import { createCanvas } from '@napi-rs/canvas';
 import { Body, BIPED, BEAST, BIRD, BUG } from '../shelf/body.js';

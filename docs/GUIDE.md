@@ -132,6 +132,29 @@ export async function make(app, stage, tell) {
 - On a slow card the base draws the 3D softer, down to half, and sharper again when there is room; the words stay sharp. `keepSharp: false` in game.js leaves the sharpness alone.
 - `app.settings.shake` (0 to 1) and `app.settings.flashes` (true or false) are the player's: respect them. `app.devices.seats[0].rumble(0.6, 0.3, 120)`.
 
+### Somebody in it
+
+`shelf/body.js` moves people, beasts, birds and bugs of any proportions. It has no look: you hang your own shapes on the joints it gives you. Ten lines for a crowd of grey capsules to start from:
+
+```js
+import { Body, BIPED } from '../../shelf/body.js';
+import { limbs, Pegs } from '../../shelf/hang.js';
+// in make: a build, a character and a seed for each
+const people = Array.from({ length: 30 }, (_, i) => new Body({ ...BIPED, tall: 1.2 + (i % 5) * 0.15, head: 0.2 }, { seed: i, bounce: (i % 3) / 2, swagger: (i % 4) / 3 }));
+const bones = people.map((b) => limbs(b)), pegs = new Pegs(stage.THREE, new stage.THREE.MeshStandardNodeMaterial(), 30 * 18); scene.add(pegs.mesh);
+// in draw: where each one is, which way it faces, what it wants
+pegs.begin();
+world.people.forEach((p, i) => { people[i].step(dt, { x: p.x, y: p.y, z: p.z, face: p.face, ground: p.ground, look: p.sees, far: p.far }, floor); for (const l of bones[i]) pegs.put(l.a, l.b, l.ra); });
+pegs.end();
+```
+
+- **Your own shapes:** every part has a place and a turn, `mesh.position.copy(b.head); mesh.quaternion.copy(b.head.q)`: `hips`, `belly`, `chest`, `neck`, `head`, `legs[i]` with `thigh`, `shin`, `foot`, `arms[i]` with `upper`, `fore`, `hand`, `wings[i]` with `inner`, `outer`. The front of each is its -z. Heads, clothes, faces and hands are where a character comes from: make those with care. `b.eyes` has `x`, `y` and `open` for eyes of your own.
+- **On a canvas:** `view({ yaw: Math.PI / 2 })` from `hang.js` sees the same body from the side, and `taper` draws a limb's outline.
+- **Wishes**, any of them in the second argument: `look`, `reach: [left, right]`, `carry: { wide, heavy }`, `sit: height`, `wave: 'right'`, `crouch`, `bend: { f, r, turn }`, `fall: { x, z }` until you leave it out and it gets up. A blow is `b.hit(x, z, power)`. `b.landed` lists the legs that came down in this frame, each with `hard`, 0 to 1, for dust and a thud.
+- **Give it drawn places** (blended ones, on a fast screen) and call `step` once for every picture. It measures its speed from them, so a body that is pushed against a wall stands still. After a jump to another place, `b.place(x, y, z, face)`.
+- **Characters:** `bounce`, `weight`, `swagger`, `timid` and `tired`, 0 to 1, and another `seed` for each.
+- **Look at it:** `node tools/body.mjs walk run turn` films the plain body. Try your build there before you dress it.
+
 ## Screens
 
 `screens: { title, play, pause, settings, controls, over, lobby, loading }`, each `(ui, pane, app, dt) => { ... }`, drawn on `pane.ctx` over the game. `play` is the HUD. A screen you leave out is a grey stand-in; the check lists them.
@@ -167,6 +190,7 @@ title(ui, pane, app) {
 | `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view. `--again`: each moment beside the same one saved and taken up again |
 | `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known. In 3D also `built:`, what three.js still had to build in the first minute of play |
 | `node tools/hear.mjs <id> [--mix [clip or view or seconds]]` | the real sound with no speakers: each sound's shape and spectrogram, or all of it as a player hears it, .wav files, and what ears would complain about |
+| `node tools/body.mjs [scene ...]` | a body from `shelf/body.js` as plain grey shapes, moment by moment, in `out/body/sheet.png` |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |
 | `node tools/build.mjs <id> [--offline]` | one .html |
 | `node tools/serve.mjs` | a real browser on this computer |

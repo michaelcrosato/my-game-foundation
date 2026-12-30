@@ -335,7 +335,7 @@ export class Body {
 
   /** Each pair of legs carries its end of the trunk: how high, how far over the foot that stands, and which way it tips. */
   _hips(now, F) {
-    const s = this.size, m = this.m, l = s.l, L = s.L, R = this.run, on = this.on, bug = s.bug, yh = this.yh.x, ch = cos(yh), sh = sin(yh), base = this.y + this.lift.x, top = s.hip - (0.045 * R + m.knees) * L - this.low.x, sat = this.sat;
+    const s = this.size, m = this.m, l = s.l, L = s.L, R = this.run, on = this.on, bug = s.bug, yh = this.yh.x, ch = cos(yh), sh = sin(yh), base = this.y + this.lift.x, top = s.hip - ((0.07 - 0.05 * this.how.bounce) * R + m.knees) * L - this.low.x, sat = this.sat;
     for (const g of this.gird) {
       const cx = this.x + this.px.x + sh * g.k * s.trunk * 0.5, cz = this.z + this.pz.x - ch * g.k * s.trunk * 0.5; let sup = 0, w = 0, open = 0, diff = 0;
       for (const q of this.legs) { if (s.four && (q.row ? 1 : -1) !== g.k) continue; const dx = q.x - cx, dz = q.z - cz; sup += (dx * ch + dz * sh) * q.load; w += q.load; open += q.side * (dx * sh - dz * ch); diff += q.side * q.load; }

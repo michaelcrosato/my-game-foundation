@@ -13,12 +13,12 @@ export function merge(THREE, list) { // one mesh out of several, each with its o
 }
 
 // ================================================================ you
-// How you move comes from shelf/body.js; how you look, the brush and the towel are here. Short legs, a big head: 1.8 m with the turban's knot left out.
-const BUILD = { ...BIPED, tall: 1.8, leg: 0.322, hips: 0.156, foot: 0.144, ankle: 0.05, stance: 1.05, arm: 0.367, shoulders: 0.289, girth: 0.155, head: 0.333, neck: 0, quick: 3.6 }, WAIST = 0.58, NECK = 1.2;
+// How you move comes from shelf/body.js; how you look, the brush and the towel are here. Short legs, a big head: 1.84 m with the turban's knot left out.
+const BUILD = { ...BIPED, tall: 1.84, leg: 0.337, hips: 0.152, foot: 0.144, ankle: 0.049, stance: 1.05, arm: 0.359, shoulders: 0.283, girth: 0.152, head: 0.326, neck: 0, quick: 3.4 }, WAIST = 0.58, NECK = 1.2;
 export function makeHero({ THREE, TSL }, scene, paint) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), skin = '#ffc7a0', white = '#fbfeff', pink = '#ff2f86', dark = '#241433', teal = '#12b5b5';
   const mat = paint.plain('#ffffff', { vertex: true, rough: 0.55, grit: 0.05, muck: false }); mat.emissiveNode = TSL.vertexColor().mul(0.1).add(paint.U.sky ?? TSL.vec3(0.8, 0.95, 1).mul(paint.rim(3)).mul(0.28));
-  const root = new THREE.Group(); scene.add(root); const b = new Body(BUILD, { seed: 7, bounce: 0.85, weight: 0.35, swagger: 0.25 });
+  const root = new THREE.Group(); scene.add(root); const b = new Body(BUILD, { seed: 7, bounce: 1, weight: 0.35, swagger: 0.25 });
   const mesh = (g, parent = root, m = mat) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
   // the robe is two pieces, so that the hips can go one way and the shoulders the other; the belt hides the join
   const skirt = mesh(mold(THREE, [ball(white, 0, 0.6, 0, 0.37, 0.12, 1, 0.55, 0.95), pill(white, 0, 0.72, 0, 0, 0.92, 0, 0.29, 0.27, 0.1), ball(pink, 0, 0.87, 0, 0.335, 0.03, 1, 0.24, 1), ball(pink, 0, 0.84, 0.32, 0.12, 0.04, 1.2, 0.8, 0.6)], 0.042).translate(0, -WAIST, 0));
@@ -28,7 +28,7 @@ export function makeHero({ THREE, TSL }, scene, paint) {
   const eye = new THREE.SphereGeometry(0.055, 12, 10), black = paint.plain(dark, { rough: 0.2, muck: false }), eyes = [-0.12, 0.12].map((x) => { const e = mesh(eye, head, black); e.position.set(x, 0.0, -0.28); e.scale.set(1, 1.5, 0.6); return e; });
   const limb = (c, r1, r2) => { const g = mold(THREE, [pill(c, 0, 0, 0, 0, 1, 0, r1, r2, 0.02)], 0.05); return mesh(g); };
   const arms = [0, 1].map(() => ({ a: limb(white, 0.115, 0.1), b: limb(skin, 0.075, 0.07), h: mesh(new THREE.SphereGeometry(0.1, 12, 10), root, paint.plain(skin, { muck: false, rough: 0.6 })) }));
-  const legs = [0, 1].map(() => ({ a: limb(white, 0.12, 0.1), b: limb(skin, 0.085, 0.07), f: mesh(mold(THREE, [slab(teal, 0, -0.03, -0.05, 0.05, 0.005, 0.12, 0.05, 0.03), pill(skin, 0, 0.05, 0.02, 0, 0.03, -0.13, 0.065, 0.06, 0.03), pill(pink, -0.08, 0.04, -0.07, 0.08, 0.04, -0.07, 0.035, 0.035, 0.02)], 0.03)) }));
+  const legs = [0, 1].map(() => ({ a: mesh(mold(THREE, [pill(white, 0, 0, 0, 0, 0.4, 0, 0.125, 0.125, 0.02), pill(skin, 0, 0.3, 0, 0, 1, 0, 0.1, 0.09, 0.02)], 0.05)), b: limb(skin, 0.085, 0.07), f: mesh(mold(THREE, [slab(teal, 0, -0.03, -0.05, 0.05, 0.005, 0.12, 0.05, 0.03), pill(skin, 0, 0.05, 0.02, 0, 0.03, -0.13, 0.065, 0.06, 0.03), pill(pink, -0.08, 0.04, -0.07, 0.08, 0.04, -0.07, 0.035, 0.035, 0.02)], 0.03)) }));
   const brush = new THREE.Group(); root.add(brush);
   mesh(mold(THREE, [pill('#f0c987', 0, 0.62, 0, 0, -1.02, 0, 0.055, 0.06, 0.02), ball(pink, 0, 0.66, 0, 0.09, 0.03), pill(teal, 0, -0.92, 0, 0, -1.08, 0, 0.1, 0.13, 0.05), slab(teal, 0, -1.16, 0, 0.42, 0.05, 0.13, 0.07, 0.04)], 0.045), brush);
   const bristle = mesh(mold(THREE, Array.from({ length: 12 }, (_, i) => { const x = ((i % 6) - 2.5) * 0.155, z = i < 6 ? 0.09 : -0.09; return pill(i % 2 ? '#ffffff' : '#ffe98a', x, 0, z, x * 1.14, -0.32, z * 1.35, 0.075, 0.07, 0.03); }), 0.045), brush); bristle.position.y = -1.22;

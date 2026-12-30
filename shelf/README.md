@@ -7,6 +7,8 @@ Small finished parts for things that are hard to get right twice. A game imports
 | `platform.js` | A body that runs and jumps on squares, and rides rafts, lifts and doors | There is a floor, seen from the side | You swim, fly, climb freely, or look from above |
 | `walker.js` | A body on foot in 3D: ground height, steps, posts, boxes, belts and lifts that carry it; turning a stick by the camera | First or third person on foot | Loose piles, ragdolls: use Rapier |
 | `vehicle.js` | Anything that goes where its nose points and can slide | Karts, trucks, boats, sleds | You need suspension, rolling over, trains, bikes that balance |
+| `body.js` | People, beasts, birds and bugs of any proportions in motion: you say where it is and what it wants (look, reach, carry, sit, wave, fall), it says where every joint is. Feet stay where they stand, steps follow the speed, and a few numbers make a character. No meshes, no colours | Somebody walks, in 3D or seen from the side on a canvas, and has no clips of its own | Heaps of ragdolls, hands that carry the weight (climbing, swinging), two bodies holding each other, a rigged model with its own clips |
+| `hang.js` | Hanging your shapes on such a body: a limb's outline on a canvas, a mesh between two joints, capsules for a crowd in one draw call | You use `body.js` and want to start in ten lines | You place your own meshes one by one |
 | `camera.js` | Easing at any frame rate, following without going through walls, shaking | Any moving 3D camera | A fixed view |
 | `paths.js` | The cheapest way across squares, everything in reach, crowd flow | Boards, dungeons, towers | Open ground |
 | `beat.js` | Which beat it is and how far off a press was | Rhythm | Music that only plays along |
@@ -14,7 +16,7 @@ Small finished parts for things that are hard to get right twice. A game imports
 
 ## What may come in
 
-1. **Two unlike games have used it.** One game's part stays in that game. (`platform`, `vehicle`, `paths` and `beat` were put here before any game had used them, from what many builders were found writing again and again. The first games that need them decide whether they stay.)
+1. **Two unlike games have used it.** One game's part stays in that game. (`platform`, `vehicle`, `paths` and `beat` were put here before any game had used them, from what many builders were found writing again and again. `body` came in with one game on it, because half of all games have somebody in them and each had written a stiff doll. The next games that need them decide whether they stay.)
 2. **It is a mechanism, never a signature.** Waves, a path, a jump: yes. A train that crosses the map, a sandstorm that moves the road, a cat that sits on towers: no. When the owner's Geco engine gained a ready-made train and sandstorm, both games built afterwards had a train on the first map and a sandstorm on the second. None of the four before did.
 3. **It has no look, sound, name or story**, and its numbers are arguments.
 4. **It says when to leave it.**

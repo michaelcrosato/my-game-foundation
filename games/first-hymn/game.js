@@ -24,12 +24,12 @@ export default {
     hint: { v: 50, min: 10, max: 300, say: 'Seconds before a hint' },
     box: { v: 7, min: 0, max: 20, say: 'Warmth of the closed box' },
   },
-  begin, step, bots, score: (r) => r.score ?? 0,
+  begin, step, bots, score: (r) => r.score ?? 0, keptAs: (world) => ({ true: world.pipes.filter((q) => q.proved).length }),
   drawsTouch: true,
   screens,
   heard: { found: 'tag', true: 'pencil', freed: 'free', speak: null, line: null, air: null, stuck: null },     // a pipe that speaks is a held tone: voice.js follows the world
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 4, bot: 'able', seconds: 290 } },
     start: { seed: 4, seconds: 2.6 },                                                   // the first thing you see, and the first thing said
     tuning: { seed: 4, bot: 'able', seconds: 60, until: (w) => w.pipes.some((q) => q.found && q.taps > 4) },
     swell: { seed: 4, bot: 'able', seconds: 200, until: (w) => w.me.x > 2.2 && w.me.z < -1.5 && w.focus >= 0 && w.pipes[w.focus].taps > 2 },

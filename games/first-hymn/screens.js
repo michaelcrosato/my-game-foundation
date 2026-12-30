@@ -100,15 +100,15 @@ export const screens = {
   },
   title(ui, pane, app, dt) {
     const s = shape(pane), { I, w, h } = s, S = (app.slide ??= {}); if (S.screen !== 'title') { S.screen = 'title'; S.k = 0; } S.k = Math.min(1, S.k + (dt ?? 0) * 2.4); const e = 1 - (1 - S.k) ** 3;
-    ui.begin('title', { first: 'play' });
-    const list = [{ id: 'play', say: 'Climb in', do: () => app.play() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
+    const K = app.kept; ui.begin('title', { first: K ? 'goon' : 'play' });
+    const list = [...(K ? [{ id: 'goon', say: `Climb back in, ${clock(K.seconds, app.numbers.day)}`, do: () => app.goOn() }] : []), { id: 'play', say: K ? 'Start from four' : 'Climb in', do: () => app.play() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
     let x, lw, y, big, deep = 0, tall = Math.max(s.far ? s.body * 1.95 : 44, 44);
     if (s.up) { const y0 = h * 0.42 + (1 - e) * 10; board(app, 0, y0, w, h - y0, 't', 78); x = I.x + 6; lw = I.w - 12; big = Math.min(h * 0.082, w * 0.185); y = y0 + 40 + big * 0.7; }
-    else { lw = s.side ? Math.max(w * 0.42, 320) : w * 0.335; const n = Math.round((h + 12) / (tall + 4)); deep = (h + 12) / n; board(app, -6 - (1 - e) * I.x * 0.9, -6, lw, h + 12, 'r', deep); tall = deep - 4; x = I.x - (1 - e) * I.x * 0.9; lw = lw - I.x - 30; big = s.side ? h * 0.155 : Math.min(h * 0.142, lw * 0.34); y = I.y + big * (s.side ? 0.75 : 0.95); }
+    else { lw = s.side ? Math.max(w * 0.42, 320) : w * 0.335; const n = Math.round((h + 12) / (tall + 4)); deep = (h + 12) / n; board(app, -6 - (1 - e) * I.x * 0.9, -6, lw, h + 12, 'r', deep); tall = deep - 4; x = I.x - (1 - e) * I.x * 0.9; lw = lw - I.x - 30; big = s.side ? h * (K ? 0.122 : 0.155) : Math.min(h * 0.142, lw * 0.34); y = I.y + big * (s.side ? 0.75 : 0.95); }
     for (const [i, t] of ['FIRST', 'HYMN', 'AT SIX'].entries()) pane.text(t, x, y + i * big * 0.96, { size: big, color: INK, max: lw });
     const under = y + big * 2.1;
-    if (!s.side) pane.text('Tune a church organ from the inside, before they come to sing.', x + 2, under + s.body * 1.4, { size: s.body * 0.92, color: INK, max: lw, lines: 3 });
-    const ry = s.up ? Math.max(under + s.body * 4.6, I.b - 14 - list.length * (tall + 4)) : Math.floor((I.b - (s.side ? 0 : s.body * 1.9) + 6) / deep - list.length) * deep - 4; rows(ui, app, list, x, ry, lw, { size: s.body * 1.12, tall });
+    if (!s.side) pane.text(K ? `${K.true ? `${K.true} of 10 pipes true so far.` : 'Not a pipe true yet.'} They come to sing at six.` : 'Tune a church organ from the inside, before they come to sing.', x + 2, under + s.body * 1.4, { size: s.body * 0.92, color: INK, max: lw, lines: 3 });
+    const ry = s.up ? Math.max(under + s.body * (K ? 2.6 : 4.6), I.b - 14 - list.length * (tall + 4)) : Math.floor((I.b - (s.side ? 0 : s.body * 1.9) + 6) / deep - list.length) * deep - 4; rows(ui, app, list, x, ry, lw, { size: s.body * 1.12, tall });
     if (app.wantsKey && !s.side) pane.text(pane.touch ? 'Tap once for sound' : 'Press a key once for sound', x + 2, I.b + 2, { size: 'small', color: INK, max: lw });
   },
   play(ui, pane, app) {

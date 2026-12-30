@@ -28,13 +28,13 @@ export default {
     after: { v: 3.2, min: 1, max: 6, say: 'Pause after a burn' },
   },
   get options() { return { rivals: 3, skill: 1, tall: held.tall }; },      // read when a match begins: an upright phone gets an upright square
-  begin, step, bots,
+  begin, step, bots, keptAs: (world) => ({ round: world.round }),
   score: (r) => r.score ?? 0,
   drawsTouch: true,
   settings: [{ id: 'skill', say: 'Computer players', options: LEVELS, start: 1 }],
   heard: { line: 'line' },
   views: {
-    title: { screen: 'title', match: false, seconds: 0 },
+    title: { screen: 'title', match: false, seconds: 0 }, kept: { screen: 'title', kept: { seed: 4, seconds: 90, bot: 'able' } },
     first: { seed: 4, seconds: 1.1, bot: 'able' },                                        // who is who
     lit: { seed: 4, seconds: 60, bot: 'able', until: (w) => w.fires[0]?.passes >= 1 && w.fires[0].p === 0 && w.phase === 'sew' },   // it is on yours
     duck: { seed: 6, seconds: 60, bot: 'able', until: (w) => w.phase === 'sew' && w.fires.length && w.players.some((p) => p.under && p.air < 0.7) },

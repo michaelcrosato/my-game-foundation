@@ -20,9 +20,9 @@ export default {
   },
   numbers,
   begin, step, bots,
-  score: (r) => r.score,
+  score: (r) => r.score, keptAs: ({ cars: [me] }) => ({ lap: Math.max(1, me.lap), place: me.place }),
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 2, bot: 'able', seconds: 90 } },
     start: { seed: 2, bot: 'able', seconds: 2.6, after: drives },
     street: { seed: 2, bot: 'able', seconds: 30, until: (w) => w.cars[0].i > 178 && w.cars[0].i < 200, after: drives },
     dam: { seed: 2, bot: 'able', seconds: 90, until: (w) => w.cars[0].lap === 1 && w.cars[0].i > 470 && w.cars[0].i < 500, after: drives },

@@ -3,6 +3,7 @@ import { strokeSymbol } from '../../base/index.js';
 import { S, PART, FITTINGS, flight, longest, straps, windAt } from './city.js';
 import { rosette, braid, rule } from './graver.js';
 import { postmark, arrow } from './marks.js';
+import { INKS } from './plates.js';
 
 export const RENTS = [40, 80, 120];
 const show = (app) => app.bearer;
@@ -145,9 +146,10 @@ const serial = (app) => `No. ${String(app.begun?.seed ?? 0).replace(/\D/g, '').s
 
 export function title(ui, pane, app) {
   const sh = show(app), P = sh.inks(null), c = pane.ctx, E = border(pane, P), rent = rentOf(app), best = app.store.load('best', 1) ?? 0;
-  ui.begin('title', { first: 'play' });
-  const pick = (it, name) => { if (!it.pick) return; if (name === 'play') app.play({ options: { rent } }); else app.go(name, { from: 'title' }); };
-  const about = 'A clockwork bird, a windy city and a storm on its way. Nothing moves until you let go.';
+  const K = app.kept;                                       // nothing moves in this game until you let go, so it needn't open paused
+  ui.begin('title', { first: K ? 'goon' : 'play' });
+  const pick = (it, name) => { if (!it.pick) return; if (name === 'goon') app.goOn({ paused: false }); else if (name === 'play') app.play({ options: { rent } }); else app.go(name, { from: 'title' }); };
+  const about = K ? `${INKS[K.act].name}, and ${K.coins} coins earned.${pane.place === 'far' ? ' The bird waits on its roof until you let go.' : ''}` : 'A clockwork bird, a windy city and a storm on its way. Nothing moves until you let go.', first = K ? ['goon', 'Go on'] : ['play', 'Play'];
   if (pane.place === 'far') {
     const h = E.b - E.y, w = E.r - E.x, r = h * 0.40, px = E.x + h * 0.40, py = E.y + h * 0.47;
     c.strokeStyle = P.iris[1]; rosette(c, px, py, r * 1.17, { petals: 24, turns: 10, inner: 0.72, depth: 0.95, width: pane.h / 900 });
@@ -156,7 +158,7 @@ export function title(ui, pane, app) {
     pane.text('Pay the', tx, E.y + h * 0.23, { size: ts, color: P.ink, max: tw }); pane.text('Bearer', tx, E.y + h * 0.23 + ts * 1.16, { size: ts * 1.12, color: P.ink, max: tw });
     pane.text(about, tx, E.y + h * 0.23 + ts * 1.16 + pane.size('body') * 2.7, { size: 'body', color: P.ink, max: tw, lines: 3 });
     const rh = Math.max(44, h * 0.082), y0 = E.b - h * 0.055 - rh * 3.3, half = tw * 0.5 - 14;
-    pick(choiceItem('play', 'Play', tx, y0, tw, rh * 1.25, 'big'), 'play');
+    pick(choiceItem(...first, tx, y0 - (K ? rh : 0), tw, rh * 1.25, 'big'), first[0]); if (K) pick(choiceItem('play', 'A new city', tx, y0 + rh * 0.3, tw, rh, 'body'), 'play');
     const it = ui.item('rent', tx, y0 + rh * 1.3, tw, rh, { value: rent, options: RENTS }); choice(pane, P, it, 'The loft owes', tx, y0 + rh * 1.3, tw * 0.62, rh, 'body'); pane.text(`${it.focus ? '‹ ' : ''}${rent} coins${it.focus ? ' ›' : ''}`, tx + tw, y0 + rh * 1.3 + rh / 2, { base: 'middle', align: 'right', color: it.focus ? P.red : P.ink, max: tw * 0.42 }); c.fillStyle = it.focus ? P.red : P.ink; c.fillRect(tx, y0 + rh * 2.3 - 2, tw, it.focus ? 2.5 : 1); if (it.changed) app.set('rent', it.value);
     pick(choiceItem('settings', 'Settings', tx, y0 + rh * 2.35, half, rh, 'body'), 'settings'); pick(choiceItem('controls', 'Controls', tx + tw - half, y0 + rh * 2.35, half, rh, 'body'), 'controls');
     pane.text(app.wantsKey ? 'Press a key or click once for sound' : best ? `The best note so far: ${best} coins` : 'Issued by the depot loft', E.x + h * 0.05, E.b - h * 0.04, { size: 'small', color: P.red, max: h * 0.8 });
@@ -165,13 +167,13 @@ export function title(ui, pane, app) {
     c.strokeStyle = P.iris[1]; rosette(c, px, py, r * 1.14, { petals: 22, turns: 8, inner: 0.74, depth: 0.95, width: 0.6 }); sh.portrait(c, px, py, r, P);
     const ty = py + r * 1.2 + 44, ts = Math.min(46, tw / 5.6); pane.text('Pay the', x, ty, { size: ts, color: P.ink, max: tw }); pane.text('Bearer', x, ty + ts * 1.12, { size: ts * 1.1, color: P.ink, max: tw });
     pane.text(about, x, ty + ts * 1.12 + 32, { size: 15, color: P.ink, max: tw, lines: 4 });
-    const y0 = E.b - 14 - 208; pick(choiceItem('play', 'Play', x, y0, tw, 60, 28), 'play');
+    const y0 = E.b - 14 - 208; pick(choiceItem(...first, x, y0 - (K ? 48 : 0), tw, 60, 28), first[0]); if (K) pick(choiceItem('play', 'A new city', x, y0 + 14, tw, 46, 17), 'play');
     rentRow(x, y0 + 62, tw, 50); pick(choiceItem('settings', 'Settings', x, y0 + 114, tw, 46, 17), 'settings'); pick(choiceItem('controls', 'Controls', x, y0 + 162, tw, 46, 17), 'controls');
   } else {
     const w = E.r - E.x, h = E.b - E.y, r = h * 0.42, px = E.x + r * 1.05, py = E.y + h * 0.5; c.strokeStyle = P.iris[1]; rosette(c, px, py, r * 1.14, { petals: 22, turns: 8, inner: 0.74, depth: 0.95, width: 0.6 }); sh.portrait(c, px, py, r, P);
     const x = px + r * 1.28, tw = E.r - x - 14, ts = Math.min(38, tw / 6.2); pane.text('Pay the', x, E.y + 44, { size: ts, color: P.ink, max: tw }); pane.text('Bearer', x, E.y + 44 + ts * 1.1, { size: ts * 1.1, color: P.ink, max: tw });
-    pane.text('Nothing moves until you let go.', x, E.y + 44 + ts * 1.1 + 26, { size: 14, color: P.ink, max: tw });
-    const y0 = E.b - 8 - 158, half = tw / 2 - 8; pick(choiceItem('play', 'Play', x, y0, tw, 56, 26), 'play'); rentRow(x, y0 + 58, tw, 48); pick(choiceItem('settings', 'Settings', x, y0 + 110, half, 46, 16), 'settings'); pick(choiceItem('controls', 'Controls', x + tw - half, y0 + 110, half, 46, 16), 'controls');
+    pane.text(K ? about : 'Nothing moves until you let go.', x, E.y + 44 + ts * 1.1 + 26, { size: 14, color: P.ink, max: tw });
+    const y0 = E.b - 8 - 158, half = tw / 2 - 8; pick(choiceItem(...first, x, y0 - (K ? 48 : 0), tw, K ? 52 : 56, 26), first[0]); if (K) pick(choiceItem('play', 'A new city', x, y0 + 8, tw, 46, 16), 'play'); rentRow(x, y0 + 58, tw, 48); pick(choiceItem('settings', 'Settings', x, y0 + 110, half, 46, 16), 'settings'); pick(choiceItem('controls', 'Controls', x + tw - half, y0 + 110, half, 46, 16), 'controls');
   }
   function choiceItem(id, words, x, y, w, h, size) { const it = ui.item(id, x, y, w, h); choice(pane, P, it, words, x, y, w, h, size); return it; }
   function rentRow(x, y, w, h) { const it = ui.item('rent', x, y, w, h, { value: rent, options: RENTS }); choice(pane, P, it, 'The loft owes', x, y, w * 0.6, h, 16); pane.text(`${rent} coins`, x + w, y + h / 2, { size: 16, base: 'middle', align: 'right', color: it.focus ? P.red : P.ink, max: w * 0.38 }); c.fillStyle = it.focus ? P.red : P.ink; c.fillRect(x, y + h - 2, w, it.focus ? 2.5 : 1); if (it.changed) app.set('rent', it.value); }

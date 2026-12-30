@@ -27,9 +27,9 @@ export default {
     { id: 'ahead', say: 'Look ahead', options: [{ value: true, say: 'On' }, { value: false, say: 'Off' }], start: true },
     { id: 'rent', say: 'The loft owes', options: RENTS, start: RENTS[0] },
   ],
-  begin, step, bots, score: (r) => r.score ?? 0,
+  begin, step, bots, score: (r) => r.score ?? 0, keptAs: (world) => ({ act: world.act, coins: world.earned }),
   views: {
-    title: { screen: 'title', match: false }, start: { seed: 3, seconds: 0.2 },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 3, bot: 'able', seconds: 160 } }, start: { seed: 3, seconds: 0.2 },
     choice: { seed: 3, bot: 'able', seconds: 200, until: (w) => !w.fly && w.act === 0 && w.beat > 13 && w.letters.some((l) => l.held) && w.turns >= 4 },
     air: { seed: 5, bot: 'able', seconds: 300, until: (w) => w.act === 0 && w.beat > 9 && w.fly && w.fly.turns >= 3 && w.fly.i === 1 && w.fly.t > 0.45 },
     offer: { seed: 4, bot: 'able', seconds: 400, until: (w) => !!w.offer },

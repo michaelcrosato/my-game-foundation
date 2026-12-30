@@ -191,7 +191,7 @@ async function onePlace(at) {
   if (small.size) { const all = [...small].sort((a, b) => a[1].size - b[1].size), least = phone ? 12 : at === 'tv' ? 22 : 13; look(`${at}: words are too small ${at === 'tv' ? 'to read across a room' : 'to read'}, under ${least} px: ${all.slice(0, 6).map(([q, s]) => `${q} ${s.size.toFixed(1)}`).join(', ')}${all.length > 6 ? ` and ${all.length - 6} more` : ''}.`, [...new Set(all.flatMap(([, s]) => s.where))]); }
   if (app.devices.shared) app.devices.share(false);
   const home = () => { app.quit(); app.keeper.drop(); app.go('title'); env.run(app, 2); };     // the title, with nothing kept
-  home(); if (game.keeps !== false) goingOn();
+  home(); if (game.keeps !== false) await goingOn();
   // 2. from the title to play and back with this device only
   home();
   // two players: each controller reaches its own seat and no other
@@ -257,7 +257,7 @@ async function onePlace(at) {
   if (app.plain.size) { const own = [...app.plain].filter((s) => s !== 'cannot'); if (own.length) look(`Still the base's grey stand-ins: ${own.join(', ')}. The game isn't finished until it draws its own.`); }
   if (!pane.font) look("pane.font isn't set: the words are in the browser's own typeface.");
   /** A play left in the middle: the title offers it, first, and it is taken up again without a fault. */
-  function goingOn() {
+  async function goingOn() {
     const ids = () => app.ui.items.filter((i) => !i.off && !i.dial && !i.away).map((i) => i.id), without = ids(), leave = (seats) => { app.play({ seed: 1, seats }); app.blind = true; env.run(app, 90); app.blind = false; if (app.match?.result) return false; app.quit(); env.run(app, 3); errors('leaving a play in the middle'); return true; };
     if (!leave(1)) return;                                 // over in a second and a half: there is no middle
     if (!app.kept) { fail("A play that is left in the middle can't be kept: its world can't be written down as JSON, is over a million letters long, or breaks when it goes on. Or say keeps: false."); return; }
@@ -272,6 +272,13 @@ async function onePlace(at) {
       else if (by === 'play') look(`The title offers the kept play, but its first choice is "${first}", which starts a new one and loses it. ui.begin('title', { first: app.kept ? 'goon' : 'play' }).`);
       if (!view) look("No view shows the title with a play kept, so nobody has looked at it: kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }.");
     }
+    // the numbers on the screen come from the world, so they are the same in a play that is taken up again. If one isn't, the show counted events
+    if (+args.turn < 1) for (const [name, v] of Object.entries(game.views ?? {}).filter(([, q]) => q.bot && (q.screen ?? 'play') === 'play' && q.seconds > 10).slice(0, args.quick ? 2 : 6)) {
+      const numbers = () => { app.held = true; app.blind = true; env.run(app, 90); app.blind = false; env.run(app, 1); app.held = false; return pane.log.filter((t) => t.alpha > 0.5 && /\d/.test(t.full)).map((t) => t.full); };
+      await app.openView(name); if (app.match?.result) continue; const was = numbers(); app.keeper.show(v); if (!app.goOn({ paused: false })) continue; const now = numbers(), lost = was.filter((t) => !now.includes(t)), odd = now.filter((t) => !was.includes(t)); errors(`view ${name}, taken up again`);
+      if (lost.length && odd.length) look(`Taken up again, the play in view ${name} says ${odd.slice(0, 3).map((t) => `"${t}"`).join(', ')} where it said ${lost.slice(0, 3).map((t) => `"${t}"`).join(', ')}. show.begin(world) has to find in the world what it otherwise counts from events: node tools/shot.mjs ${id} ${name} --again.`);
+    }
+    app.keeper.shown = null; home(); if (!leave(1)) return;
     const on = (people) => { if (!app.goOn()) { fail(`${at}: a kept play is there and can't be taken up again.`); return; } env.run(app, 10); if (app.screen === 'pause') app.resume(); env.run(app, 60); errors('a play taken up again'); if (app.match?.people !== people) fail(`${at}: a play for ${people} comes back for ${app.match?.people}.`); };
     on(1); if (at === 'tv' && most > 1) { home(); if (leave(2)) on(2); }
   }

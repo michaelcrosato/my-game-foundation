@@ -1,7 +1,7 @@
 // The rules: plain data in, plain data out. No page, no pictures, no clock, no Math.random().
 // One trolley, one verb. Everything else is what stands about, and what is in the trolley.
 
-import { W, H, IN, K, ITEMS, FIRST, DEPTS, SHOP, LAYOUTS, TILLS, NAME, WIDE, CARTS, PAIRS } from './goods.js';
+import { W, H, IN, K, ITEMS, FIRST, DEPTS, SHOP, LAYOUTS, TILLS, NAME, NAME_ACROSS, WIDE, CARTS, PAIRS } from './goods.js';
 
 const SUB = 1 / 120, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), len = Math.hypot;
@@ -15,16 +15,16 @@ export function begin({ rng, n, options = {} }) {
   const cart = CARTS[options.cart] ? options.cart : 'wonky', C = CARTS[cart];
   const w = {
     v: 1, room: 0, seq: 0, rooms: [], b: [], solids: [], zones: [], shots: [], stands: [], acc: 0,
-    cart, pushes: n.start + C.more - (options.rush ? 1 : 0), free: false, rush: !!options.rush, daily: !!options.daily,
-    chain: 0, pot: 0, bank: 0, best: 0, rolls: 0, got: 0, run: 0, still: true, stop: 0, calm: 0, dom: 0, bestDom: 0, pushed: 0, inRoom: 0,
-    me: { x: W / 2, y: -2.55, vx: 0, vy: 0, a: -Math.PI / 2, z: 0, vz: 0, hops: 0, r: C.r, lay: 0, spent: 0 },
+    cart, pushes: n.start + C.more - (options.rush ? 1 : 0), free: false, rush: !!options.rush, daily: !!options.daily, wide: !!options.wide,
+    chain: 0, times: 1, why: [], pot: 0, bank: 0, best: 0, rolls: 0, got: 0, run: 0, still: true, stop: 0, calm: 0, dom: 0, bestDom: 0, pushed: 0, inRoom: 0,
+    me: { x: W / 2, y: -3.1, vx: 0, vy: 0, a: -Math.PI / 2, z: 0, vz: 0, hops: 0, r: C.r, lay: 0, spent: 0 },
     aim: null, items: [], pool: options.pool?.length ? options.pool : FIRST, met: {}, tally: {}, seen: [], stuck: [],
     next: 10, gifts: 0, cat: null, hen: { t: 0 }, beat: 0, fizz: 0, pops: 0, blow: 0, done: null,
   };
   const order = rng.shuffle(SHOP.slice()), easy = order.findIndex((d) => ['fruit', 'bakery', 'tins'].includes(d));   // the first department is never the ice or the wet one
   [order[0], order[easy]] = [order[easy], order[0]];
   if (options.first) order.splice(0, 0, options.first);
-  w.plan = options.plan ?? ['door', ...order.slice(0, n.rooms), 'tills'];
+  w.plan = options.plan ?? ['door', ...order.slice(0, options.rooms ?? n.rooms), 'tills'];
   const layouts = rng.shuffle(LAYOUTS.map((_, i) => i).filter((i) => !LAYOUTS[i].easy)), soft = rng.shuffle(LAYOUTS.map((_, i) => i).filter((i) => LAYOUTS[i].easy));
   w.lay = [-1, soft[0], soft[1], ...layouts]; w.flip = w.plan.map(() => rng.chance(0.5));
   w.keep = options.keep && ITEMS[options.keep] ? options.keep : rng.pick(['cola', 'melon', 'peas', 'baguette', 'radio'].filter((i) => w.pool.includes(i)).concat('cola'));
@@ -39,11 +39,13 @@ function build(w, i, rng) {
   const T = topOf(i), D = DEPTS[dept];
   if (dept === 'door') {
     w.rooms[0] = { dept, door: W / 2, open: true, want: null };
-    for (const [words, row, tall, gap] of NAME) {
+    if (w.wide) for (const [words, down, from, tall, gap] of NAME_ACROSS) {   // the shop runs from left to right: the same letters, along the aisle
+      let x = from; [...words].forEach((c, j) => { const wide = (WIDE[c] ?? 1) * gap; if (c !== ' ') thing(w, 0, 'letter', down, -(x + wide / 2), { c, tall, line: words[0], r: clamp(wide * 0.42, 0.3, 0.72) }); x += wide; });
+    } else for (const [words, row, tall, gap] of NAME) {
       const wide = [...words].map((c) => (WIDE[c] ?? 1) * gap); let x = W / 2 - wide.reduce((p, q) => p + q, 0) / 2;
       [...words].forEach((c, j) => { if (c !== ' ') thing(w, 0, 'letter', x + wide[j] / 2, T + row, { c, tall, line: words[0], r: clamp(wide[j] * 0.42, 0.3, 0.72) }); x += wide[j]; });
     }
-    w.stands.push({ id: ++w.seq, room: 0, x: W / 2, y: T + 2.5, item: w.keep, open: true });
+    w.stands.push({ id: ++w.seq, room: 0, x: W / 2, y: T + (w.wide ? 1.5 : 2.5), item: w.keep, open: true });
     return;
   }
   const L = dept === 'tills' ? TILLS : LAYOUTS[w.lay[i] ?? rng.int(LAYOUTS.length)], flip = w.flip[i] && dept !== 'tills';
@@ -105,10 +107,13 @@ export function traits(w) {
   const C = CARTS[w.cart], board = has(w, 'board');
   return { r: w.me.r, curl: C.curl * (w.room ? 1 : 0.4), drag: board ? 0.72 / (1 + board * 0.18) : 1, bounce: has(w, 'mattress') && (w.springs ?? 0) < 7 ? 1 + 0.08 * has(w, 'mattress') : 0.72, m: C.m, speed: C.speed };
 }
-function glide(o, T, n, ground, h) {                        // o: { vx, vy }
+/** o: { vx, vy, vv }. vv is how fast she would be here if she had hit nothing: the road bends by that, so what she
+ *  ploughs through makes the road shorter and never another road. The dots she was aimed along are the way she goes. */
+function glide(o, T, n, ground, h) {
   const v = len(o.vx, o.vy); if (v < 1e-6) return 0;
-  const drag = T.drag * ground, nv = Math.max(0, v - (n.drag * v + n.grip) * drag * h);
-  const bend = T.curl * n.curl * clamp(1.15 - v / 15, 0.12, 1) * (v > 0.8 ? 1 : 0) * h, a = Math.atan2(o.vy, o.vx) + bend;
+  const drag = T.drag * ground, nv = Math.max(0, v - (n.drag * v + n.grip) * drag * h), V = Math.max(o.vv ?? v, v), hh = h * v / V;   // hh: as long as V needs for this stretch
+  o.vv = Math.max(nv, V - (n.drag * V + n.grip) * drag * hh);
+  const bend = T.curl * n.curl * clamp(1.15 - V / 15, 0.12, 1) * (V > 0.8 ? 1 : 0) * hh, a = Math.atan2(o.vy, o.vx) + bend;
   o.vx = Math.cos(a) * nv; o.vy = Math.sin(a) * nv;
   return nv;
 }
@@ -125,21 +130,23 @@ function walls(w, i, me) {
   const out = [], T = topOf(i), d = doorOf(w, i), below = i > 0 ? doorOf(w, i - 1) : null, B = topOf(i - 1);
   out.push({ x0: -5, x1: d - 1.15, y0: T - 0.3, y1: T + 0.3, wall: 1 }, { x0: d + 1.15, x1: W + 5, y0: T - 0.3, y1: T + 0.3, wall: 1 });
   if (!w.rooms[i].open) out.push({ x0: d - 1.15, x1: d + 1.15, y0: T - 0.3, y1: T + 0.3, wall: 1, door: 1 });
-  if (me.y < B - 0.95 || i === 0) out.push({ x0: -5, x1: W + 5, y0: B - 0.3, y1: B + 0.3, wall: 1 });
+  if (i === 0 || me.y < B - 0.3 - me.r + 0.02) out.push({ x0: -5, x1: W + 5, y0: B - 0.3, y1: B + 0.3, wall: 1 });
   else out.push({ x0: -5, x1: below - 1.15, y0: B - 0.3, y1: B + 0.3, wall: 1 }, { x0: below + 1.15, x1: W + 5, y0: B - 0.3, y1: B + 0.3, wall: 1 });
   return out;
 }
 export function path(w, n, vx, vy, { most = 200, h = 1 / 60, bounces = 1 } = {}) {
-  const T = traits(w), o = { x: w.me.x, y: w.me.y, vx, vy }, pts = [], box = [...walls(w, w.room, w.me), ...w.solids.filter((s) => s.room === w.room)];
+  const T = traits(w), o = { x: w.me.x, y: w.me.y, vx, vy, vv: len(vx, vy) }, pts = [], full = w.room ? topOf(w.room - 1) - 0.3 - T.r : 99; let sill = Math.max(full, o.y);
+  const spill = w.zones.filter((z) => z.room === w.room && (z.k === 'wet' || z.k === 'foam')), belts = w.zones.filter((z) => z.room === w.room && z.k === 'belt'), box = [...walls(w, w.room, w.me), ...w.solids.filter((s) => s.room === w.room)];
   const ice = DEPTS[w.plan[w.room]].floor === 'ice' ? 0.42 : 1, air = has(w, 'balloon') ? 1.1 : 0;
   let hits = 0;
   for (let k = 0; k < most; k++) {
-    if (glide(o, T, n, ice, h) < 0.35) break;
+    let ground = ice; if (k * h >= air) { for (const z of spill) if (len(z.x - o.x, z.y - o.y) < z.r) ground = Math.min(ground, z.k === 'foam' ? 0.3 : 0.5); for (const z of belts) if (o.x > z.x0 && o.x < z.x1 && o.y > z.y0 && o.y < z.y1) o.x += z.go * 2.2 * h; } else ground *= 0.35;
+    if (glide(o, T, n, ground, h) < 0.35) break;
     o.x += o.vx * h; o.y += o.vy * h;
-    let hit = null;
+    let hit = null; if (o.y > full) { if (o.y > sill) { o.y = sill; hit = [0, -1]; } else sill = o.y; }
     if (o.x < IN + T.r) { o.x = IN + T.r; hit = [1, 0]; } else if (o.x > W - IN - T.r) { o.x = W - IN - T.r; hit = [-1, 0]; }
     for (const s of box) { if (!s.wall && k * h < air) continue; const c = boxHit(s, o.x, o.y, T.r); if (c) { o.x += c.nx * c.deep; o.y += c.ny * c.deep; hit = [c.nx, c.ny]; } }
-    if (hit) { const d = o.vx * hit[0] + o.vy * hit[1]; if (d < 0) { o.vx -= (1 + T.bounce) * d * hit[0]; o.vy -= (1 + T.bounce) * d * hit[1]; hits++; } }
+    if (hit) { const d = o.vx * hit[0] + o.vy * hit[1]; if (d < 0) { const was = len(o.vx, o.vy); o.vx -= (1 + T.bounce) * d * hit[0]; o.vy -= (1 + T.bounce) * d * hit[1]; o.vv *= len(o.vx, o.vy) / was; hits++; } }
     pts.push([o.x, o.y, hits]);
     if (hits > bounces || o.y < topOf(w.room) - 1) break;
   }
@@ -154,7 +161,7 @@ export function step(w, ctx) {
   const X = { w, n, rng, say, end };
 
   // ---- the thumb ----
-  const by = seat.stick('pull'), keys = by, down = seat.down('grip'), kick = seat.down('kick');
+  const by = across(w, seat.stick('pull')), keys = by, down = seat.down('grip'), kick = seat.down('kick');
   if (kick) {                                               // keys: the arrows turn it, and further out is harder
     const a = w.aim?.keys ? w.aim : { keys: true, x: 0, y: 0.8 };
     let { x, y } = a; const turnBy = 1.5 * dt;
@@ -186,15 +193,21 @@ export function step(w, ctx) {
   if (w.stuck.length) { fling(X); w.calm = 0; return; }
   if (!w.still) {
     w.still = true; w.bank += w.pot; if (w.chain > w.best) w.best = w.chain;
-    say('settled', { chain: w.chain, pot: w.pot, x: me.x, y: me.y, pushes: w.pushes }); w.chain = 0; w.pot = 0; w.dom = 0; w.gifts = 0; w.next = giftAt(w, 0);
+    say('settled', { chain: w.chain, pot: w.pot, times: w.times, why: w.why, x: me.x, y: me.y, pushes: w.pushes }); w.chain = 0; w.pot = 0; w.times = 1; w.why = []; w.dom = 0; w.gifts = 0; w.next = giftAt(w, 0);
     for (const b of w.b) { b.vx = b.vy = 0; if (b.life) b.gone = true; }
     w.b = w.b.filter((b) => !b.gone);
     if (w.pushes <= 0 && !w.free) finish(X, false, end);
   }
   if (w.done) return;
 }
-/** Free pushes in one roll: at 10, 25, 45, 70, 100 ... A voucher brings all of them nearer. */
-export const giftAt = (w, i) => { const v = has(w, 'voucher'); return Math.round((10 + i * 12.5 + i * i * 2.5) * (v ? 0.7 ** Math.min(v, 2) : 1)); };
+/** On a wide screen the shop runs from left to right: right on the glass is on through the shop. */
+export const across = (w, p) => (w.wide ? { x: p.y, y: -p.x, len: p.len } : p);
+export const onGlass = (w, x, y) => (w.wide ? [-y, x] : [x, y]);
+/** What a roll is worth: ten a thing, times how much of it was meant. */
+export const worth = (w) => w.chain * 10 * w.times;
+const meant = (w, more, why) => { w.times = Math.min(8, w.times + more); w.why.push(why); w.pot = worth(w); };
+/** Free pushes in one roll: at 10, 33, 72, 127 ... A voucher brings all of them nearer. */
+export const giftAt = (w, i) => { const v = has(w, 'voucher'); return Math.round((10 + i * 15 + i * i * 8) * (v ? 0.7 ** Math.min(v, 2) : 1)); };
 export const power = (l) => clamp((l - 0.16) / 0.84, 0, 1);
 
 function finish(X, won, end) {
@@ -211,9 +224,9 @@ function push(X, dx, dy, p) {
   if (w.free) w.free = false; else w.pushes--;
   let v = (n.push * (0.28 + 0.72 * p)) * T.speed;
   if (mints && cola) { v *= 1.25; meet(X, 'colamints'); fizz(X, true); }
-  me.vx = dx * v; me.vy = dy * v; me.a = Math.atan2(dy, dx); me.spent = 0; w.springs = 0;
+  me.vx = dx * v; me.vy = dy * v; me.vv = v; me.a = Math.atan2(dy, dx); me.spent = 0; w.springs = 0;
   w.still = false; w.calm = 0; w.pushed++; w.inRoom++; w.again = has(w, 'batteries');
-  if (!mid) { w.chain = 0; w.pot = 0; w.gifts = 0; w.next = giftAt(w, 0); }
+  if (!mid) { w.chain = 0; w.pot = 0; w.times = 1; w.why = []; w.gifts = 0; w.next = giftAt(w, 0); } else if (w.why.filter((q) => q === 'again').length < 3) meant(w, 1, 'again');
   say('push', { p, mid, x: me.x, y: me.y, a: me.a, left: w.pushes, gratis });
   for (let k = 0; k < has(w, 'melon'); k++) { const a = me.a + (k ? (k % 2 ? 0.35 : -0.35) : 0); w.b.push({ id: ++w.seq, k: 'shot', x: me.x + Math.cos(a) * 1.05, y: me.y + Math.sin(a) * 1.05, vx: Math.cos(a) * v * 1.2, vy: Math.sin(a) * v * 1.2, z: 0, vz: 0, a: 0, va: 6, hit: true, room: w.room, life: K.shot.life }); }
   const up = has(w, 'balloon'); if (up && me.z <= 0) { me.vz = 4.6 + up * 0.7 + p; me.z = 0.02; me.hops = has(w, 'mattress') ? 2 + has(w, 'mattress') : 0; say('up', { x: me.x, y: me.y }); }
@@ -221,7 +234,7 @@ function push(X, dx, dy, p) {
 
 /** The kind ending of a roll: almost at the thing on the list, or almost at the open door, she gets there. */
 function nudge(X) {
-  const { w, say } = X, me = w.me, R = w.rooms[w.room], go = (x, y, v) => { const d = len(x - me.x, y - me.y) || 1; me.vx = ((x - me.x) / d) * v; me.vy = ((y - me.y) / d) * v; };
+  const { w, say } = X, me = w.me, R = w.rooms[w.room], go = (x, y, v) => { const d = len(x - me.x, y - me.y) || 1; me.vx = ((x - me.x) / d) * v; me.vy = ((y - me.y) / d) * v; me.vv = 0; };
   const can = (x, y) => !w.solids.some((s) => s.room === w.room && boxHit(s, (x + me.x) / 2, (y + me.y) / 2, 0.45));
   if ((me.nudges ?? 0) > 2) { me.nudges = 0; return false; }
   me.nudges = (me.nudges ?? 0) + 1;
@@ -243,13 +256,14 @@ function meet(X, id) { if (X.w.met[id]) return; X.w.met[id] = 1; X.say('meet', {
 function knock(X, b, vx, vy, how) {
   const { w, say } = X, P = K[b.k];
   if (b.hit || b.room !== w.room) return;
-  b.hit = true; w.chain++; w.pot += w.chain; w.tally[b.k] = (w.tally[b.k] ?? 0) + 1;
+  b.hit = true; w.chain++; w.pot = worth(w); w.tally[b.k] = (w.tally[b.k] ?? 0) + 1;
   const v = len(vx, vy);
   if (b.k === 'box') { b.fall = v > 0.1 ? Math.atan2(vy, vx) : b.a; b.t0 = 0.0001; b.vx = vx * 0.12; b.vy = vy * 0.12; w.dom++; if (w.dom > w.bestDom) w.bestDom = w.dom; }
   else if (!P.fixed) { b.vx = vx; b.vy = vy; b.vz = clamp(1.2 + v * 0.16, 0, 4.2) / (0.7 + P.m * 0.35); b.va = (X.rng() - 0.5) * v * 1.6; }
   say('hit', { k: b.k, x: b.x, y: b.y, n: w.chain, v, how, ang: Math.atan2(vy, vx) });
   if (b.lucky) { b.lucky = false; if (w.pushes < 9) w.pushes++; w.luck = (w.luck ?? 0) + 1; say('lucky', { x: b.x, y: b.y, left: w.pushes }); }
-  if (w.chain >= w.next) { if (w.pushes < 9) w.pushes++; const from = w.next; w.gifts = (w.gifts ?? 0) + 1; w.next = giftAt(w, w.gifts); say('gift', { x: b.x, y: b.y, n: w.chain, from, left: w.pushes }); }
+  // noise alone earns one push a roll, and no more
+  if (w.chain >= w.next && (!w.gifts || w.times > 1)) { if (w.pushes < 9) w.pushes++; const from = w.next; w.gifts = (w.gifts ?? 0) + 1; w.next = giftAt(w, w.gifts); say('gift', { x: b.x, y: b.y, n: w.chain, from, left: w.pushes }); }
   if (w.chain % 10 === 0 && has(w, 'fireworks')) rockets(X);
   if (b.k === 'sack') { const hot = has(w, 'chilli') || w.zones.some((z) => z.k === 'fire' && len(z.x - b.x, z.y - b.y) < z.r + 1.2); if (hot) meet(X, 'dust'); say('puff', { x: b.x, y: b.y, hot }); burst(X, b.x, b.y, hot ? 3.3 : 1.7, hot ? 12 : 6, 'puff'); }
   const pops = has(w, 'popcorn');
@@ -277,7 +291,7 @@ function rockets(X) {
 /** The cola goes off. */
 function fizz(X, all = false) {
   const { w, say } = X, me = w.me, v = len(me.vx, me.vy) || 1, c = has(w, 'cola'); w.fizz = 0;
-  if (!all) { const nv = Math.min(24, v + 7 + c * 2); me.vx *= nv / v; me.vy *= nv / v; }
+  if (!all) { const nv = Math.min(24, v + 7 + c * 2); me.vx *= nv / v; me.vy *= nv / v; me.vv = Math.max(me.vv ?? 0, nv); }
   const soap = has(w, 'soap'); if (soap) { meet(X, 'foam'); for (let i = 0; i < 9; i++) zone(w, { k: 'foam', x: me.x + Math.cos(i * 0.7) * (i ? 1.5 : 0), y: me.y + Math.sin(i * 0.7) * (i ? 1.5 : 0), r: 0.85, t: -1 }); }
   say('cola', { x: me.x, y: me.y, a: Math.atan2(me.vy, me.vx), big: all || !!soap }); burst(X, me.x, me.y, (soap ? 2.7 : 1.7) + (all ? 0.4 : 0), 9, 'cola');
 }
@@ -319,12 +333,17 @@ function sub(X) {
   // walls and shelves
   let bump = 0, bx = 0, by = 0;
   const hitWall = (nx, ny, s) => {
-    const d = me.vx * nx + me.vy * ny; if (d >= 0) return;
+    const d = me.vx * nx + me.vy * ny, was = len(me.vx, me.vy); if (d >= 0) return;
     me.vx -= (1 + T.bounce) * d * nx; me.vy -= (1 + T.bounce) * d * ny; if (-d > bump) { bump = -d; bx = nx; by = ny; w.last = s?.id ?? 0; }
     const s2 = len(me.vx, me.vy); if (s2 > 23) { me.vx *= 23 / s2; me.vy *= 23 / s2; }
+    me.vv = (me.vv ?? was) * Math.min(23, s2) / (was || 1);
   };
   if (me.x < IN + me.r) { me.x = IN + me.r; hitWall(1, 0); } else if (me.x > W - IN - me.r) { me.x = W - IN - me.r; hitWall(-1, 0); }
   for (const s of walls(w, w.room, me)) { const c = boxHit(s, me.x, me.y, me.r); if (c) { me.x += c.nx * c.deep; me.y += c.ny * c.deep; hitWall(c.nx, c.ny, s); } }
+  if (w.room) {                                             // the way in is one way: she can come through it, never go back out of it
+    const full = topOf(w.room - 1) - 0.3 - me.r; me.sill ??= Math.max(full, me.y);
+    if (me.y <= full) me.sill = full; else if (me.y > me.sill) { me.y = me.sill; hitWall(0, -1); } else me.sill = me.y;
+  }
   if (me.z < 0.6) for (const s of w.solids) { if (s.room !== w.room) continue; const c = boxHit(s, me.x, me.y, me.r); if (c) { me.x += c.nx * c.deep; me.y += c.ny * c.deep; hitWall(c.nx, c.ny, s); } }
   if (bump > 2.2) bumped(X, bump, bx, by);
   v = len(me.vx, me.vy);
@@ -335,7 +354,7 @@ function sub(X) {
   if (me.y < Ti - 0.35) enter(X);
   const want = R.want;
   if (want && !want.got && len(want.x - me.x, want.y - me.y) < me.r + 0.55 && me.z < 1.1) got(X, want);
-  for (const s of w.stands) if (s.open && s.room === w.room && me.z < 1.1 && len(s.x - me.x, s.y - me.y) < me.r + (w.room ? 0.55 : 1.3)) { for (const q of w.stands) if (q.room === s.room) q.open = false; s.taken = true; take(w, s.item, say); warm(X); offer(w, w.room + 1, rng); }
+  for (const s of w.stands) if (s.open && s.room === w.room && me.z < 1.1 && len(s.x - me.x, s.y - me.y) < me.r + (w.room ? 0.55 : 1.3)) { for (const q of w.stands) if (q.room === s.room) q.open = false; s.taken = true; if (w.room) meant(w, 1, 'item'); take(w, s.item, say); warm(X); offer(w, w.room + 1, rng); }
 
   // ---- what is in the trolley does its work while she rolls ----
   if (v > 0.6) working(X, v, h);
@@ -398,7 +417,8 @@ function goods(X, h, mv) {
     const push = r - d; b.x += nx * push; b.y += ny * push;
     if (rel > 0) {
       const j = ((1 + 0.55) * rel) / (1 / C.m + 1 / P.m), bvx = b.vx + (j / P.m) * nx + me.vx * 0.12, bvy = b.vy + (j / P.m) * ny + me.vy * 0.12;
-      me.vx -= (j / C.m) * nx * 0.42; me.vy -= (j / C.m) * ny * 0.42;          // she keeps more of her speed than is right. It's more fun
+      // she keeps more of her speed than is right: it's more fun. And light things only slow her: melons, sacks, people and drums turn her
+      { const v = len(me.vx, me.vy) || 1, fx = me.vx / v, fy = me.vy / v, ix = -(j / C.m) * nx * 0.42, iy = -(j / C.m) * ny * 0.42, on = ix * fx + iy * fy, off = ix * -fy + iy * fx, turns = P.fixed ? 1 : clamp((P.m - 1) / 1.6, 0, 0.7); me.vx += fx * on - fy * off * turns; me.vy += fy * on + fx * off * turns; if (P.fixed) me.vv = Math.max(me.vv ?? 0, len(me.vx, me.vy)); }
       if (!b.hit && rel > 0.8) {
         if (honey && b.k !== 'box' && b.k !== 'shopper' && b.k !== 'letter' && w.stuck.length < 6 * honey + (has(w, 'magnet') ? 8 : 0)) {
           if (has(w, 'magnet')) meet(X, 'honeymag'); knock(X, b, 0, 0, 'honey'); b.gone = gone = true; w.stuck.push({ k: b.k, v: b.v ?? 0, a: Math.atan2(ny, nx) - me.a }); me.r = Math.min(C.r + 0.62, me.r + 0.055);
@@ -454,16 +474,17 @@ function goods(X, h, mv) {
 
 function got(X, want) {
   const { w, n, say } = X, R = w.rooms[w.room];
-  want.got = true;
+  want.got = true; meant(w, 2, 'list');
   if (R.dept === 'tills') { say('got', { k: want.k, x: want.x, y: want.y, last: true }); finish(X, true, X.end); return; }
   R.open = true; w.got++; if (w.inRoom <= 1) w.first = (w.first ?? 0) + 1;
-  const more = Math.max(1, n.gift - (w.room > 2 ? 1 : 0) - (w.room > 5 ? 1 : 0) - (w.rush ? 1 : 0)); w.pushes = Math.min(9, w.pushes + more);
+  const more = Math.max(1, n.gift - (w.room > 1 ? 1 : 0) - (w.room > 3 ? 1 : 0) - (w.rush ? 1 : 0)); w.pushes = Math.min(9, w.pushes + more);
   say('got', { k: want.k, x: want.x, y: want.y, left: w.pushes, more }); say('open', { x: R.door, y: topOf(w.room) });
 }
 function enter(X) {
   const { w, rng, say } = X, me = w.me;
   if (w.stuck.length) { for (const s of w.stuck) s.old = true; }
-  w.room++; w.inRoom = 0; w.free = has(w, 'mints') > 0; me.nudges = 0;
+  if (w.room) meant(w, 1, 'door');
+  w.room++; w.inRoom = 0; me.sill = Math.max(me.y, topOf(w.room - 1) - 0.3 - me.r); w.free = has(w, 'mints') > 0; me.nudges = 0;
   for (const it of w.items) it.age++; warm(X);
   if (me.vy > -7) me.vy = -7; if (Math.abs(me.vx) > 5) me.vx = Math.sign(me.vx) * 5;
   w.b = w.b.filter((b) => b.room >= w.room - 1); w.solids = w.solids.filter((s) => s.room >= w.room - 1); w.zones = w.zones.filter((z) => z.room >= w.room); w.stands = w.stands.filter((s) => s.room >= w.room - 1);

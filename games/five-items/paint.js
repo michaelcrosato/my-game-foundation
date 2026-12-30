@@ -1,6 +1,8 @@
 // How everything in the shop is drawn: flat poster colour, three tones a thing, no outlines. Each picture is drawn with
 // the middle of its foot at 0,0; up the screen is up in the air. u is one metre in pixels.
 
+import { head, nanHead } from './faces.js';
+
 const TAU = Math.PI * 2, LIFT = 0.8;
 export const lift = LIFT;
 export const ell = (c, x, y, rx, ry, fill, rot = 0) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), rot, 0, TAU); c.fill(); };
@@ -100,21 +102,17 @@ export function trolley(c, u, a, { steel = '#22314e', pale = '#eef2f6', bar = '#
   return at;
 }
 
-/** Somebody in a coat, seen from above and in front. */
-export function person(c, u, { a, coat, dark, hair = '#5a3a22', hat = null, skin = '#e9b48f', tall = 1, lean = 0, arms = null, bun = false, kick = 0 }) {
-  const f = [Math.cos(a), Math.sin(a)], h = 0.78 * tall, lx = f[0] * lean, ly = f[1] * lean, sh = [lx * u, (ly - h * LIFT) * u];
-  // legs, coat, arms, head
-  ell(c, -0.09 * u - f[1] * kick * 0.1 * u, 0.02 * u, 0.08 * u, 0.06 * u, '#1a2233'); ell(c, 0.09 * u + f[1] * kick * 0.1 * u, 0.02 * u, 0.08 * u, 0.06 * u, '#1a2233');
-  poly(c, [[-0.29 * u, -0.04 * u], [sh[0] - 0.19 * u, sh[1]], [sh[0] + 0.19 * u, sh[1]], [0.29 * u, -0.04 * u], [0, 0.07 * u]], coat);
-  poly(c, [[0.06 * u, 0.06 * u], [sh[0] + 0.05 * u, sh[1]], [sh[0] + 0.19 * u, sh[1]], [0.29 * u, -0.04 * u]], dark);
-  ell(c, sh[0], sh[1], 0.2 * u, 0.12 * u, coat);
-  if (arms) for (const p of arms) line(c, [[sh[0] + Math.sign(p[2]) * -f[1] * 0.18 * u, sh[1] + Math.sign(p[2]) * f[0] * 0.18 * u + 0.05 * u], [p[0], p[1]]], 0.11 * u, p[1] > sh[1] ? coat : dark);
-  const hx = sh[0] + lx * 0.35 * u + f[0] * 0.05 * u, hy = sh[1] + ly * 0.35 * u - 0.17 * u + f[1] * 0.04 * u;
-  ell(c, hx, hy, 0.185 * u, 0.185 * u, skin); ell(c, hx - f[0] * 0.05 * u, hy - 0.035 * u - f[1] * 0.045 * u, 0.2 * u, 0.185 * u, hair);
-  if (f[1] > -0.25) { const fx = hx + f[0] * 0.09 * u, fy = hy + 0.045 * u; ell(c, fx, fy + 0.02 * u, 0.13 * u, 0.1 * u, skin); ell(c, fx - 0.055 * u, fy, 0.026 * u, 0.03 * u, '#17242e'); ell(c, fx + 0.055 * u, fy, 0.026 * u, 0.03 * u, '#17242e'); }
-  if (bun) { ell(c, hx - f[0] * 0.2 * u, hy - 0.03 * u - f[1] * 0.19 * u, 0.115 * u, 0.115 * u, shade(hair, -0.12)); ell(c, hx - f[0] * 0.2 * u - 0.015 * u, hy - 0.045 * u - f[1] * 0.19 * u, 0.1 * u, 0.1 * u, hair); }
-  if (hat) { const y = hy - 0.1 * u; ell(c, hx, y + 0.02 * u, 0.2 * u, 0.12 * u, shade(hat, -0.35)); ell(c, hx, y - 0.05 * u, 0.145 * u, 0.11 * u, hat); }
-  return [hx, hy];
+/** Somebody in a coat, seen from above and in front, with a head big enough to have a face. */
+export function person(c, u, { a, coat, dark, hair = '#5a3a22', hat = null, skin = '#e9b48f', style = 'short', tall = 1, lean = 0, arms = null, nan = false, big = 1, kick = 0, face = {} }) {
+  const f = [Math.cos(a), Math.sin(a)], h = 0.74 * tall, lx = f[0] * lean, ly = f[1] * lean, sh = [lx * u, (ly - h * LIFT) * u];
+  ell(c, -0.1 * u - f[1] * kick * 0.1 * u, 0.02 * u, 0.09 * u, 0.065 * u, '#1a2233'); ell(c, 0.1 * u + f[1] * kick * 0.1 * u, 0.02 * u, 0.09 * u, 0.065 * u, '#1a2233');
+  poly(c, [[-0.32 * u, -0.04 * u], [sh[0] - 0.2 * u, sh[1]], [sh[0] + 0.2 * u, sh[1]], [0.32 * u, -0.04 * u], [0, 0.07 * u]], coat);
+  poly(c, [[0.06 * u, 0.06 * u], [sh[0] + 0.05 * u, sh[1]], [sh[0] + 0.2 * u, sh[1]], [0.32 * u, -0.04 * u]], dark);
+  ell(c, sh[0], sh[1], 0.21 * u, 0.12 * u, coat); if (f[1] > 0.2) for (const y of [-0.18, -0.36]) ell(c, lx * 0.5 * u, (y + ly * 0.3) * u, 0.03 * u, 0.03 * u, nan ? '#ffcf1a' : '#ffffff');
+  if (arms) for (const p of arms) { line(c, [[sh[0] + Math.sign(p[2]) * -f[1] * 0.19 * u, sh[1] + Math.sign(p[2]) * f[0] * 0.19 * u + 0.06 * u], [p[0], p[1]]], 0.12 * u, p[1] > sh[1] ? coat : dark); ell(c, p[0], p[1], 0.065 * u, 0.065 * u, '#1d3fbf'); }
+  const hx = sh[0] + lx * 0.35 * u + f[0] * 0.05 * u, hy = sh[1] + ly * 0.35 * u - 0.2 * big * u + f[1] * 0.04 * u; c.save(); c.translate(hx, hy);
+  if (nan) nanHead(c, 0.335 * big * u, face); else head(c, 0.28 * u, { skin, hair, hat, style, lip: '#9c3b36', ...face });
+  c.restore(); return [hx, hy];
 }
 
 /** What the trolley can hold, each in a square of side 1 round 0,0. */
@@ -148,7 +146,7 @@ export const icon = (c, id, x, y, s, rot = 0) => { c.save(); c.translate(x, y); 
 export const WANTS = {
   pineapple(c) { for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) { c.save(); c.translate(0, -0.12); c.rotate(a); poly(c, [[-0.06, 0], [0, -0.36], [0.06, 0]], a > 0 ? '#1f6b3a' : '#3a9a52'); c.restore(); } ell(c, 0.02, 0.16, 0.26, 0.31, '#c97a0c'); ell(c, -0.02, 0.14, 0.24, 0.29, '#f5b81c'); c.strokeStyle = '#b86e08'; c.lineWidth = 0.025; c.beginPath(); for (const q of [-0.16, 0, 0.16]) { c.moveTo(q - 0.12, -0.02); c.lineTo(q + 0.12, 0.34); c.moveTo(q + 0.12, -0.02); c.lineTo(q - 0.12, 0.34); } c.stroke(); },
   gateau(c) { rect(c, -0.36, 0.04, 0.72, 0.32, '#8a3f2a'); rect(c, -0.36, 0.14, 0.72, 0.06, '#fff1e0'); rect(c, -0.24, -0.18, 0.48, 0.24, '#f3b9c0'); for (const q of [-0.3, -0.1, 0.1, 0.3]) ell(c, q, 0.05, 0.1, 0.07, '#fff6ee'); for (const q of [-0.14, 0, 0.14]) { rect(c, q - 0.02, -0.34, 0.04, 0.17, '#2766c9'); ell(c, q, -0.39, 0.03, 0.05, '#ff9a1f'); } },
-  pears(c) { rect(c, -0.26, -0.26, 0.52, 0.6, '#3a9a52'); rect(c, 0.08, -0.26, 0.18, 0.6, '#27703a'); ell(c, 0, -0.27, 0.26, 0.09, '#dfe5e8'); rect(c, -0.26, -0.12, 0.52, 0.34, '#fff6dc'); ell(c, -0.01, 0.1, 0.11, 0.1, '#b9c93a'); ell(c, -0.01, -0.01, 0.065, 0.08, '#b9c93a'); line(c, [[0, -0.07], [0.04, -0.12]], 0.025, '#5a3b1c'); },
+  pears(c) { rect(c, -0.26, -0.26, 0.52, 0.6, '#3a9a52'); rect(c, 0.08, -0.26, 0.18, 0.6, '#27703a'); ell(c, 0, -0.27, 0.26, 0.09, '#dfe5e8'); rect(c, -0.26, -0.12, 0.52, 0.34, '#fff6dc'); ell(c, 0, 0.09, 0.2, 0.13, '#c9d94a'); ell(c, 0, 0, 0.12, 0.11, '#c9d94a'); line(c, [[0, -0.08], [0.05, -0.16]], 0.035, '#5a3b1c'); },
   cone(c) { poly(c, [[-0.18, 0], [0.18, 0], [0, 0.44]], '#d9963f'); poly(c, [[0.03, 0], [0.18, 0], [0, 0.44]], '#b0702a'); ell(c, -0.12, -0.06, 0.16, 0.15, '#f7b6c6'); ell(c, 0.12, -0.06, 0.16, 0.15, '#8a5a3a'); ell(c, 0, -0.22, 0.17, 0.16, '#fff4d6'); ell(c, 0.02, -0.4, 0.05, 0.05, '#c0182b'); },
   lobster(c) { for (const s of [-1, 1]) { line(c, [[s * 0.1, -0.1], [s * 0.28, -0.24]], 0.06, '#8f1d12'); ell(c, s * 0.31, -0.33, 0.1, 0.13, '#c92f1c'); for (const q of [0, 0.1, 0.2]) line(c, [[s * 0.1, q], [s * 0.27, q + 0.08]], 0.03, '#8f1d12'); line(c, [[s * 0.04, -0.2], [s * 0.12, -0.44]], 0.02, '#8f1d12'); } ell(c, 0, 0, 0.14, 0.22, '#c92f1c'); ell(c, 0, 0.22, 0.11, 0.12, '#a82415'); poly(c, [[-0.16, 0.44], [0, 0.26], [0.16, 0.44]], '#c92f1c'); ell(c, -0.05, -0.15, 0.025, 0.025, '#17242e'); ell(c, 0.05, -0.15, 0.025, 0.025, '#17242e'); },
   robot(c) { rect(c, -0.24, -0.02, 0.48, 0.34, '#2aa7b8'); rect(c, 0.08, -0.02, 0.16, 0.34, '#1a7280'); rect(c, -0.18, -0.34, 0.36, 0.28, '#7fd4de'); ell(c, -0.08, -0.2, 0.05, 0.05, '#17242e'); ell(c, 0.08, -0.2, 0.05, 0.05, '#17242e'); line(c, [[0, -0.34], [0, -0.44]], 0.03, '#1a7280'); ell(c, 0, -0.45, 0.04, 0.04, '#e23d2e'); rect(c, -0.36, 0, 0.1, 0.24, '#7fd4de'); rect(c, 0.26, 0, 0.1, 0.24, '#7fd4de'); rect(c, -0.18, 0.32, 0.12, 0.12, '#1a7280'); rect(c, 0.06, 0.32, 0.12, 0.12, '#1a7280'); ell(c, -0.06, 0.12, 0.06, 0.06, '#ffcf1a'); },

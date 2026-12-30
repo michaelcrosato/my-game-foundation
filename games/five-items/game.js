@@ -11,7 +11,7 @@ export default {
   seats: { most: 1 },
   lasts: 420, linger: 1.7,
   options: { cart: 'wonky', pool: Object.keys(ITEMS) },
-  optionsFor: (app) => app.card?.options ?? {},              // what the loyalty card has opened
+  optionsFor: (app) => ({ wide: app.w > app.h * 1.1, ...(app.card?.options ?? {}) }),              // what the loyalty card has opened
   keptAs: (world) => ({ trip: world }),                      // the title says which department, and shows Nan standing in it
   settings: [{ id: 'buzz', say: 'Buzz', options: [{ value: true, say: 'On' }, { value: false, say: 'Off' }], start: true, touch: true }],
   drawsTouch: true,
@@ -27,7 +27,7 @@ export default {
   numbers: {
     push: { v: 21, min: 8, max: 32, say: 'Full push' }, drag: { v: 0.95, min: 0.2, max: 2, say: 'Slowing with speed' }, grip: { v: 1.7, min: 0, max: 6, say: 'Slowing' },
     curl: { v: 0.95, min: 0, max: 3, say: 'Bad wheel' }, breath: { v: 0.07, min: 0.01, max: 0.5, say: 'Time while aiming' },
-    start: { v: 6, min: 2, max: 9, step: 1, say: 'Pushes at the start' }, gift: { v: 3, min: 0, max: 6, step: 1, say: 'Pushes for the list' }, rooms: { v: 7, min: 1, max: 7, step: 1, say: 'Departments' },
+    start: { v: 6, min: 2, max: 9, step: 1, say: 'Pushes at the start' }, gift: { v: 2, min: 0, max: 6, step: 1, say: 'Pushes for the list' }, rooms: { v: 5, min: 1, max: 7, step: 1, say: 'Departments' },
   },
   begin, step, bots, score: (r) => r.score,
   views: {
@@ -41,7 +41,7 @@ export default {
     toys: { seed: 9, seconds: 20, bot: 'without', options: { first: 'toys' }, until: (w) => w.room === 1 && w.me.y < -21 && w.chain > 13 },
     garden: { seed: 10, seconds: 20, bot: 'without', options: { first: 'garden' }, until: (w) => w.room === 1 && w.me.y < -21 && w.chain > 13 },
     choose: { seed: 4, seconds: 20, bot: 'without', until: (w) => w.room === 1 && w.still },
-    aim: { seed: 11, seconds: 20, bot: 'without', until: (w) => w.room === 2 && w.aim && w.still && Math.hypot(w.aim.x, w.aim.y) > 0.9 },
+    aim: { seed: 11, seconds: 45, bot: 'without', until: (w) => w.room === 2 && w.aim && w.still && Math.hypot(w.aim.x, w.aim.y) > 0.9 },
     boom: { seed: 21, seconds: 20, bot: 'able', set: (w) => ['cola', 'mints', 'melon', 'chilli', 'popcorn'].forEach((i) => take(w, i)), until: (w) => w.room === 1 && w.chain > 22 },
     fly: { seed: 6, seconds: 20, bot: 'without', set: (w) => ['balloon', 'melon', 'egg', 'cat', 'baguette'].forEach((i) => { take(w, i); w.items.forEach((q) => { if (q.id === 'egg') q.hen = true; }); }), until: (w) => w.room >= 1 && w.me.z > 0.9 },
     suds: { seed: 14, seconds: 20, bot: 'able', set: (w) => ['soap', 'cola', 'honey', 'magnet', 'fireworks'].forEach((i) => take(w, i)), until: (w) => w.room >= 1 && w.stuck.length > 4 && w.chain > 12 },

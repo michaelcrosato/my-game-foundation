@@ -126,6 +126,8 @@ export const TILLS = { D: 4, rows: [
   '.........', '....L....', '#.#...#.#', '#.#...#.#', '#.#...#.#', '..s.s.s..', '.a.s.s.a.', '..s.s.s..', 'dd..t..dd', '...s.s...', '.A.....A.', '.........', '.........'] };
 /** The way in: the name of the game, standing up. */
 export const NAME = [['FIVE', 5.1, 2.9, 1.8], ['ITEMS', 8.0, 2.1, 1.5], ['OR FEWER', 10.6, 1.6, 1.04]];   // letters, row, how tall, how far apart
+/** The same on a wide screen, where the shop runs from left to right: letters, how far down the picture their feet stand, where they begin, how tall, how far apart. */
+export const NAME_ACROSS = [['FIVE', 2.5, 4.6, 2.4, 1.62], ['ITEMS', 4.95, 4.6, 2.1, 1.5], ['OR FEWER', 7.6, 4.6, 2.1, 1.22]];
 export const WIDE = { I: 0.62, W: 1.34, M: 1.26, ' ': 0.5, E: 0.94, F: 0.92, O: 1.04 };                   // letters that aren't as wide as the rest
 
 /** Trolleys. curl: which way the bad wheel pulls, and how hard. */

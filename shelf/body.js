@@ -109,7 +109,7 @@ export class Body {
 
   /** Stands it there at once, with no steps in between: a new place, a new life. step() does it by itself after a long jump. */
   place(x, y, z, face = 0, floor = null) {
-    const s = this.size; Object.assign(this, { x, y, z, f: face, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, go: 0, freq: 0, moving: false, needing: false, on: true, effort: 0, run: 0, back: false, look0: 0, shift: 0, shiftTo: this.roll() < 0.5 ? -1 : 1, lead: 0, duty: 0.6, fold: 1, gx: 0, gy: 0, wx: 0, wz: 0, fallen: null, carry: 0, wv: 0, apart: 0, flapping: 0, sat: 0, turnTo: 0, wish: { f: 0, r: 0, low: 0 }, set: true });
+    const s = this.size; Object.assign(this, { x, y, z, f: face, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, go: 0, freq: 0, moving: false, needing: false, on: true, effort: 0, run: 0, back: false, look0: 0, shift: 0, shiftTo: this.roll() < 0.5 ? -1 : 1, lead: 0, duty: 0.6, fold: 1, gx: 0, gy: 0, wx: 0, wz: 0, fallen: null, spread: 1, free: false, glide: null, tuck: 0, carry: 0, wv: 0, apart: 0, flapping: 0, sat: 0, turnTo: 0, wish: { f: 0, r: 0, low: 0 }, set: true });
     Object.assign(this, { yh: S(face), yc: S(face), yd: S(face), pd: S(), la: S(), lb: S(), px: S(), pz: S(), dip: S(), lift: S(), sit: S(), low: S(), hb: S() });
     this.gird = (s.four ? [-1, 1] : [0]).map((k) => ({ k, h: s.hip, sway: S(), open: 0, diff: 0, sup: 0, x: 0, y: 0, z: 0 }));
     const c = cos(face), n = sin(face); for (const q of this.legs) { const w = q.side * s.half, a = q.at + q.fan; q.x = x + c * w + n * a; q.z = z + n * w - c * a; q.y = floor ? floor(q.x, q.z, y) : y; q.yaw = face + q.side * this.m.toes; q.p = 0; q.down = true; q.arm = false; q.load = 1; q.air = 0; q.now = q.off[0]; q.hip.x = q.x; q.hip.z = q.z; q.jx = c * q.side * s.hw; q.jy = 0; q.jz = n * q.side * s.hw; }
@@ -129,10 +129,15 @@ export class Body {
    *   x, y, z, face        where its feet are and which way it faces
    *   ground               false in the air. A build with wings flies then
    *   look                 { x, y, z } or null. Eyes go first, then the head, then the chest
-   *   reach                [left, right], each { x, y, z } or null. It leans, turns and bends down for what is too far
+   *   reach                [left, right], each { x, y, z } or null. It leans, turns and bends down for what is too far.
+   *                        With hold: true the hand is on it at once and goes with it: a tool that you place yourself. hold can be a function,
+   *                        called as hold(body) once the chest is where it will be in this frame: set the point's x, y and z in there
    *   carry                { wide, heavy, up } in both hands: metres, 0 to 1, and 0 at the belly to 1 over the head. b.held is where the thing is
    *   sit                  how high the seat is over the floor under it, or null
-   *   crouch, wave         0 to 1; 'left' or 'right'
+   *   crouch, stance, wave 0 to 1; how far apart the feet stand, 1 as built, 2 twice that; 'left' or 'right'
+   *   bend                 { f, r, turn }: the trunk forward, to the right, and the chest turned on the hips, in radians: an aim, a swing
+   *   glide                feet that don't step but slide along with it, on ice, a board, in a skid. A number says how far ahead of it they are, in leg lengths
+   *   tuck                 0 to 1: knees up in the air
    *   fall                 { x, z } the way it falls, for as long as it lies there. Take it away and it gets up
    *   ride                 { x, z } how fast the ground itself moves: a belt, a raft
    *   far                  true for the cheap form: no look, no hands, no springs in the arms
@@ -154,7 +159,7 @@ export class Body {
   /** Where this foot should come down, `soon` seconds from now: under the hip that will be over it halfway through its stand. */
   _aim(q, soon) {
     const s = this.size, m = this.m, st = this.stand, tm = this.moving ? soon + st * this.ahead : 0, w = clamp(this.yh.v, -7, 7), turn = clamp(w * (soon + (this.moving ? st * 0.4 : 0.05)), -1, 1), yaw = this.yh.x + turn * (this.size.four && !q.row ? 0.6 : 1);
-    const wide = q.side * (s.half * (1 - 0.45 * this.run * (s.n === 2 ? 1 : 0.3)) + this.apart + 0.12 * s.hw * this.how.swagger), a = q.at + q.fan + this.sitOut, c = cos(yaw), n = sin(yaw), b = clamp(this.wv * tm * 0.5, -0.8, 0.8), cb = cos(b), sb = sin(b);
+    const wide = q.side * (s.half * this.spread * (1 - 0.45 * this.run * (s.n === 2 ? 1 : 0.3)) + this.apart + 0.12 * s.hw * this.how.swagger), a = q.at + q.fan + this.sitOut, c = cos(yaw), n = sin(yaw), b = clamp(this.wv * tm * 0.5, -0.8, 0.8), cb = cos(b), sb = sin(b);
     this.hx = this.x + this.px.x + (this.vx * cb - this.vz * sb) * tm + c * wide + n * a; this.hz = this.z + this.pz.x + (this.vz * cb + this.vx * sb) * tm + n * wide - c * a; this.hyaw = yaw + q.side * m.toes * (1 - 0.6 * this.run);
   }
   _lift(q, span, high) { q.high = high; q.down = false; q.arm = false; q.u = 0; q.span = max(0.12, span); q.fx = q.x; q.fy = q.y; q.fz = q.z; q.fyaw = q.yaw; q.fp = q.p; q.set = false; q.over = 0; }
@@ -167,14 +172,14 @@ export class Body {
   }
 
   _go(dt, X, Y, Z, now, floor) {
-    const s = this.size, m = this.m, l = s.l, ride = now.ride, on = now.ground !== false, was = this.on, fallen = this.fallen;
+    const s = this.size, m = this.m, l = s.l, ride = now.ride, on = now.ground !== false, was = this.on, fallen = this.fallen, glide = !on || now.glide === undefined || now.glide === null || now.glide === false ? null : now.glide === true ? 0 : now.glide, free = !on || glide !== null, wasFree = this.free;
     if (ride) { for (const q of this.legs) { q.x += ride.x * dt; q.z += ride.z * dt; q.fx += ride.x * dt; q.fz += ride.z * dt; q.tx += ride.x * dt; q.tz += ride.z * dt; } }
     // ---- how it really moves ----
     const rx = ride?.x ?? 0, rz = ride?.z ?? 0; let vx = (X - this.x) / dt - rx, vy = (Y - this.y) / dt, vz = (Z - this.z) / dt - rz;
     if (on && was && abs(vy) > 1.5 * len(vx, vz) + 1.5) { this.lift.x += this.y - Y; vy = 0; }                       // the ground jumped under it: a step. It takes a moment to come up
     this.x = X; this.y = Y; this.z = Z; const a0 = atan2(this.vx, -this.vz); this.vx += (vx - this.vx) * this.k2; this.vz += (vz - this.vz) * this.k2; if (!on) this.vy = now.vy ?? lerp(this.vy, vy, this.k3); else if (was) this.vy = 0;
     const go = (this.go = len(this.vx, this.vz)); this.sx += (this.vx - this.sx) * this.k12; this.sz += (this.vz - this.sz) * this.k12; pull(this.lift, 0, this.kLift); pull(this.px, 0, this.kPush); pull(this.pz, 0, this.kPush);
-    this.f += wrap((now.face ?? 0) - this.f); const slow = 0.035 * sqrt(G * l), started = !this.moving; this.moving = on && !fallen && go > slow * (this.moving ? 0.5 : 1);
+    this.f += wrap((now.face ?? 0) - this.f); const slow = 0.035 * sqrt(G * l), started = !this.moving; this.moving = !free && !fallen && go > slow * (this.moving ? 0.5 : 1);
     this.wv = this.moving && go > slow * 3 ? lerp(this.wv, clamp(wrap(atan2(this.vx, -this.vz) - a0) / dt, -9, 9), this.k4) : 0; this.effort += (min(1, go / (4.5 * sqrt(l))) - this.effort) * (go > 1 ? this.k90 : this.k90 * 0.3);
     // hips turn part of the way towards where it goes, so that a body that runs sideways or backwards still has legs to do it with
     let twist = 0; if (s.twist && this.moving) { const a = wrap(atan2(this.vx, -this.vz) - this.f); this.back = abs(a) > (this.back ? 1.45 : 1.85); const t = this.back ? wrap(a - PI) : a; twist = clamp(t, -1.15, 1.15) * lerp(0.3, 0.9, smooth(go / (3.4 * sqrt(l)))); }
@@ -185,9 +190,9 @@ export class Body {
     if (s.bug) { duty = 0.56; stride = min(stride, (0.6 * s.splay) / duty); } let f = go / stride; if (f > s.quick) { f = s.quick; stride = go / f; duty = clamp((s.bug ? 0.7 * s.splay : 1.02 * l) / stride, 0.16, duty); }
     this.duty += (duty - this.duty) * this.k6; duty = this.duty; const R = (this.run = this.moving ? clamp((0.53 - duty) / 0.18) : this.run * (1 - this.k6)); this.ahead = 0.46 - 0.05 * R;
     const cross = duty * stride * side; this.apart = lerp(this.apart, s.n === 2 ? clamp((0.83 * cross - 2 * s.half) / 2 + 0.03 * l, 0, 0.28 * l) * smooth(side * 2) * (1 - 0.8 * R) : 0, this.k6);
-    const wantSit = now.sit !== undefined && now.sit !== null; this.sitOut = wantSit ? s.l1 * 0.95 : 0;
+    this.spread = now.stance ?? 1; const wantSit = now.sit !== undefined && now.sit !== null; this.sitOut = wantSit ? s.l1 * 0.95 : 0;
     // ---- standing: does a foot stand where it shouldn't? ----
-    this.stand = duty / max(f, 0.4); let worst = null, most = 0; const still = !this.moving && on && !fallen;
+    this.stand = duty / max(f, 0.4); let worst = null, most = 0; const still = !this.moving && !free && !fallen;
     if (still) for (const q of this.legs) { this._aim(q, 0); q.err = len(this.hx - q.x, this.hz - q.z) / l + abs(wrap(this.hyaw - q.yaw)) * 0.3; if (q.down && q.err > most) { most = q.err; worst = q; } }
     const swinging = this.legs.some((q) => !q.down); this.needing = still && (most > (this.needing ? 0.07 : 0.17) || (swinging && !this.needing));
     const need = clamp(max((s.bug ? 3.5 : 1.55) * sqrt(0.9 / max(0.1, l)) ** 0.7 * (0.75 + 0.5 * this.how.bounce), abs(this.yh.v) / 0.95), 0.9, s.quick), want = this.moving ? max(f, swinging ? 0.8 : 0) : this.needing || swinging ? need : 0;
@@ -198,10 +203,10 @@ export class Body {
     this.freq = want === 0 ? 0 : lerp(this.freq, want, this.k4); const fq = this.freq; this.ph = frac(this.ph + fq * dt); this.stand = duty / max(fq, 0.4);
     const gait = s.four && this.moving ? (this.kind === 2 ? (fr > 2 ? 2 : 1) : fr > 2.8 ? 2 : fr > (this.kind === 1 ? 0.35 : 0.5) ? 1 : 0) : 0; this.kind = gait;
     // ---- into the air and out of it ----
-    if (!on && was) { let lead = this.legs.find((q) => !q.down) ?? this.legs[1 - this.lead] ?? this.legs[0]; this.lead = lead.i; for (const q of this.legs) { q.down = false; q.air = 1; this._float(q, 0); q.ox = q.x - this.hx; q.oy = q.y - this.hy; q.oz = q.z - this.hz; } }
-    if (on && !was) {
-      const v = max(0, -this.vy), hard = clamp(v / 9); this.dip.v -= min(v, 14) * 0.62 * (0.7 + 0.6 * this.how.weight); let low = this.legs[0]; for (const q of this.legs) if (q.y < low.y - 1e-3) low = q;
-      this.ph = frac(-low.now); for (const q of this.legs) { const fl = floor ? floor(q.x, q.z, Y) : Y; q.air = 0; if (q === low || (!this.moving && q.y - fl < 0.15 * l) || (s.n > 2 && q.y - fl < 0.2 * l)) { q.y = fl; this._land(q, hard); } else this._lift(q, this.moving ? 1 - frac(this.ph + q.now) : 0.2, 0.3); } this.freq = max(this.freq, this.moving ? f : need);
+    this.free = free; this.glide = glide; this.tuck = now.tuck ?? 0; if (free && (!wasFree || on !== was)) { const lead = this.legs.find((q) => !q.down) ?? this.legs[1 - this.lead] ?? this.legs[0]; this.lead = lead.i; for (const q of this.legs) { q.down = on; q.air = 1; this._float(q, floor); q.ox = q.x - this.hx; q.oy = q.y - this.hy; q.oz = q.z - this.hz; } }
+    if (!free && wasFree) {
+      const v = was ? 0 : max(0, -this.vy), hard = clamp(v / 9); this.dip.v -= min(v, 14) * 0.62 * (0.7 + 0.6 * this.how.weight); let low = this.legs[0]; for (const q of this.legs) if (q.y < low.y - 1e-3) low = q;
+      this.ph = frac(-low.now); for (const q of this.legs) { const fl = floor ? floor(q.x, q.z, Y) : Y; q.air = 0; if (q === low || (!this.moving && q.y - fl < 0.15 * l) || (s.n > 2 && q.y - fl < 0.2 * l)) { q.y = fl; if (!was) this._land(q, hard); else { q.down = true; q.u = 1; } } else this._lift(q, this.moving ? 1 - frac(this.ph + q.now) : 0.2, 0.3); } this.freq = max(this.freq, this.moving ? f : need);
     }
     this.on = on;
     // ---- the feet ----
@@ -210,7 +215,7 @@ export class Body {
       { const d = frac(q.off[min(gait, q.off.length - 1)] - q.now + 0.5) - 0.5; q.now += abs(d) < 0.002 ? d : clamp(d, -offRate, offRate) * sqrt(abs(d)); }
       const ph = frac(this.ph + q.now); let want = 0, pitch = 0;
       if (fallen) { this._loose(q, dt); continue; }
-      if (!on) { q.ox -= q.ox * this.k6; q.oy -= q.oy * this.k6; q.oz -= q.oz * this.k6; this._float(q, dt); q.x = this.hx + q.ox; q.y = this.hy + q.oy; q.z = this.hz + q.oz; q.yaw += wrap(this.yh.x - q.yaw) * k; q.p += (this.hp - q.p) * k; q.slope -= q.slope * k; q.load -= q.load * this.k3; continue; }
+      if (free) { q.ox -= q.ox * this.k6; q.oy -= q.oy * this.k6; q.oz -= q.oz * this.k6; this._float(q, floor); q.x = this.hx + q.ox; q.y = this.hy + q.oy; q.z = this.hz + q.oz; q.yaw += wrap(this.yh.x - q.yaw) * k; q.p += (this.hp - q.p) * k; q.slope -= q.slope * k; q.load += ((on ? 1 : 0) - q.load) * this.k3; continue; }
       if (q.down) {
         if (ph < duty) q.arm = true; const ex = q.x - q.hip.x, ez = q.z - q.hip.z, r = len(ex, ez), tight = (r > s.L * (s.bug ? 0.95 : 0.52 + 0.11 * smooth((-(ex * sy - ez * cy) / (r || 1)) * 2)) && (!this.moving || ex * this.vx + ez * this.vz < 0)) || abs(wrap(q.yaw - this.yh.x)) > (s.twist ? 1.05 : 1.5), others = this.legs.some((o) => o !== q && o.down), up = q.arm && ph >= duty && ph < duty + (1 - duty) * 0.5 && (this.moving || (this.needing && q.err > 0.06));
         if (up || (tight && (this.moving || this.needing) && (others || R > 0 || r > s.L * 0.72))) { this._lift(q, max(1 - ph, (1 - duty) * 0.6), 1); }
@@ -231,11 +236,12 @@ export class Body {
   }
 
   /** A foot in the air: one knee up and the other leg behind on the way up, both reaching for the ground on the way down. */
-  _float(q, dt) {
+  _float(q, floor) {
     const s = this.size, c = cos(this.yh.x), n = sin(this.yh.x), lead = q.i === this.lead || (s.n > 2 && q.row === 1), run = min(1, this.go / (2.5 * sqrt(s.l))), fly = this.wings.length ? this.fold < 0.5 : false, falling = smooth((0.4 - this.vy) / 4);
     let f = lead ? lerp(0.12, 0.42, run) : lerp(-0.1, -0.5, run), u = lead ? lerp(0.24, 0.36, run) : lerp(0.14, 0.2, run), p = lead ? 0.35 : 0.8;
-    f = lerp(f, lead ? 0.1 + 0.2 * run : -0.02 - 0.16 * run, falling); u = lerp(u, lead ? 0.02 : 0.07 + 0.1 * run, falling); p = lerp(p, lead ? 0.25 : 0.5, falling); if (fly) { f = -0.35; u = 0.42; p = 0.9; } if (s.bug) { f = 0; u = fly ? 0.5 : 0.1; }
-    const w = q.side * s.half * (s.bug && fly ? 0.75 : 1.05), a = q.at + q.fan + f * s.L * (s.bug ? 0.2 : 1); this.hx = this.x + this.px.x + c * w + n * a; this.hz = this.z + this.pz.x + n * w - c * a; this.hy = this.y + u * s.L; this.hp = p;
+    if (this.glide !== null) { f = this.glide + (lead ? 0.2 : -0.2); u = 0; p = 0.1; }
+    else { f = lerp(f, lead ? 0.1 + 0.2 * run : -0.02 - 0.16 * run, falling); u = lerp(u, lead ? 0.02 : 0.07 + 0.1 * run, falling); p = lerp(p, lead ? 0.25 : 0.5, falling); if (fly) { f = -0.35; u = 0.42; p = 0.9; } if (s.bug) { f = 0; u = fly ? 0.5 : 0.1; } const k = this.tuck; f = lerp(f, lead ? 0.32 : 0.2, k); u = lerp(u, lead ? 0.5 : 0.42, k); }
+    const w = q.side * s.half * (s.bug && fly ? 0.75 : 1.05), a = q.at + q.fan + f * s.L * (s.bug ? 0.2 : 1); this.hx = this.x + this.px.x + c * w + n * a; this.hz = this.z + this.pz.x + n * w - c * a; this.hy = (this.glide !== null && floor ? floor(this.hx, this.hz, this.y) : this.y) + u * s.L; this.hp = p;
   }
   /** A foot of somebody who lies on the floor or is getting up from it. */
   _loose(q, dt) {
@@ -276,7 +282,7 @@ export class Body {
     // too far for the arm: lean, bend the knees, turn that shoulder. It feels its way there and back
     let busy = false, turn = 0; const wish = this.wish;
     if (!far && now.reach && this.seen) for (const a of this.arms) {
-      const p = now.reach[a.side > 0 ? 1 : 0]; if (!p) continue; const dx = p.x - a.shoulder.x, dy = p.y - a.shoulder.y, dz = p.z - a.shoulder.z, miss = len3(dx, dy, dz) - s.arm * 0.94, f = dx * n - dz * c, r = dx * c + dz * n, h = len(f, r) || 1; busy = true;
+      const p = now.reach[a.side > 0 ? 1 : 0]; if (!p || p.hold) continue; const dx = p.x - a.shoulder.x, dy = p.y - a.shoulder.y, dz = p.z - a.shoulder.z, miss = len3(dx, dy, dz) - s.arm * 0.94, f = dx * n - dz * c, r = dx * c + dz * n, h = len(f, r) || 1; busy = true;
       wish.f += (clamp(wish.f + (miss / s.trunk) * 0.35 * (f / h), -0.4, 1.1) - wish.f) * k; wish.r += (clamp(wish.r + (miss / s.trunk) * 0.35 * (r / h), -0.6, 0.6) - wish.r) * k;
       wish.low += (clamp(wish.low + (dy < -0.3 * s.arm ? miss * 0.5 : -0.02 * s.T), 0, 0.62 * s.L) - wish.low) * k; turn -= a.side * 0.35 * clamp(miss / (0.3 * s.arm) + 1) * clamp(f / s.arm);
     }
@@ -286,7 +292,7 @@ export class Body {
     const inward = go > 1e-3 ? (clamp((this.wv * go) / G, -0.75, 0.75) * (s.four ? 0.35 : 0.55)) / go : 0, ix = lx - this.vz * inward, iz = lz + this.vx * inward; let f = clamp(ix * n - iz * c, -0.5, 0.75), r = clamp(ix * c + iz * n, -0.6, 0.6);
     if (on && !this.fallen && floor && s.n === 2) f += clamp((this.legs[0].slope + this.legs[1].slope) / 2, -0.5, 0.5) * 0.35;
     f += m.droop * 0.7 + wish.f + crouch * 0.45 - heavy * 0.13 * this.carry + clamp(-this.dip.x / (0.3 * s.L)) * 0.35 + (on ? 0 : clamp(-this.vy * 0.02, -0.12, 0.25));
-    pull(this.la, f, this.kLean); pull(this.lb, r + wish.r, this.kLean); pull(this.dip, 0, this.kDip); if (this.dip.x < -0.62 * s.L) { this.dip.x = -0.62 * s.L; this.dip.v = max(0, this.dip.v); }
+    const B = now.bend; this.swing = B?.turn ?? 0; pull(this.la, f + (B?.f ?? 0), this.kLean); pull(this.lb, r + wish.r + (B?.r ?? 0), this.kLean); pull(this.dip, 0, this.kDip); if (this.dip.x < -0.62 * s.L) { this.dip.x = -0.62 * s.L; this.dip.v = max(0, this.dip.v); }
     this.breath = frac(this.breath + dt * (0.24 + 0.1 * H.timid + 0.05 * H.tired + 0.55 * this.effort)); this.puff = sin(this.breath * TAU) * (0.012 + 0.022 * this.effort + 0.012 * H.tired);
     // idle: the weight goes from one leg to the other now and then
     if (!this.moving && !this.needing && on && !this.fallen && s.n === 2) { this.shiftAt -= dt; if (this.shiftAt < 0) { this.shiftTo = -this.shiftTo; this.shiftAt = 3 + this.roll() * 6; } this.shift += (this.shiftTo * (1 - this.sat) - this.shift) * this.half(0.35); } else this.shift -= this.shift * this.k12;
@@ -335,7 +341,7 @@ export class Body {
       B.x = (g0.x + g1.x) / 2; B.y = (g0.y + g1.y) / 2; B.z = (g0.z + g1.z) / 2; H.x = B.x - sin(my) * cp; H.z = B.z + cos(my) * cp; H.y = B.y - sp; C.x = B.x + sin(my) * cp; C.z = B.z - cos(my) * cp; C.y = B.y + sp;
       const nose = (this.nose = -asin(clamp((2 * sp) / s.trunk, -0.9, 0.9))); lean(H.q, yh, lerp(nose - gal, tf * 0.1, lie), lerp(lb * 0.6 + this.list, roll, lie)); lean(C.q, this.yc.x, lerp(nose + gal * 0.6, tf * 0.1, lie), lerp(lb * 0.6 - 0.05 * g1.diff * m.list, roll, lie)); lean(B.q, my, nose, lerp(lb * 0.6, roll, lie)); return;
     }
-    const osc = this.osc, hy = yh - osc, sat = this.sat; let a = la + this.puff * 0.6 + sin(PI * sat) * 0.5 + sat * 0.06, b = lb - this.list * 1.15; const y = hy + clamp(this.yc.x + g0.open * -0.26 * (0.6 + 0.4 * R) + this.turnTo - hy, -1.2, 1.2);
+    const osc = this.osc, hy = yh - osc, sat = this.sat; let a = la + this.puff * 0.6 + sin(PI * sat) * 0.5 + sat * 0.06, b = lb - this.list * 1.15; const y = hy + clamp(this.yc.x + g0.open * -0.26 * (0.6 + 0.4 * R) + this.turnTo + this.swing - hy, -1.3, 1.3);
     if (F) { const late = F.f < 0 ? smooth((lie - 0.2) / 0.8) : lie; a = lerp(a + F.squat * 0.95, tf * 0.98, late); b = lerp(b, tr, late); } a -= this.nosing; b += this.bank;       // falling backwards it sits down first
     const mid = s.mid * cos(s.rise); H.x = g0.x - sin(hy) * mid; H.y = (F ? max(g0.y, F.floor + s.girth * 0.7) : g0.y) - s.mid * sin(s.rise); H.z = g0.z + cos(hy) * mid;          // a bird's legs stand under the middle of it
     if (this.flying) H.y -= cos(this.flow) * 0.05 * s.wing * this.flying * this.flapping;
@@ -398,7 +404,7 @@ export class Body {
       if (far) { a.upper.x = sh.x; a.upper.y = sh.y; a.upper.z = sh.z; continue; }
       const w = this._hand(a, i, now, carry, F, sat);      // how much of this hand is wanted elsewhere, and a.tx, ty, tz where
       if (w > 0.002) {
-        const arc = w * (1 - w) * 0.55 * s.arm, ox = c * sd * 0.75 - n * 0.35, oz = n * sd * 0.75 + c * 0.35, px = lerp(-n * 0.8, ox, w), py = lerp(-0.5, -0.75, w), pz = lerp(c * 0.8, oz, w);
+        const arc = now.reach?.[i]?.hold ? 0 : w * (1 - w) * 0.55 * s.arm, ox = c * sd * 0.75 - n * 0.35, oz = n * sd * 0.75 + c * 0.35, px = lerp(-n * 0.8, ox, w), py = lerp(-0.5, -0.75, w), pz = lerp(c * 0.8, oz, w);
         h.x = lerp(h.x, a.tx, w) + (n + c * sd * 0.6) * arc; h.y = lerp(h.y, a.ty, w); h.z = lerp(h.z, a.tz, w) + (n * sd * 0.6 - c) * arc; bend(sh, h, s.a1, s.a2, px, py, pz, el);
       }
       along(a.upper, sh, el, n, 0.001, -c); along(a.fore, el, h, n, 0.35, -c); const k = 0.35 * (1 - w) * s.a2, hx = h.x, hy = h.y, hz = h.z; V.x = 2 * hx - el.x + n * k; V.y = 2 * hy - el.y - 0.3 * k; V.z = 2 * hz - el.z - c * k; along(h, h, V, n, 0.3, -c);
@@ -409,10 +415,10 @@ export class Body {
     const s = this.size, ch = this.chest, sh = a.shoulder, sd = a.side, c = cos(this.yc.x), n = sin(this.yc.x), p = now.reach?.[i]; let to = 0, x = 0, y = 0, z = 0;
     if (F) { const fwd = F.f > 0.3, o = (fwd ? 0.55 : 0.02) * s.arm, w = sd * (s.sw + (fwd ? 0.12 : 0.55) * s.arm); to = smooth(F.e * 1.8) * (1 - smooth((F.up - 0.35) / 0.3)); x = ch.x + c * w + n * o; z = ch.z + n * w - c * o; y = F.floor + 0.035 * s.T; }
     else if (carry) { to = 1; out(V, this.held, this.held.q, sd * this.wide * 0.48, -this.wide * 0.12, this.wide * 0.1); x = V.x; y = V.y; z = V.z; }
-    else if (p) { to = 1; x = p.x; y = p.y; z = p.z; }
+    else if (p) { if (typeof p.hold === 'function') p.hold(this); to = 1; x = p.x; y = p.y; z = p.z; }
     else if (now.wave && (now.wave === 'left' ? 0 : 1) === i) { to = 1; const o = sin(this.t * 13.5) * 0.26 * s.arm, w = sd * 0.42 * s.arm + o; x = sh.x + c * w + n * 0.22 * s.arm; z = sh.z + n * w - c * 0.22 * s.arm; y = sh.y + 0.62 * s.arm - abs(o) * 0.25; }
     else if (sat > 0.3) { const q = this.legs[i]; to = smooth((sat - 0.3) / 0.6) * 0.92; x = lerp(q.hip.x, q.knee.x, 0.72); z = lerp(q.hip.z, q.knee.z, 0.72); y = lerp(q.hip.y, q.knee.y, 0.72) + s.girth * 0.75; }
-    const w = clamp(pull(a.w, to, this.kSoft)); if (to > 0) { const k = a.set ? lerp(0.3, this.k3, min(1, w * 2.5)) : 1; a.tx += (x - a.tx) * k; a.ty += (y - a.ty) * k; a.tz += (z - a.tz) * k; a.rx = a.tx - ch.x; a.ry = a.ty - ch.y; a.rz = a.tz - ch.z; a.set = true; }
+    const hold = p?.hold && !F && !carry; if (hold) { a.w.x += (1 - a.w.x) * this.half(0.025); a.w.v = 0; } else pull(a.w, to, this.kSoft); const w = clamp(a.w.x); if (to > 0) { const k = hold ? 1 : a.set ? lerp(0.3, this.k3, min(1, w * 2.5)) : 1; a.tx += (x - a.tx) * k; a.ty += (y - a.ty) * k; a.tz += (z - a.tz) * k; a.rx = a.tx - ch.x; a.ry = a.ty - ch.y; a.rz = a.tz - ch.z; a.set = true; }
     else if (a.set) { a.tx = ch.x + a.rx; a.ty = ch.y + a.ry; a.tz = ch.z + a.rz; if (w < 0.01) a.set = false; } return a.set ? w : 0;
   }
 

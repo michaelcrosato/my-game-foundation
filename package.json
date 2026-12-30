@@ -5,7 +5,7 @@
   "type": "module",
   "description": "A small shared base, control rules and an agent workflow for browser games that don't look alike",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs games/*/*.test.mjs",
     "new": "node tools/new.mjs",
     "draw": "node tools/draw.mjs",
     "check": "node tools/check.mjs",

@@ -188,3 +188,41 @@ Against the same three rivals as round 4.
 **What the rivals had that ours didn't.** The whole place in view, standing in a world of its own: a tablecloth in a kitchen at night, a picture book on a quilt. Quiet ground and bright things on it. Faces large enough to read. And an evening with chapters: each night ends with a dawn, a note and a present.
 
 **Measured on all the pictures** the strangers took in rounds 1 to 5, thirteen pairs: the largest single colour covers more of ours in 10 of 13, and more of ours is plain flat surface in 9 of 13. In round 5 the ground of all three of ours was the more strongly coloured. That's a leaning, not a law.
+
+## Round 7, 30 December 2026: the same extra pass for both sides, 2 of 6
+
+Round 3 gave our games a pass on what strangers had said, and not their rivals. This time all six games of round 5 got one: about 45 minutes for a fresh agent with the finished game and its own two strangers' notes. Then six new strangers.
+
+| Ask | Kept | Before the pass |
+|---|---|---|
+| cosy builder | without (The Small Hours), 2 of 2: "clearly" twice | without, 2 of 2 |
+| twin-stick | without (And Another Thing!), 2 of 2: "clearly" twice | one each |
+| one thumb | with (Five Items or Fewer), 2 of 2: "barely", "clearly" | with, 2 of 2 |
+
+| Asked of each pair | without | with | before the pass |
+|---|---|---|---|
+| Looks | 5 | 1 | 6 : 0 |
+| Feel | 4 | 2 | 3 : 3 |
+| Fun | 4 | 2 | 3 : 3 |
+| Its own thing | 1 | 5 | 0 : 6 |
+| Clear | 5 | 1 | 5 : 1 |
+| Finished | 4 | 2 | 4 : 2 |
+| On a phone | 5 | 1 | 3 : 3 |
+| **Keep** | **4** | **2** | **3 : 3** |
+
+**What it says.** A pass makes both sides better and changes nothing about which is kept. So the 8 of 8 of round 3 was the pass, not the foundation. With equal work the foundation's games are now at 6 of 18 since round 4. That's a loss, and the plan is ranked anew because of it.
+
+**What decided it, as the four who left ours behind tell it:** the rival's idea is the ask's own word. "'Keeps getting crazier' is the game itself. Each page adds a rule I chose, the rules pile up and collide." "P is cosy every second." Ours were about something else, very well furnished: a wedding with more guests each round, a climb with more neighbours. No tray, camera or chapter changed that.
+
+## Can the winner be told before anything is built? Not from paper
+
+Nine pairs of rounds 1 to 7 ended with both strangers keeping the same game. So each of those ideas was written down in one paragraph, and fresh agents who knew nothing chose from the paper alone.
+
+| | Paragraphs written by | Right |
+|---|---|---|
+| First try | someone who knew which had been kept | **27 of 27** |
+| Second try | a fresh agent with the games' own words and two pictures, told nothing | **17 of 27** |
+
+**The first result was worthless.** Without meaning to, the writer had put the verdict into the words: "you wait and choose where to stand". Written evenly, the paper judges did little better than a coin (they'd do as well by luck about one time in eight), and they were wrong together: all three took the airport of rope, the village on the bear and the town behind the sofa, which strangers with hands on them left behind. Those are ideas that read richer than they play.
+
+So a contest of ideas on paper isn't worth building into the workflow. What tells is playing.

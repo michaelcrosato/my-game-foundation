@@ -2,6 +2,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 export const PARTS = {
+  'The ask': 'what the person wished for, in their own words',
+  'Its word': 'the word in the ask that matters most, and the rule that makes it true every minute',
+  'The hands': "what they do from the first second, and why that's a pleasure",
+  'The place': "where it is, who I am and what I'm after",
+  "What's new, and when": 'the things that stay and meet each other, and the chapters',
+};
+/** The long sheet of rounds 2 to 7. */
+const LONG = {
   'The game': 'what I do and what I want, in one plain sentence',
   'The toy': 'the main move, why it is fun with no goal, and what it chains with',
   'The first ten seconds': 'what they see, want and do first',
@@ -35,6 +43,6 @@ export function readSheet(dir) {
 export function sheetFaults(sheet) {
   if (!sheet) return [{ kind: 'FAIL', text: 'There is no GAME.md. Start a game with tools/new.mjs: the sheet comes before the code.' }];
   const out = [];
-  for (const [p, what] of Object.entries(sheet['The idea'] ? OLD : PARTS)) if (!(sheet[BEFORE] && /^(The heap|What the ask promises)$/.test(p)) && (!sheet[p] || sheet[p].length < 20)) out.push({ kind: 'FAIL', text: `GAME.md: "${p}" is empty. It should say ${what}.` });
+  for (const [p, what] of Object.entries(sheet['The idea'] ? OLD : sheet['The game'] ? LONG : PARTS)) if (!(sheet[BEFORE] && /^(The heap|What the ask promises)$/.test(p)) && (!sheet[p] || sheet[p].length < 20)) out.push({ kind: 'FAIL', text: `GAME.md: "${p}" is empty. It should say ${what}.` });
   return out;
 }

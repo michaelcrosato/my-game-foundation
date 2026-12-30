@@ -16,9 +16,5 @@ export function step(world, { seats, n, dt, t, rng, say, end }) {
 export const bots = {
   /** Plays to win. */
   able: (world, me, { t }) => ({ act: Math.floor(t * 2) % 2 }),
-  /** Plays like a person new to it: late, and not quite where it meant. */
-  clumsy: (world, me, { t, rng }) => ({ act: rng.chance(0.02) }),
-  /** Plays well, but as if this game's own rule weren't there. It should do worse than able. */
-  without: () => ({}),
   idle: () => ({}),
 };

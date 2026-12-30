@@ -95,9 +95,7 @@ async function robots() {
   if (helps && over('able') && !(await touched).some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?');
   for (const [i, o] of tries.entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
-  if (!bots.clumsy) look('No bots.clumsy (late, imprecise). The able robot shows it can be done, not that a person can.');
-  if (!bots.without) look("No bots.without: a robot that plays well but ignores the game's main idea. If it does as well as the able one, the idea doesn't matter yet.");
-  else {
+  if (bots.without) {
     const a1 = score('able'), w1 = score('without');
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }

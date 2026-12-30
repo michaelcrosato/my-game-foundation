@@ -2,61 +2,31 @@
 
 made: {{date}}
 
-<!-- Half a page to a page, before any code. tools/check.mjs reads it. -->
+<!-- A line or two each, before any code. -->
 
-## The game
+## The ask
 
-<!-- What I do and what I'm after, in one plain sentence a child would follow. -->
+<!-- In the person's own words. -->
 
-## The toy
+## Its word
 
-<!-- The main move, and why it's fun with no goal at all. What more push gives. What it chains with. -->
+<!-- The word in it that matters most, and the rule of this game that makes it true every minute. -->
 
-## The first ten seconds
+## The hands
 
-<!-- What they see, what they want, what they do first. -->
+<!-- What they do from the first second, and why that's a pleasure with no goal at all. -->
 
-## What the ask promises
+## The place
 
-<!-- Its own words, one a line, and what a player would see that keeps each: "half an hour" | new things for thirty minutes. -->
+<!-- Where it is, in one picture people would like to be in. Who I am, what I'm after. -->
 
-## The heap
+## What's new, and when
 
-<!-- Twenty things or more, a line each: what it is | what it does | when it first turns up. They stay, and pile up.
-     Then five meetings nobody announces: when this touches that, ... -->
-
-## The places
-
-<!-- One line for each level, area or chapter: its colours, light and hour | what the heap does here. -->
-
-## The look
-
-<!-- A place people want to be. The style. How you, the floor, the danger and the goal come apart at a glance. The camera. Where the title, the HUD and the menus sit. -->
-
-## What a mistake costs, what a good go earns
-
-<!-- Where you come back and how fast. What there is to find, beat and open. -->
-
-## Not again
-
-<!-- At most three things to stay off, because the last games had them. -->
-
-## The controls
-
-<!-- One line each: pad, keys and mouse, touch upright, touch sideways, and what touch does by itself. docs/CONTROLS.md has the rules. -->
-
-## What it sounds like
-
-<!-- What the sounds are made of, and the music if there is any. -->
-
-## Finished means
-
-<!-- Things that can be counted or seen: a first play lasts 6 to 10 minutes; the able robot wins 7 of 10, the clumsy one 3; a stranger knows what to do in 20 seconds. -->
+<!-- The things that stay and meet each other, wildest first; the chapters, and what ends each. -->
 
 ## Facts
 
-<!-- Short and true. tools/alike.mjs compares them with every game before this one.
-     letters: how they're drawn (weight, shape, edge or none, where they lie). menu: the title's choices, in order, and where and how they sit. -->
+<!-- Filled in at the end, short and true: tools/alike.mjs holds them against every game before this one. -->
 
 ```facts
 family:

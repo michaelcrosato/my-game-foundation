@@ -26,7 +26,7 @@ export function begin({ rng, options, count }) {
 
 /** Every needle back at its own corner, pointing at the pump. */
 function line(w, rng) {
-  w.round++; w.phase = 'ready'; w.clock = 0; w.sewn = 0; w.fires = []; w.lit = 0; w.knots = []; w.burnt = null;
+  w.round++; w.phase = 'ready'; w.clock = 0; w.sewn = 0; w.fires = []; w.lit = 0; w.knots = []; w.burns = []; w.burnt = null;
   w.last = w.players.some((p) => p.pitches >= w.target - 1);
   for (const p of w.players) {
     [p.x, p.y] = p.home; p.a = Math.atan2(w.pump.y - p.y, w.pump.x - p.x) + rng.range(-0.25, 0.25);
@@ -165,6 +165,7 @@ function burn(w, f, n, dt, say) {
     w.fires = w.fires.filter((g) => !g.gone);
     say('pass', { x: next.x, y: next.y, from: p.id, to: whose, fuse: (lastOf(q) - there) * STEP, passes: f.passes });
   }
+  for (const [who, a, b] of f.did) { const l = w.burns.findLast((q) => q[0] === who && Math.abs(q[2] - a) < 1e-6); if (l) l[2] = b; else w.burns.push([who, a, b]); }   // what has burnt this round, so that the map can be drawn again
   w.knots = w.knots.filter((k) => k.i > w.players[k.a].tail && k.j > w.players[k.b].tail);
 }
 

@@ -7,7 +7,7 @@ export default {
   stage: 'three',
   seats: { most: 1 },
   lasts: 250, linger: 4.6, goesOn: true,
-  options: { place: 0 },
+  options: { place: 0 }, keeps: false,                      // a flight is a minute or so, run in one breath
   optionsFor: (app) => ({ flip: app.settings.upside === true }),
   hides: ['lookSpeed', 'invertY'],
   settings: [

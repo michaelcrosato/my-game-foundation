@@ -9,7 +9,7 @@ const SHOW = [44, 69, 66, 38, 50, 48, 58, 62, 60, 50];
 export default {
   id: 'lick-the-moon', title: 'Lick the Moon', stage: 'flat',
   seats: { most: 1 }, lasts: 150, linger: 0.75, goesOn: true,
-  options: { level: 0 },
+  options: { level: 0 }, keeps: false,                      // a level is half a minute, and which ones are done is kept already
   tries: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((level) => ({ level })),
   actions: {
     move: { kind: 'stick', keys: 'Sides', pad: 'left', dpad: true, touch: 'stick', say: 'Run' },

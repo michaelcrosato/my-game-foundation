@@ -42,7 +42,7 @@ function title(ui, pane, app, dt) {
 const ROUGH = 'Early work: tried by robot players, not yet by people.';
 
 export default {
-  id: 'showcase', title: 'my-game-foundation', stage: 'flat', lasts: 5, losing: false,
+  id: 'showcase', title: 'my-game-foundation', stage: 'flat', lasts: 5, losing: false, keeps: false,
   actions: { pick: { keys: ['Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'Play' } }, numbers: {},
   begin: () => ({}), step: (w, { t, end }) => { if (t > 1) end({}); }, bots: { able: () => ({}) },
   views: { title: { screen: 'title', match: false } }, clips: null, screens: { title },

@@ -47,6 +47,16 @@ export async function make(app, stage, tell) {
   const throwBits = (n, x, y, o) => { for (let i = 0; i < n; i++) { const a = rng.range(0, 6.28), v = rng.range(0.3, 1) * o.v; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up ?? 0), g: o.g ?? 0, t: 0, life: rng.range(0.5, 1) * o.life, r: rng.range(0.5, 1) * o.r, kind: o.kind, col: o.col }); } if (bits.length > 500) bits.splice(0, bits.length - 500); };
   const kick = (x, y) => { const s = app.settings.shake ?? 1; jerk.vx += x * s; jerk.vy += y * s; };
   const say = (text, seconds = 3.2, who = null) => { if (!app.demo) S.caption = { text, until: S.time + seconds, from: S.time, who }; };
+  const dayOf = (w) => clamp(Math.max(...w.players.map((p) => p.pitches)) / w.target);                 // it gets light as somebody nears the last pitch
+  /** This round's cut and burnt threads, laid on the map again: for a play that is taken up in the middle, and after the window changed its size. */
+  const relay = (w, L) => {
+    const c = markCtx(L), over = w.phase === 'burnt'; laid = []; burnt = [];
+    w.players.forEach((p, i) => {
+      let at = 0; const lie = (to) => { if (to > at) { thread(c, i, inMarks(L, p, at, to), p.pu, at, to, L.u, { faded: true }); at = to; } };
+      for (const [, a, b] of w.burns.filter((q) => q[0] === i).sort((x, y) => x[1] - y[1])) { lie(Math.floor(a)); for (let k = 0; k < 3; k++) scorch(c, inMarks(L, p, Math.floor(a), Math.ceil(b)), a, b, L.u, rng); at = Math.ceil(b); }   // a fire passes each point about three times
+      burnt[i] = at; lie(over ? p.px.length - 1 : Math.floor(p.tail / 4) * 4); laid[i] = over ? 1e6 : at;
+    });
+  };
   const name = (i) => DYES[i].name, alone = (w) => w.players.filter((p) => p.human).length === 1;
 
   const tick = (dt) => {                                      // everything that only looks: bits, embers, the cloth's swing
@@ -59,15 +69,15 @@ export async function make(app, stage, tell) {
   await tell('Hanging the map', 0.5);
   fit(null);
   return {
-    begin(w) { const L = fit(w); marks.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); marks.getContext('2d').clearRect(0, 0, marks.width, marks.height); laid = w.players.map(() => 0); burnt = w.players.map(() => 0); bits = []; embers = []; was = []; now = []; S.caption = null; S.tod = 0; S.taught = {}; S.L = L; if (alone(w)) say('You sew in red. Nobody can stop.', 4); else say('Everybody sews. Nobody can stop.', 4); },
+    begin(w) { const L = fit(w); marks.getContext('2d').setTransform(1, 0, 0, 1, 0, 0); marks.getContext('2d').clearRect(0, 0, marks.width, marks.height); relay(w, L); bits = []; embers = []; was = []; now = []; S.caption = null; S.tod = dayOf(w); S.taught = {}; S.L = L; if (alone(w)) say('You sew in red. Nobody can stop.', 4); else say('Everybody sews. Nobody can stop.', 4); },
     stepped(w, first) {
-      const L = fit(w), c = markCtx(L); if (laid.length !== w.players.length) { laid = w.players.map((p) => p.tail); burnt = laid.slice(); }
+      const L = fit(w), c = markCtx(L); if (laid.length !== w.players.length) relay(w, L);
       was = first ? null : now; now = w.players.map((p) => [p.x, p.y, p.a, p.under ? 1 : 0]); if (!was || w.phase === 'ready') was = now;
       if (!first) tick(1 / 60);
       if (w.phase === 'ready' && w.clock <= 1 / 59) { laid = w.players.map(() => 0); burnt = w.players.map(() => 0); }
       for (const f of w.fires) for (const [who, a, b] of w.phase === 'sew' || w.clock === 0 ? f.did : []) { const p = w.players[who]; scorch(c, inMarks(L, p, Math.floor(a), Math.ceil(b)), a, b, L.u, rng); burnt[who] = Math.max(burnt[who], b); const i = Math.min(p.px.length - 1, Math.round(b)); embers.push({ x: p.px[i], y: p.py[i], t: 0 }); if (rng() < 0.4) throwBits(1, p.px[i], p.py[i], { v: 1.2, up: 0.8, g: 2, life: 0.5, r: 0.035, kind: 'spark' }); if (rng() < 0.22) throwBits(1, p.px[i], p.py[i], { v: 0.25, up: 0.9, life: 1.6, r: 0.24, kind: 'smoke' }); }
       w.players.forEach((p, i) => { if (laid[i] < burnt[i]) laid[i] = Math.ceil(burnt[i] / 4) * 4; const to = Math.floor(p.tail / 4) * 4; if (to - laid[i] >= 4) { thread(c, i, inMarks(L, p, laid[i], to), p.pu, laid[i], to, L.u, { faded: true }); laid[i] = to; } });
-      const end = clamp(Math.max(...w.players.map((p) => p.pitches)) / w.target); S.tod += (end - S.tod) * 0.01;
+      S.tod += (dayOf(w) - S.tod) * 0.01;
     },
     on: {
       line() { const c = marks.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(0, 0, marks.width, marks.height); c.restore(); S.caption = null; if (app.match?.world.last) say('Two fires this time. This pitch can end it.', 4); else if (app.match?.world.round === 2 && !S.taught.under) say('@under', 5); },

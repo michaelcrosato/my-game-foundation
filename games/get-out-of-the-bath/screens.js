@@ -7,8 +7,8 @@ export { heard } from './sounds.js';
 const INK = '#073f55', WHITE = '#ffffff', PINK = '#ff2f86', TEAL = '#12c4c0', YELLOW = '#ffd91a', TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3, spring = (t) => (t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * 2.094));
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-export const saved = (app) => (app.kept ??= { reached: 0, time: 0, ducks: 0, dry: false, won: 0, boiled: 0, chain: 0, ...(app.store.load('best', 1) ?? {}) });
-const keep = (app, more) => { Object.assign(saved(app), more); app.store.save('best', 1, app.kept); };
+export const saved = (app) => (app.bests ??= { reached: 0, time: 0, ducks: 0, dry: false, won: 0, boiled: 0, chain: 0, ...(app.store.load('best', 1) ?? {}) });
+const keep = (app, more) => { Object.assign(saved(app), more); app.store.save('best', 1, app.bests); };
 const want = { from: 0, boiling: false };
 
 export function onScreen(screen, app) {

@@ -8,14 +8,14 @@ const INK = '#3a1546', CREAM = '#fffdf2', YEL = '#ffe14a', AQUA = '#7fe4ff', RED
 let clock = 0;
 
 // ---- what is kept between plays ----
-const recordOf = (app, l) => (app.kept ??= app.store.load('places', 1) ?? {})[LEVELS[l].id] ?? {};
+const recordOf = (app, l) => (app.records ??= app.store.load('places', 1) ?? {})[LEVELS[l].id] ?? {};
 const openTo = (app) => { let n = 0; while (n < LEVELS.length - 1 && recordOf(app, n).won) n++; return n; };
 export const GOALS = [['won', 'Hold on till it rains'], ['full', 'Lose no more than 2 drops'], ['green', 'Turn a third of it green']];
 function keep(app, r) {
   if (!r || r.counted || app.demo) return; r.counted = true; const l = r.level, was = recordOf(app, l), now = { ...was };
   if (r.won) { now.won = true; if (r.pond >= r.most - 2) now.full = true; if (r.green >= LEVELS[l].green) now.green = true; now.score = max(was.score ?? 0, r.score); now.left = max(was.left ?? 0, r.pond); r.news = GOALS.map(([g]) => !!now[g] && !was[g]); }
   if (r.forever) { r.record = r.wave - 1 > (was.waves ?? 0); now.waves = max(was.waves ?? 0, r.wave - 1); }
-  app.kept[LEVELS[l].id] = now; app.store.save('places', 1, app.kept);
+  app.records[LEVELS[l].id] = now; app.store.save('places', 1, app.records);
 }
 
 // ---- drawing ----

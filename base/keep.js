@@ -74,14 +74,14 @@ export class Keeper {
     } catch { return null; }
   }
   /**
-   * For a view: what the title looks like with a play kept, { seconds, bot, seed, options, until, set }, played by robots. Only to look at:
+   * For a view: what the title looks like with a play kept, { seconds, bot, seed, options, until, later, set }, played by robots. Only to look at:
    * what a person left stays where it is, out of the picture, and is back when a play begins. Null shows a title with nothing kept.
    */
   show(view) {
     this.shown = { about: null, text: null }; if (!view) return;
     const { app } = this, m = new Match(app.game, app.clipSetup(view)); view.set?.(m.world, m.ctx);
-    const robots = app.allRobots(m, view.bot ?? 'able', view.seed);
-    for (let left = Math.round((view.seconds ?? 60) / m.ctx.dt); left > 0 && !m.result && !view.until?.(m.world); left--) m.step(robots.map((r) => r.intent(m)));
+    const robots = app.allRobots(m, view.bot ?? 'able', view.seed), go = (seconds, until) => { for (let left = Math.round(seconds / m.ctx.dt); left > 0 && !m.result; left--) { m.step(robots.map((r) => r.intent(m))); if (until?.(m.world)) break; } };
+    go(view.seconds ?? 60, view.until); go(view.later ?? 0);
     const when = Date.now(), begun = { seed: m.seed, options: view.options ?? {}, seats: m.people };
     this.shown = { about: this.tell(m, when), text: write({ v: FORM, data: { stamp: this.stamp, when, begun, play: m.plain(), offers: [] } }) };
   }

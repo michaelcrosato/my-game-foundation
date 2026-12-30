@@ -22,7 +22,7 @@ export async function make(app, stage, tell) {
   await tell('Finding a frog', 0.2); await app.pane.useFace(face, 'sans-serif');
   await tell('Wetting its tongue', 0.5); sounds(app.sound);
   const shelf = new Shelf(app.env), blend = new Blend(), tune = new Tune(app);
-  let time = 0, bits = [], cam = null, pose = null, ghost = null, trail = [], ticks = 0, rnd = seeded(5), shake = 0, flash = 0, kick = {}, gulp = 0, squash = 0, squashV = 0, tongue = null, words = [], card = 0, fish = null, licked = [], tasted = {}, best = 0, spits = 0, said = 0, verdict = null, ribbon = [], punch = 0;
+  let time = 0, bits = [], cam = null, frogAt = null, pose = null, ghost = null, trail = [], ticks = 0, rnd = seeded(5), shake = 0, flash = 0, kick = {}, gulp = 0, squash = 0, squashV = 0, tongue = null, words = [], card = 0, fish = null, licked = [], tasted = {}, best = 0, spits = 0, said = 0, verdict = null, ribbon = [], punch = 0;
   const used = {};
   const puff = (n, f) => { if (app.hurrying) return; for (let i = 0; i < n; i++) { const p = { t: 0, long: 0.6, vx: 0, vy: 0, g: 0, r: 0.1, col: '#fff', kind: 'dot', turn: rnd() * 6, spin: (rnd() - 0.5) * 8, ...f(i) }; bits.push(p); } if (bits.length > 320) bits.splice(0, bits.length - 320); };
   const T = () => THEMES[show.world?.level ?? show.scene ?? 0];
@@ -31,10 +31,10 @@ export async function make(app, stage, tell) {
   const ring = (x, y, r, col, long = 0.4) => puff(1, () => ({ x, y, r, col, long, kind: 'ring' }));
 
   const show = {
-    world: null, scene: 0, shelf, tune, time: () => time,
+    world: null, scene: 0, shelf, tune, time: () => time, hero: () => (show.world?.dead ? null : frogAt),
     /** The scene behind a menu: the title's own, or a level at rest. */
     begin(world) {
-      show.world = world; bits = []; cam = null; tongue = null; trail = []; ticks = 0; kick = {}; words = []; gulp = squash = squashV = 0; card = 0; flash = 0; show.snap = null; show.sprayed = false; fish = verdict = null; licked = LEVELS[world.level].hooks.map(() => 0); tasted = {}; best = 0; spits = said = 0; ribbon = []; punch = 0; tune.hot = 0;
+      show.world = world; bits = []; cam = frogAt = null; tongue = null; trail = []; ticks = 0; kick = {}; words = []; gulp = squash = squashV = 0; card = 0; flash = 0; show.snap = null; show.sprayed = false; fish = verdict = null; licked = LEVELS[world.level].hooks.map(() => 0); tasted = {}; best = 0; spits = said = 0; ribbon = []; punch = 0; tune.hot = 0;
       pose = { ang: 0, back: [-0.2, 0], front: [0.3, 0], run: 0, bvx: 0, bvy: 0, blink: 2, stretch: 0 };
       for (const key of [...shelf.kept.keys()]) { const [kind, id] = key.split('/'); if (kind === 'plat' ? Math.floor(id / 100) !== world.level : +id !== world.level) shelf.kept.delete(key); }      // one level's pictures at a time
       ghost = app.demo ? null : marks(app).ghost(world.level); tune.level(world.level);
@@ -75,7 +75,7 @@ export async function make(app, stage, tell) {
       const foot = t.water ? (tallScreen ? 9.5 : 2.5) : 60; aim.y = Math.min(aim.y, foot - vh / 2); aim.x = Math.max(aim.x, vw / 2 - (tallScreen ? 3.4 : 5.5));
       if (!cam) cam = { ...aim }; const far = Math.hypot(aim.x - cam.x, aim.y - cam.y); const quick = far > 12 ? 0.07 : 0.13; cam.x = ease(cam.x, aim.x, quick, dt); cam.y = ease(cam.y, aim.y, quick * 1.15, dt);
       shake = Math.max(0, shake - dt * 1.6); const sh = shake ** 2 * app.settings.shake * 0.9, sx = Math.sin(time * 71) * sh, sy = Math.cos(time * 83) * sh;
-      const cx = cam.x + sx - vw / 2, cy = cam.y + sy - vh / 2;
+      const cx = cam.x + sx - vw / 2, cy = cam.y + sy - vh / 2; frogAt = { x: (px - cx) * ppu * zoom, y: (py - 0.5 - cy) * ppu * zoom, r: 0.6 * ppu * zoom };
       backdrop(c, W, H, world.level, cam.x, cam.y, ppu, dt);
       c.save(); c.scale(ppu * zoom, ppu * zoom); c.translate(-cx, -cy); c.lineCap = c.lineJoin = 'round';
       const seen = (x, r = 2) => x > cx - r && x < cx + vw + r;

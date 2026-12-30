@@ -226,7 +226,7 @@ export async function make(app, stage, tell) {
     },
     onScreen(screen) { app.root.style.cursor = screen === 'play' ? 'none' : ''; if (screen === 'demo') this.robot = true; else if (screen === 'play') this.robot = !!app.stand; },
     settle(app) { const w = this.world; if (!app.match || !w) { this.draw(null, 1, app, 0); return; } this.robot = true; for (let i = 0; i < 60; i++) { const quiet = app.quiet; app.stage.quiet = true; this.draw(w, 1, app, 0.05); app.stage.quiet = quiet; } this.robot = !!app.stand; if (this.notes[0]) this.notes[0].t = 0.6; },
-    hero: () => ({ x: held.position.x, y: held.position.y, z: held.position.z }),
+    hero: () => (moth.group.visible ? { x: M.x, y: M.y, z: moth.group.position.z, r: 1.5 } : null),      // the moth, not what hangs under her
   };
   /** Their own town behind the title, once there is something to see of it: on an upright screen the label hides the lower half. */
   const titleOf = (app) => { const own = townOf(app); if (!show.titled || show.own !== own) { show.own = own; show.titled = JSON.parse(JSON.stringify(own && own.pieces.length > 14 && (app.w > app.h || own.tall > H * 0.45) ? own : titleTown)); } return show.titled; };

@@ -249,7 +249,8 @@ export async function make(app, stage, tell) {
   const show = {
     S, spot, tags, petals, on, draw,
     begin(w) { S.day = S.to = min(3, w.act); S.lift = w.act >= 3 ? 1 : 0; S.tent = w.act >= 1 ? 1 : 0; S.fresh = true; S.relay = true; S.look = 1; S.sore = 0; S.shake = 0; S.flash = 0; S.stop = 0; S.stamp = S.part = 0; bits.length = bolts.length = flashes.length = tags.length = 0; petals.clear(); S.asked = null; }, stepped() {}, screen(name) { if (name !== 'play') app.clock.scale = 1; if (app.root?.style) app.root.style.cursor = name === 'play' ? 'none' : ''; organ.screen(name); },
-    hero: () => ({ x: app.match?.world.me.x ?? 0, y: 1.2, z: app.match?.world.me.y ?? 0 }),
+    hero: () => { const m = app.match?.world.me; return m ? { x: m.x, y: 1.5, z: m.y, r: 1.5 } : null; },
+    threats: () => (app.match?.world.foes ?? []).map((f) => ({ id: f.id, name: f.k, x: f.x, y: 1, z: f.y })),
   };
   await tell('Asking the vicar to hurry', 0.7); setDay(0, 0.5); for (const k in F) F[k].mesh.visible = true; moon.visible = true; skirt2.forEach((m) => { m.visible = true; }); cam.position.set(0, 30, 20); cam.lookAt(0, 0, 0); await stage.ready(scene, cam);
   return show;

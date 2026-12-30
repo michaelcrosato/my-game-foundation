@@ -12,6 +12,7 @@ import { MENU_ACTIONS } from './actions.js';
 import { nameOf } from './glyphs.js';
 
 const DEAD = 0.18, FULL = 0.95;
+const GATHER = 0.5, CREEP = 0.15;                        // a pointer moved by a stick: seconds until it is at full speed, and how fast it sets out, as a part of that
 export const kindOf = (device) => (device ? device.replace(/\d+$/, '') : null);   // 'pad3' -> 'pad', 'keys2' -> 'keys'
 
 function round(x, y) {                                    // a stick's dead middle and worn rim, taken out evenly all round
@@ -72,7 +73,7 @@ export class Seat {
     this.axes = { pad: [0, 0, 0, 0], touchL: [0, 0], touchR: [0, 0], pull: [0, 0], doL: null, doR: null }; this.pulling = null;
     this.axesMuted = false;
     this.turn = { mouse: [0, 0], drag: [0, 0], made: [0, 0] };
-    this.pointer = { x: 0.5, y: 0.5 };
+    this.pointer = { x: 0.5, y: 0.5 }; this.pushed = new Map();
     this.steps = new Map(); this.menus = new Map(); this.wants = {};
   }
 
@@ -195,8 +196,11 @@ export class Seat {
         }
       } else if (act.kind === 'point') {
         if (D.d !== 'touch') {                              // a pad, or keys, moves the pointer itself
-          const [sx, sy] = this.stickOf(act);
-          const len = Math.hypot(sx, sy), go = len * len * 0.75 * act.speed * dt / (len || 1);
+          // At full speed a stick crosses the picture in 1.3 s, and from the middle a push of half a second was at the edge before the hand could
+          // stop it. So it sets out slowly and is up to speed after GATHER seconds; letting go, or turning back, starts again.
+          const [sx, sy] = this.stickOf(act), len = Math.hypot(sx, sy), was = this.pushed.get(name), on = was && len && sx * was.x + sy * was.y > 0 ? was.t : 0;
+          if (len) this.pushed.set(name, { x: sx, y: sy, t: Math.min(GATHER, on + dt) }); else this.pushed.delete(name);
+          const go = len * 0.75 * act.speed * dt * (CREEP + (1 - CREEP) * (on / GATHER) ** 2);
           this.pointer.x = Math.min(1, Math.max(0, this.pointer.x + sx * go));
           this.pointer.y = Math.min(1, Math.max(0, this.pointer.y + sy * go * (this.shape ?? 1.6)));
         }

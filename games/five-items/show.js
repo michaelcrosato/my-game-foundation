@@ -302,5 +302,5 @@ export async function make(app, stage, tell) {
   }
   function squeak(w) { const v = Math.hypot(w.me.vx, w.me.vy) * (w.aim && !w.still ? 0.15 : 1); app.sound.hold('wheel', { gain: v > 0.6 && !w.me.z ? Math.min(0.16, 0.03 + v * 0.008) : 0, v }); app.sound.hold('roll', { gain: v > 0.6 && !w.me.z ? Math.min(0.15, v * 0.01) : 0, from: 200 + v * 46 }); }
 
-  return { on, draw, S, begin(w) { S.notes = []; S.used = false; S.hen = null; S.sink = {}; S.gift = null; S.wonAt = null; S.shutAt = null; if (S.title && app.fromTitle) { S.soft = true; app.fromTitle = false; } S.title = null; }, stepped() {}, settle(app) { if (app.screen === 'over') { app.paint(0); app.printed = 1; app.paint(0); } }, hero: () => ({ x: X(app.match?.world.me.x ?? 0), y: Y(app.match?.world.me.y ?? 0) }) };
+  return { on, draw, S, begin(w) { S.notes = []; S.used = false; S.hen = null; S.sink = {}; S.gift = null; S.wonAt = null; S.shutAt = null; if (S.title && app.fromTitle) { S.soft = true; app.fromTitle = false; } S.title = null; }, stepped() {}, settle(app) { if (app.screen === 'over') { app.paint(0); app.printed = 1; app.paint(0); } }, hero: () => { const m = app.match?.world.me; return m ? { x: X(m.x), y: Y(m.y, m.z + 0.6), r: S.u * 0.7 } : null; } };
 }

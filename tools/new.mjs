@@ -17,6 +17,7 @@ const show = { flat: `export async function make(app, stage) {
       if (!world) return;
       c.fillStyle = '#d8d8d8'; c.fillRect(stage.w / 2 + world.me.x * 40 - 12, stage.h / 2 + world.me.y * 40 - 12, 24, 24);
     },
+    hero: () => { const m = app.match?.world.me; return m ? { x: stage.w / 2 + m.x * 40, y: stage.h / 2 + m.y * 40, r: 12 } : null; },      // where the player is on the screen: the check sees to it that they stay in the picture
   };
 }`, three: `export async function make(app, stage, tell) {
   const { THREE } = stage, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
@@ -27,6 +28,7 @@ const show = { flat: `export async function make(app, stage) {
   return {
     on: {},                                                 // { event(e, app) { ... } }: sparks, shakes, marks
     draw(world) { if (world) me.position.set(world.me.x, 0, world.me.y); stage.draw(scene, camera); },
+    hero: () => ({ x: me.position.x, y: me.position.y, z: me.position.z, r: 0.5 }),      // where the player is in the world: the check sees to it that they stay in the picture
   };
 }` }[stage];
 fs.mkdirSync(dir, { recursive: true });

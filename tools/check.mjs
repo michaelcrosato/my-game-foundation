@@ -141,8 +141,9 @@ async function slowHands(starts, able, late, many) {
 
 /** 3D only: opened as a player opens it, what does the first minute still have to build? See lib/late.mjs. */
 async function midPlay() {
-  const { built, play, seconds, errors } = await lateBuilds(id, { seconds: Math.min(args.quick ? 60 : 90, +(game.lasts ?? 180)) }), secs = Math.floor(seconds);
-  for (const e of errors.slice(0, 2)) fail(`Opened as a player opens it, with a rehearsal behind the loading screen: ${e}`);
+  const broke = (e) => fail(`Opened as a player opens it, with a rehearsal behind the loading screen, it breaks: ${e?.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`);
+  const r = await lateBuilds(id, { seconds: Math.min(args.quick ? 60 : 90, +(game.lasts ?? 180)) }).catch(broke); if (!r) return;
+  const { built, play, seconds, errors } = r, secs = Math.floor(seconds); errors.slice(0, 2).forEach(broke);
   // a pipeline is what holds a card up. Shaders that are only written again cost some milliseconds: at the start of a play nobody sees that
   const late = play.filter((x) => x.pipeline), text = play.filter((x) => !x.pipeline && x.t > 0.5), told = (l) => { const by = new Map(); for (const x of l) if (!by.has(x.what)) by.set(x.what, x.t); for (const w of [...by.keys()]) by.delete(`the shadow of ${w}`); return `${[...by].slice(0, 5).map(([w, t]) => `${t.toFixed(1)} s ${w}`).join('; ')}${by.size > 5 ? `; and ${by.size - 5} more` : ''}`; };
   tell('say', `built: ${built} pipelines behind the loading screen, ${late.length || 'none'} in the first ${secs} s of play${text.length ? `, and shaders written again ${text.length} times` : ''}`);

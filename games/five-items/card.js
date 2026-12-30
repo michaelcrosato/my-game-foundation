@@ -11,7 +11,7 @@ export const STAMPS = [
   { id: 'people', say: 'Bump into 6 people in one trip', did: (r) => (r.tally.shopper ?? 0) >= 6, item: 'batteries' },
   { id: 'fifth', say: 'Get to department 5', did: (r) => r.room >= 5, cart: 'small' },
   { id: 'big', say: '50 things in one roll', did: (r) => r.best >= 50, item: 'fireworks' },
-  { id: 'points', say: '6,000 points in one trip', did: (r) => r.score >= 6000, cart: 'big' },
+  { id: 'points', say: '10 000 points in one trip', did: (r) => r.score >= 10000, cart: 'big' },
   { id: 'tills', say: 'Get to the express till', did: (r) => r.won, rush: true },
   { id: 'six', say: 'Find 6 things that react', did: (r, p) => Object.keys(p.met).length >= 6, scarf: 'gold' },
   { id: 'rush', say: 'Get through the rush hour', did: (r) => r.won && r.rush, scarf: 'rainbow' },
@@ -24,7 +24,7 @@ export class Card {
   get pool() { return [...FIRST, ...Object.keys(ITEMS).filter((i) => this.has('item', i))]; }
   get carts() { return Object.keys(CARTS).filter((c) => c === 'wonky' || this.has('cart', c)); }
   get scarf() { return this.has('scarf', 'rainbow') ? 'rainbow' : this.has('scarf', 'gold') ? 'gold' : null; }
-  get options() { return { pool: this.pool, cart: this.carts.includes(this.p.cart) ? this.p.cart : 'wonky', keep: this.p.keep, rush: this.p.rush && this.has('rush', true) }; }
+  get options() { return { pool: this.pool, cart: this.carts.includes(this.p.cart) ? this.p.cart : 'wonky', keep: this.p.keep, rush: this.p.rush && this.has('rush', true), ...(this.p.stamps.tills ? { rooms: this.p.stamps.rush ? 7 : 6 } : {}) }; }
   met(id) { if (!this.p.met[id]) { this.p.met[id] = 1; this.save(); return true; } return false; }
   knows(id) { return !!this.p.know[id]; }
   learnt(id) { if (!this.p.know[id]) { this.p.know[id] = 1; this.save(); } }

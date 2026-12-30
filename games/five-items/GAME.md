@@ -75,11 +75,13 @@ Six of the seven, in a new order each trip, and the layouts turn up mirrored and
 
 A 1960s grocer's poster: flat strong colour, no outlines, every solid thing in three tones with one long hard shadow, seen from above and a little in front. Pale floors, dark walls, middling shelves. Nan is the only hot red thing in the shop, white hair, a striped scarf behind her that gets a stripe longer with everything she hits. What you want stands on a yellow star. Words are tall narrow grocer's capitals, dark on light or light on a flat dark band, never edged.
 
-The camera shows one whole department and moves only when she goes through the doors.
+The camera shows one whole department and moves only when she goes through the doors. The door she came in by lets nobody back out. On a wide screen the shop turns a quarter and runs from left to right, so that a department fills the picture; everything to read stands in a column beside it.
+
+Nan has a face: big round glasses, white curls, a hat with a flower. It is in the window beside her pushes all the time, and when she stands still she turns round to us. Everybody in the shop has a face, and the thing on the list has one: what looks at you is what you came for. What has been hit goes pale.
 
 ## What a mistake costs, what a good go earns
 
-A push. Six to start with, three more for the thing on the list, one for every ten in a roll. None left and standing still: the shop shuts. You are back in in one tap, in another shop, with one thing from the last trip still in the trolley. A loyalty card with twelve stamps: each is something to try, and each puts something new on the shelves or in the trolley park. Today's shop is the same for everybody that day.
+A push. Six to start with, one or two more for the thing on the list, one at 10 in a roll, and at 33 and 72 if something in it was meant. Points are ten a thing, times what was meant: two more for the thing on the list in the same roll, one more for the door, an item, or pushing again on the roll. Noise alone counts once. The dots are the road she takes: what she ploughs through slows her and doesn't turn her, and they go green when they reach the list or the door. None left and standing still: the shop shuts. You are back in in one tap, in another shop, with one thing from the last trip still in the trolley. A loyalty card with twelve stamps: each is something to try, and each puts something new on the shelves or in the trolley park. Today's shop is the same for everybody that day.
 
 ## Not again
 
@@ -112,7 +114,7 @@ pressure: a handful of pushes, and the shop shuts when they are gone
 matter: tins, card boxes, fruit, flour, tiles
 light: one hard sun with long shadows, a different hour in each department
 mood: gleeful, reckless, polite
-camera: from above and a little in front, one whole room, still
+camera: from above and a little in front, one whole room, still; the shop runs up a phone and across a wide screen
 hero: an old lady in a red coat on a trolley, a long striped scarf
 colours: #f1ede2 #1d3fbf #e8371c #ffcf1a #123b34 #bcd9ea
 typeface: Sofia Sans Extra Condensed 900, a tall narrow grocer's grotesque

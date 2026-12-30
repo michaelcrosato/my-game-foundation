@@ -29,6 +29,7 @@ export function sounds(app) {
   d('push', (ac, o, t, e) => { noise(ac, o, t, { from: 500 * e.pitch, to: 2400, q: 0.8, up: 0.01, long: 0.22, gain: 0.34 }); tone(ac, o, t, { pitch: 90 * e.pitch, to: 180, long: 0.14, gain: 0.4 }); for (let i = 0; i < 3; i++) struck(ac, o, t + i * 0.03, { pitch: 1300 + i * 270, rings: [1, 1.7], long: 0.07, gain: 0.06 }); });
   d('bump', (ac, o, t) => { tone(ac, o, t, { pitch: 150, to: 58, long: 0.15, gain: 0.6 }); noise(ac, o, t, { from: 700, to: 250, long: 0.08, gain: 0.45 }); struck(ac, o, t + 0.01, { pitch: 780, rings: [1, 1.51, 2.6], long: 0.14, gain: 0.08 }); });
   d('boing', (ac, o, t) => tone(ac, o, t, { pitch: 120, to: 320, long: 0.24, gain: 0.5, wobble: 0.1, rate: 26 }));
+  d('sure', (ac, o, t) => [0, 7].forEach((n, i) => struck(ac, o, t + i * 0.05, { pitch: 1174 * note(n), rings: [1, 2, 3.01], long: 0.16, gain: 0.12 })), { gap: 0.12 });
   d('gift', (ac, o, t) => [0, 7, 12].forEach((n, i) => struck(ac, o, t + i * 0.06, { pitch: 880 * note(n), rings: [1, 2, 3.01], long: 0.35, gain: 0.17 })));
   d('got', (ac, o, t) => [0, 4, 7, 12, 16].forEach((n, i) => { struck(ac, o, t + i * 0.055, { pitch: 523 * note(n), rings: [1, 2, 4.1], long: 0.5, gain: 0.17 }); }));
   d('doors', (ac, o, t) => { noise(ac, o, t + 0.15, { from: 700, to: 1800, up: 0.09, long: 0.35, gain: 0.16 }); [12, 7].forEach((n, i) => tone(ac, o, t + 0.28 + i * 0.16, { pitch: 523 * note(n), long: 0.3, gain: 0.12 })); });

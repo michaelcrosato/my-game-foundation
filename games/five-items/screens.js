@@ -3,7 +3,8 @@ import { DEPTS, ITEMS, CARTS, MEETS, K } from './goods.js';
 import { LOOK } from './places.js';
 import { icon, wanted, star, rect, ell, poly, shade, THINGS, trolley } from './paint.js';
 import { STAMPS, givesWhat, reacts } from './card.js';
-import { has } from './rules.js';
+import { has, onGlass } from './rules.js';
+import { portrait } from './faces.js';
 
 const INK = '#17304a', WHITE = '#ffffff', GREEN = '#1f9d5a', YELLOW = '#ffcf1a', NIGHT = '#123b34', RED = '#e8371c', TAU = Math.PI * 2;
 const cap = (s) => s[0].toUpperCase() + s.slice(1), num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
@@ -17,7 +18,7 @@ function block(ui, pane, id, x, y, w, h, { words, more, col = WHITE, ink = INK, 
   rect(c, x, y + h - d - 1, w, d + 1, col === WHITE ? '#b4c3d4' : shade(col, -0.32)); rect(c, x, y + down, w, h - d, face);
   if (it.focus && !pane.touch) { c.strokeStyle = YELLOW; c.lineWidth = 4; c.strokeRect(x + 4, y + 4 + down, w - 8, h - d - 8); }
   const mid = y + down + (h - d) / 2, s = size ?? pane.size('big'); let left = x + 14, room = w - 28;
-  if (art) { art(c, x + (words ? h * 0.46 : w / 2), mid, Math.min((h - d) * 0.95, 80)); if (words) { left += h * 0.62; room -= h * 0.62; } }
+  if (art) { art(c, x + (words ? h * 0.46 : w / 2), mid, Math.min((h - d) * 0.95, 80)); if (words) { left += h * 0.8; room -= h * 0.8; } }
   if (words) { const two = !!more, centre = !art && !dial; pane.text(words, centre ? x + w / 2 : left, two ? mid - s * (pane.place === 'far' ? 0.12 : 0.02) : mid + s * 0.04, { size: s, weight: 900, color: ink, align: centre ? 'center' : 'left', base: two ? 'alphabetic' : 'middle', max: dial ? room * 0.55 : room }); if (two) pane.text(more, centre ? x + w / 2 : left, mid + Math.max(s * 0.62, pane.place === 'far' ? pane.size('small') * 0.95 : 0), { size: Math.max(14, pane.place === 'far' ? pane.size('small') * 0.95 : 0, s * 0.55), weight: 700, color: ink, align: centre ? 'center' : 'left', max: room }); }
   return it;
 }
@@ -25,9 +26,26 @@ const cog = (c, x, y, s, col = INK) => { star(c, x, y, s * 0.36, 8, col, 0.2, 0.
 const cardArt = (c, x, y, s) => { c.save(); c.translate(x, y); c.rotate(-0.12); rect(c, -s * 0.42, -s * 0.28, s * 0.84, s * 0.56, GREEN); for (let i = 0; i < 6; i++) star(c, (-0.25 + (i % 3) * 0.25) * s, (-0.11 + Math.floor(i / 3) * 0.23) * s, s * 0.09, 7, i < 4 ? YELLOW : '#0f6b3b', 0, 0.7); c.restore(); };
 
 /** Where the menus go: the bottom of a phone held upright, a column at the side everywhere else. */
-function foot(pane, tall) { const I = pane.inner, up = pane.place === 'phone-up'; if (up) return { x: I.x + 2, w: I.w - 4, b: I.b - 6, up }; const w = pane.place === 'far' ? Math.min(pane.w * 0.31, Math.max(380, pane.h * 0.53)) : pane.w * 0.31; return { x: pane.place === 'phone-side' ? I.r - w : I.x, w, b: I.b - (pane.place === 'far' ? 8 : 0), up }; }
+function foot(pane, tall) { const I = pane.inner, up = pane.h > pane.w * 1.1; if (up) return { x: I.x + 2, w: I.w - 4, b: I.b - 6, up }; const w = pane.place === 'far' ? Math.min(pane.w * 0.31, Math.max(380, pane.h * 0.53)) : pane.w * 0.31; return { x: pane.place === 'phone-side' ? I.r - w : I.x, w, b: I.b - (pane.place === 'far' ? 8 : 0), up }; }
 const row = (pane) => (pane.place === 'phone-side' ? 54 : pane.place === 'far' ? Math.max(64, pane.h * 0.088) : 64);
 const veil = (pane, a, col = '#0c1a2a') => { const c = pane.ctx; c.globalAlpha = a; rect(c, 0, 0, pane.w, pane.h, col); c.globalAlpha = 1; };
+
+/** Something somebody says: a box with a corner that points at them. */
+function bubble(c, x, y, w, h, col, tip) { c.globalAlpha *= 1; rect(c, x + 4, y + 5, w, h, 'rgba(12,26,42,.28)'); rect(c, x, y, w, h, col); poly(c, [[x + 1, y + h * 0.36], [tip, y + h * 0.56], [x + 1, y + h * 0.7]], col); }
+
+/** The title on a wide screen: the shop runs across the picture, and everything to press stands in the column beside it. */
+function aside(ui, pane, app, trip) {
+  const S = app.look, p = app.card.p, C = S.col, c = pane.ctx, side = pane.place === 'phone-side', g = side ? 7 : Math.max(9, pane.h * 0.013), carts = app.card.carts, has2 = app.card.has('rush', true) && !trip, rows = 4 + (has2 ? 1 : 0), r = Math.min(side ? 56 : pane.h * 0.115, (C.b - C.y - g * rows) / rows - 2), small = side ? 19 : Math.min(r * 0.36, C.w * 0.115); let y = C.y + Math.max(0, C.b - C.y - (r + g) * rows) - (side ? 0 : 4);
+  const next = () => { const q = y; y += r + g; return q; }, day = p.day?.day === today() ? `Best ${num(p.day.best)}` : 'Same for everyone';
+  if (!side && y > C.y + pane.h * 0.2) { if (trip) { const R = Math.min(C.w * 0.36, (y - C.y) * 0.34); portrait(c, C.x + C.w / 2, C.y + R + 6, R, { ...S.how?.(), mood: 'glad' }); pane.text('There you are! Nothing moved. I waited.', C.x + C.w / 2, C.y + R * 2 + small * 1.7, { size: small * 1.05, weight: 900, color: WHITE, align: 'center', max: C.w, lines: 3 }); } else pane.text('Pull back, let go, and crash through the shop.', C.x, C.y + small * 1.5, { size: small * 1.45, weight: 900, color: WHITE, max: C.w, lines: 4 }); }
+  if (block(ui, pane, 'play', C.x, next(), C.w, r, trip ? { words: 'Carry on', more: `${DEPTS[trip.plan[trip.room]].name}, ${trip.pushes} left`, col: GREEN, ink: WHITE, size: small * 1.25 } : { words: 'Start', col: GREEN, ink: WHITE, size: small * 1.9 }).pick) { if (trip) app.goOn({ paused: false }); else { app.fromTitle = true; app.play({ seed: S.titleSeed }); } return; }
+  if (trip && block(ui, pane, 'fresh', C.x, next(), C.w, r, { words: 'New trip', more: 'Instead of this one', size: small }).pick) { S.newTitle(); app.play({ seed: S.titleSeed }); return; }
+  if (block(ui, pane, 'daily', C.x, next(), C.w, r, { words: 'Today\'s shop', more: trip ? 'Instead of this one' : day, size: small }).pick) { app.play({ seed: `day ${today()}`, options: { daily: true, day: today(), keep: 'cola', rush: false, cart: 'wonky', pool: null } }); return; }
+  if (!trip) { const k = app.card.options.cart; if (block(ui, pane, 'cart', C.x, next(), C.w, r, { words: 'Trolley', more: CARTS[k].name, size: small }).pick) { if (carts.length < 2) app.go('card', { from: 'title' }); else { p.cart = carts[(carts.indexOf(k) + 1) % carts.length]; app.card.save(); S.title = null; } } }
+  if (has2 && block(ui, pane, 'rush', C.x, next(), C.w, r, { words: 'Rush hour', more: p.rush ? 'On' : 'Off', size: small }).pick) { p.rush = !p.rush; app.card.save(); S.title = null; }
+  const half = (C.w - g) / 2, q = next(); if (block(ui, pane, 'card', C.x, q, half, r, { art: cardArt }).pick) app.go('card', { from: 'title' }); if (block(ui, pane, 'settings', C.x + half + g, q, half, r, { art: cog }).pick) app.go('settings', { from: 'title' });
+  if (app.wantsKey) { rect(c, 0, 0, pane.w, 34, NIGHT); pane.text('Press any key once for sound', pane.w / 2, 23, { size: 'small', weight: 700, align: 'center', color: WHITE, max: pane.w * 0.9 }); }
+}
 
 export const screens = {
   loading(ui, pane, app) {
@@ -39,9 +57,10 @@ export const screens = {
 
   title(ui, pane, app) {
     const S = app.look, p = app.card.p, F = foot(pane), trip = app.kept?.trip, r = row(pane), g = 10, c = pane.ctx; ui.begin('title', { first: 'play' });
+    if (S.col) return aside(ui, pane, app, trip);
     const carts = app.card.carts, day = p.day?.day === today() ? `Best ${num(p.day.best)}` : 'Same for everyone';
     const y2 = F.b - r, y1 = y2 - g - r, sq = r + 2;
-    if (!F.up && pane.place === 'far') { pane.text('Pull back, let go, crash through the lot.', F.x, pane.inner.y + 40, { size: 'big', weight: 900, color: '#dfeee9', max: F.w, lines: 3 }); }
+    if (trip) { const R = Math.min(62, pane.h * 0.075), y = y1 - R - 14; portrait(c, F.x + R + 6, y, R, { ...S.how?.(), mood: S.t % 6 > 4.6 ? 'whee' : 'glad' }); bubble(c, F.x + R * 2 + 26, y - R * 0.62, F.w - R * 2 - 30, R * 1.24, WHITE, F.x + R * 2 + 10); pane.text('There you are!', F.x + R * 2 + 42, y - R * 0.08, { size: 27, weight: 900, color: INK, max: F.w - R * 2 - 60 }); pane.text('Nothing moved. I waited.', F.x + R * 2 + 42, y + R * 0.36, { size: 19, weight: 700, color: INK, max: F.w - R * 2 - 60 }); }
     const half = (F.w - g) / 2, small = pane.size('body') * 1.15;
     if (trip) { if (block(ui, pane, 'fresh', F.x, y1, half, r, { words: 'New trip', more: 'Instead of this one', size: small }).pick) { S.newTitle(); app.play({ seed: S.titleSeed }); return; } daily(F.x + half + g, half); }
     else if (app.card.has('rush', true)) { const third = F.up ? (F.w - g * 2) / 3 : half; daily(F.x, third); wheels(F.x + third + g, third); if (block(ui, pane, 'rush', F.up ? F.x + (third + g) * 2 : F.x, F.up ? y1 : y1 - g - r, third, r, { words: 'Rush hour', more: p.rush ? 'On' : 'Off', size: small }).pick) { p.rush = !p.rush; app.card.save(); S.title = null; } }
@@ -59,7 +78,7 @@ export const screens = {
   play(ui, pane, app, dt) {
     const w = app.match?.world, S = app.look; if (!w) return; const c = pane.ctx, L = LOOK[w.plan[w.room]], u = S.u;
     for (const n of S.notes) n.t += dt; S.notes = S.notes.filter((n) => n.t < n.long);
-    if (pane.place === 'phone-up') top(pane, app, w, S, L); else sides(pane, app, w, S, L);
+    if (S.bar.h) top(pane, app, w, S, L); else sides(pane, app, w, S, L);
     chain(pane, w, S, dt); pops(pane, S, dt); stands(pane, w, S, L);
     if (!app.demo) { thumb(pane, app, w, S); hints(pane, app, w, S); corner(pane, app); }
   },
@@ -100,30 +119,30 @@ export const screens = {
   over(ui, pane, app, dt) {
     const r = app.data ?? {}, c = pane.ctx, I = pane.inner, F = foot(pane), h = row(pane), g = 10; if (!r.tally) return;
     if (app.told !== r) { app.told = r; app.news = app.demo ? { fresh: [], record: false } : app.card.trip({ ...r, day: today() }); app.printed = 0; app.beeped = -1; }
-    app.printed = Math.min(1, app.printed + dt / 1.9); veil(pane, 0.6); ui.begin('over', { first: 'again' });
-    const { fresh, record } = app.news, up = F.up, tw = up ? Math.min(330, pane.w - 44) : pane.place === 'far' ? pane.h * 0.62 : Math.min(330, pane.w * 0.4), x = pane.place === 'phone-side' ? I.x + 40 : (pane.w - tw) / 2, bottom = up ? F.b - h * 2 - g - 22 : pane.h - 14, topY = up ? Math.max(I.y, 14) : 14, tallest = bottom - topY;
+    app.printed = Math.min(1, app.printed + dt / 1.7); veil(pane, 0.6); ui.begin('over', { first: 'again' });
+    const { fresh, record } = app.news, show = pane.place === 'phone-side' ? 2 : 3, up = F.up, tw = up ? Math.min(330, pane.w - 44) : pane.place === 'far' ? pane.h * 0.62 : Math.min(330, pane.w * 0.4), x = pane.place === 'phone-side' ? I.x + 40 : (pane.w - tw) / 2, bottom = up ? F.b - h * 2 - g - 22 : pane.h - 14, topY = up ? Math.max(I.y, 14) : 14, tallest = bottom - topY;
     // the receipt comes out line by line
     const lines = [], put = (a, b, o = {}) => lines.push({ a, b, k: 1, ...o });
     put(r.won ? 'Out of the shop!' : 'The shop is shut', null, { k: 2.1, head: true }); put(r.won ? `All ${r.rooms} departments, ${r.pushed} pushes` : `You got to ${DEPTS[r.dept]?.name ?? 'the door'}, ${r.room} of ${r.rooms}`, null); put(null);
-    for (const [k, n] of Object.entries(r.tally).sort((p, q) => q[1] - p[1]).slice(0, fresh.length > 1 ? 4 : 6)) put(NAMES[k] ?? k, num(n), { art: k });
-    put('Longest roll', num(r.best), { bold: true }); for (const m of r.met.slice(0, 2)) put(MEETS[m], 'Reacted', { bold: true }); if (r.extra) put('To spare: items and pushes', `+${num(r.extra)}`); put(null);
+    for (const [k, n] of Object.entries(r.tally).sort((p, q) => q[1] - p[1]).slice(0, pane.place === 'phone-side' ? 2 : fresh.length > 1 ? 4 : 6)) put(NAMES[k] ?? k, num(n), { art: k });
+    put('Longest roll', num(r.best), { bold: true }); for (const m of r.met.slice(0, show - 1)) put(MEETS[m], 'Reacted', { bold: true }); if (r.extra) put('To spare: items and pushes', `+${num(r.extra)}`); put(null);
     put(record ? 'Points, your best' : 'Points', num(r.score), { k: 2.3, total: true }); if (!record) put('Your best', num(app.card.p.best)); 
-    const units = 1.32 * lines.reduce((q, l) => q + (l.a === null ? 0.7 : l.k * 0.86 + 0.14), 0) + (fresh.length ? Math.min(3, fresh.length) * 2.9 + 1.7 : 3.6) + 2.6, s = Math.min(pane.place === 'far' ? 99 : 19, tallest / units);
-    const step = s * 1.32, body = lines.reduce((q, l) => q + (l.a === null ? 0.7 : l.k * 0.86 + 0.14), 0) * step, news = fresh.length ? Math.min(3, fresh.length) * s * 2.9 + s * 1.7 : s * 3.6, full = Math.min(tallest, body + news + s * 2.6), shown = full * app.printed, y0 = topY + (tallest - full) * (up ? 0.35 : 0.5);
+    const units = 1.32 * lines.reduce((q, l) => q + (l.a === null ? 0.7 : l.k * 0.86 + 0.14), 0) + (fresh.length ? Math.min(show, fresh.length) * 2.9 + 1.7 : 3.6) + 2.6, s = Math.min(pane.place === 'far' ? 99 : 19, tallest / units);
+    const step = s * 1.32, body = lines.reduce((q, l) => q + (l.a === null ? 0.7 : l.k * 0.86 + 0.14), 0) * step, news = fresh.length ? Math.min(show, fresh.length) * s * 2.9 + s * 1.7 : s * 3.6, full = Math.min(tallest, body + news + s * 2.6), shown = full * app.printed, y0 = topY + (tallest - full) * (up ? 0.35 : 0.5);
     c.save(); c.beginPath(); c.rect(x - 8, y0, tw + 16, shown + 1); c.clip(); const slide = y0 + shown - full;
     c.globalAlpha = 0.35; rect(c, x + 9, slide + 10, tw, full, '#0c1a2a'); c.globalAlpha = 1; rect(c, x, slide, tw, full - 6, '#fffdf6'); for (let i = 0; i < tw / 10; i++) poly(c, [[x + i * 10, slide + full - 7], [x + i * 10 + 5, slide + full], [x + i * 10 + 10, slide + full - 7]], '#fffdf6');
     let y = slide + s * 0.9; const P = 18;
     for (const l of lines) {
       if (l.a === null) { c.strokeStyle = '#9aa7ae'; c.lineWidth = 1.5; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x + P, y + step * 0.35); c.lineTo(x + tw - P, y + step * 0.35); c.stroke(); c.setLineDash([]); y += step * 0.7; continue; }
       const z = l.k * 0.86 + 0.14, fs = s * l.k, base = y + step * z * 0.76, heavy = l.head || l.total || l.bold ? 900 : 700;
-      pane.text(l.a, x + P, base, { size: l.total ? s * 1.25 : fs, weight: heavy, color: l.head && !r.won ? '#b3230f' : INK, max: l.b ? (tw - P * 2) * (l.total ? 0.42 : 0.7) : tw - P * 2, lines: l.total ? 1 : 1 });
+      pane.text(l.a, x + P, base, { size: l.total ? s * 1.25 : fs, weight: heavy, color: l.head && !r.won ? '#b3230f' : INK, max: l.b ? (tw - P * 2) * (l.total ? 0.42 : 0.7) : (tw - P * 2) * (y < slide + s * 6 ? 0.66 : 1), lines: l.total ? 1 : 1 });
       if (l.b) pane.text(l.b, x + tw - P, base, { size: fs, weight: 900, align: 'right', color: l.total ? '#1d3fbf' : INK, max: (tw - P * 2) * (l.total ? 0.56 : 0.29) });
       y += step * z;
     }
     y += s * 0.5;
-    if (fresh.length) { rect(c, x, y, tw, news - s * 0.3, YELLOW); pane.text(fresh.length > 1 ? 'New stamps on your card' : 'A new stamp on your card', x + P, y + s * 1.25, { size: s * 1.1, weight: 900, color: INK, max: tw - P * 2 }); fresh.slice(0, 3).forEach((st, i) => { const q = y + s * 1.6 + i * s * 2.9 + s * 1.3; ell(c, x + P + s * 1.2, q, s * 1.25, s * 1.25, WHITE); prize(c, st, x + P + s * 1.2, q, s * 2); pane.text(givesWhat(st), x + P + s * 3, q - s * 0.05, { size: s * 1.25, weight: 900, color: INK, max: tw - P * 2 - s * 3 }); pane.text(st.say, x + P + s * 3, q + s * 1, { size: Math.max(13.5, s * 0.82), weight: 700, color: INK, max: tw - P * 2 - s * 3 }); }); }
+    if (fresh.length) { rect(c, x, y, tw, news - s * 0.3, YELLOW); pane.text(fresh.length > 1 ? 'New stamps on your card' : 'A new stamp on your card', x + P, y + s * 1.25, { size: s * 1.1, weight: 900, color: INK, max: tw - P * 2 }); fresh.slice(0, show).forEach((st, i) => { const q = y + s * 1.6 + i * s * 2.9 + s * 1.3; ell(c, x + P + s * 1.2, q, s * 1.25, s * 1.25, WHITE); prize(c, st, x + P + s * 1.2, q, s * 2); pane.text(givesWhat(st), x + P + s * 3, q - s * 0.05, { size: s * 1.25, weight: 900, color: INK, max: tw - P * 2 - s * 3 }); pane.text(st.say, x + P + s * 3, q + s * 1, { size: Math.max(13.5, s * 0.82), weight: 700, color: INK, max: tw - P * 2 - s * 3 }); }); }
     else { const keep = app.card.p.keep; if (keep) { icon(c, keep, x + P + s * 1.2, y + s * 1.5, s * 2.8); pane.text(`Nan keeps the ${ITEMS[keep].name.toLowerCase()} for next time`, x + P + s * 3, y + s * 1.8, { size: s, weight: 700, color: INK, max: tw - P * 2 - s * 3 }); } }
-    c.restore(); rect(c, x - 14, y0 - 8, tw + 28, 10, '#2f3743');
+    c.restore(); rect(c, x - 14, y0 - 8, tw + 28, 10, '#2f3743'); if (app.printed > 0.12) { const R = Math.min(s * 2.7, up ? 54 : 999); portrait(c, x + tw - R * 0.92, y0 + R * 0.86, R, { ground: r.won ? YELLOW : '#9fc6cf', mood: r.won ? 'whee' : record && app.printed >= 1 ? 'glad' : 'sad', t: app.look.t, look: [app.printed < 1 ? -0.7 : 0, app.printed < 1 ? 0.6 : 0.1], blink: app.look.t % 3.3 < 0.13 }); }
     const beep = Math.floor(app.printed * lines.length); if (beep !== app.beeped && app.printed < 1) { app.beeped = beep; app.sound.play('till', { pitch: 1 + beep * 0.02 }); }
     let by = F.b - h; const third = (F.w - g) / 2;
     if (block(ui, pane, 'again', F.x, by, F.w, h, { words: r.daily ? 'Today\'s shop again' : 'Another trip', col: GREEN, ink: WHITE, size: pane.size('big') * 1.2 }).pick) { app.look.newTitle(); if (r.daily) app.play({ seed: `day ${today()}`, options: { daily: true, keep: 'cola', rush: false, cart: 'wonky', pool: null } }); else app.play(); return; }
@@ -164,64 +183,78 @@ function pushes(pane, w, S, x, y, s) {
   const c = pane.ctx, n = w.pushes, low = n <= 1 && w.room > 0, hot = S.gift && S.gift.t < 0.5, free = w.free; const k = hot ? 1.25 - S.gift.t * 0.5 : low ? 1 + Math.sin(S.t * 6) * 0.05 : 1;
   star(c, x, y, s * 0.62 * k, 13, low ? RED : YELLOW, Math.floor(w.pushed) * 0.35, 0.82); pane.text(String(n), x, y + s * 0.03, { size: s * 0.8 * k, weight: 900, align: 'center', base: 'middle', color: low ? WHITE : INK });
 }
-function news(S) { return S.notes.find((n) => n.kind === 'meet') ?? S.notes.find((n) => n.kind === 'main') ?? S.notes.find((n) => n.kind === 'gift') ?? S.notes.find((n) => n.kind === 'place') ?? null; }
-function said(pane, n, x, y, w, h, S) {
-  const c = pane.ctx, meet = n.kind === 'meet' || n.kind === 'gift', q = Math.min(1, n.t * 7), far = pane.place === 'far', s = far ? h * 0.36 : Math.min(27, h * 0.4), side = pane.place === 'phone-side'; rect(c, x, y, w * q, h, meet ? YELLOW : WHITE); if (q < 1) return; let left = x + 10, room = w - 20; const pic = far ? h : Math.min(h, 66); if (n.icon) { icon(c, n.icon, x + pic * 0.44, y + h / 2, pic * 0.8); left += pic * 0.76; room -= pic * 0.76; }
-  const small = far ? s * 0.68 : Math.max(14, s * 0.6); pane.text(n.words, left, y + (side ? 25 : h * 0.44), { size: side ? 24 : s, weight: 900, color: INK, max: room }); if (n.more) pane.text(n.more, left, y + (side ? 43 : h * 0.83), { size: small, weight: 700, color: INK, max: room, lines: side ? 2 : 1, gap: 1.05 });
+function news(S) { return S.notes.find((n) => n.kind === 'meet') ?? S.notes.find((n) => n.kind === 'main') ?? S.notes.find((n) => n.kind === 'gift') ?? S.notes.find((n) => n.kind === 'nan') ?? S.notes.find((n) => n.kind === 'place') ?? null; }
+/** What has just happened, said by her: a bubble beside her face. */
+function said(pane, n, x, y, w, h, tip, big) {
+  const c = pane.ctx, loud = n.kind === 'meet' || n.kind === 'gift', q = Math.min(1, n.t * 8), k = 1 + Math.sin(Math.min(1, n.t * 5) * Math.PI) * 0.03; bubble(c, x, y + (h - h * k) / 2, w * q, h * k, loud ? YELLOW : WHITE, tip); if (q < 1) return; let left = x + big * 0.45, room = w - big * 0.8;
+  if (n.icon) { const pic = Math.min(h * 0.86, big * 2.3); icon(c, n.icon, x + pic * 0.52, y + h / 2, pic); left = x + pic * 1.06; room = w - pic * 1.06 - big * 0.3; }
+  const small = big * 0.68, two = n.more ? Math.min(2, pane.rows(n.more, small, 700, room).length) : 0, tall = big + two * small * 1.12, y0 = y + (h - tall) / 2; pane.text(n.words, left, y0 + big * 0.82, { size: big, weight: 900, color: INK, max: room }); if (two) pane.text(n.more, left, y0 + big + small * 0.92, { size: small, weight: 700, color: INK, max: room, lines: 2, gap: 1.12 });
 }
+const colours = (app) => ({ scarf: { gold: ['#f0a31c', '#fff3b8'], rainbow: ['#e23d2e', '#f5d21c', '#24a05a', '#2766c9', '#8f4fc0'] }[app.card?.scarf] ?? ['#1d3fbf', '#ffffff'] });
 function top(pane, app, w, S, L) {
-  const c = pane.ctx, B = S.bar, y = pane.safe.t, h = 78; rect(c, 0, 0, pane.w, B.h, L.dark); rect(c, 0, B.h - 5, pane.w, 5, shade(L.dark, -0.35));
-  pushes(pane, w, S, 42, y + 27, 50); pane.text(w.free ? 'and one free' : w.pushes === 1 ? 'push' : 'pushes', 42, y + 71, { size: 14, weight: 700, align: 'center', color: WHITE, max: 74 });
-  const n = news(S), x = 84, wide = pane.w - x - 10;
-  if (n) { said(pane, n, x, y + 6, wide, h - 18, S); return; }
-  const s = 38, g = 5, sw = s * 5 + g * 4; pane.text(aim(w), x, y + 20, { size: 18, weight: 700, color: WHITE, max: wide - 74 }); slots(pane, w, S, x, y + 29, s, g);
-  const px = pane.w - 10; pane.text(num(w.bank + w.pot), px, y + 58, { size: 32, weight: 900, align: 'right', color: WHITE, max: Math.max(56, px - x - sw - 8), min: 0.5 }); pane.text(w.daily ? 'Today\'s' : 'points', px, y + 20, { size: 15, weight: 700, align: 'right', color: '#d8e6ee' });
+  const c = pane.ctx, B = S.bar, y = pane.safe.t; rect(c, 0, 0, pane.w, B.h, L.dark); rect(c, 0, B.h - 5, pane.w, 5, shade(L.dark, -0.35));
+  portrait(c, 50, y + 47, 45, { ground: L.night ? '#8fd0d8' : YELLOW, ...S.how(), ...colours(app) });
+  const px = pane.w - 40, x = 108, wide = px - 42 - x; pushes(pane, w, S, px, y + 36, 58); pane.text(w.free ? 'and a free one' : w.pushes === 1 ? 'push left' : 'pushes left', px, y + 86, { size: 15, weight: 700, align: 'center', color: WHITE, max: 74 });
+  const n = news(S); if (n) { said(pane, n, x, y + 5, wide, 80, 92, 25); return; }
+  pane.text(aim(w), x, y + 27, { size: 25, weight: 900, color: WHITE, max: wide }); const g = 5, s = Math.min(40, (wide - g * 4) / 5); slots(pane, w, S, x, y + 36, s, g);
+  const pts = `${num(w.bank + w.pot)} points${w.daily ? ', today\'s shop' : ''}`; pane.text(pts, x, y + 36 + s + 14, { size: 15, weight: 700, color: '#d8e6ee', max: wide });
 }
+/** The same, in a column beside a shop that runs across. */
 function sides(pane, app, w, S, L) {
-  const c = pane.ctx, I = pane.inner, far = pane.place === 'far', a = S.ox - 0.1 * S.u, b = S.ox + 9.1 * S.u, lw = a - I.x - 14, rx = b + 14, rw = I.r - rx, k = far ? Math.min(1.5, pane.h / 760) : 0.72;
-  rect(c, I.x - 6, I.y - 4, lw + 8, 150 * k + (far ? 60 * k : 50), L.dark); pushes(pane, w, S, I.x + 52 * k, I.y + 60 * k, 100 * k); pane.text(w.free ? 'pushes, and one free' : w.pushes === 1 ? 'push left' : 'pushes left', I.x + 126 * k, I.y + 72 * k, { size: 30 * k, weight: 900, color: WHITE, max: lw - 130 * k });
-  pane.text(aim(w), I.x + 4, I.y + 150 * k, { size: Math.max(16, 27 * k), weight: 700, color: WHITE, max: lw - 8, lines: 2 });
-  const n = news(S); if (n) said(pane, n, I.x - 6, I.y + 150 * k + (far ? 80 * k : 60), lw + 8, far ? 96 * k : 68, S);
-  if (!far && app.devices.touch.on) { const gap = 52; pane.text(num(w.bank + w.pot), I.r - gap, I.y + 32, { size: 34, weight: 900, align: 'right', color: WHITE, max: rw - gap }); } else { pane.text(num(w.bank + w.pot), I.r, I.y + 46 * k, { size: 62 * k, weight: 900, align: 'right', color: WHITE, max: rw }); pane.text('points', I.r, I.y + 78 * k, { size: Math.max(15, 24 * k), weight: 700, align: 'right', color: '#d8e6ee' }); }
-  const s = far ? 58 * k : Math.min(40, (rw - 16) / 5), y = far ? I.y + 120 * k : I.y + 60; rect(c, rx - 6, y - 8, rw + 12, far ? (s + 8) * 5 + 12 : s + 16, L.dark);
-  if (far) for (let i = 0; i < 5; i++) { const it = w.items[i], q = y + i * (s + 8); rect(c, rx, q, s, s, it ? WHITE : 'rgba(255,255,255,.14)'); if (!it) continue; icon(c, it.id === 'egg' && it.hen ? 'hen' : it.id, rx + s / 2, q + s / 2, s * 0.92); pane.text(ITEMS[it.id].name + (it.n > 1 ? ` ×${it.n}` : ''), rx + s + 12, q + s * 0.42, { size: 25 * k, weight: 900, color: WHITE, max: rw - s - 14 }); pane.text(ITEMS[it.id].say, rx + s + 12, q + s * 0.84, { size: Math.max(14, 20 * k), weight: 700, color: '#d8e6ee', max: rw - s - 14 }); }
-  else slots(pane, w, S, rx, y, s, 4);
+  const c = pane.ctx, C = S.col, far = pane.place === 'far', cw = C.w, x = C.x, mid = x + cw / 2; if (cw < 60) return;
+  const R = Math.min(cw * (far ? 0.42 : 0.27), (C.b - C.y) * (far ? 0.17 : 0.17)), py = C.y + R + 2; portrait(c, x + R + 2, py, R, { ground: L.night ? '#8fd0d8' : YELLOW, ...S.how(), ...colours(app) });
+  const st = far ? Math.min(cw * 0.36, 120) : 60, sx = Math.min(x + cw - st * 0.62, x + R * 2 + st * 0.5), sy = far ? py + R * 0.62 : C.y + 32; pushes(pane, w, S, sx, sy, st);
+  const big = far ? Math.min(cw * 0.135, 44) : 23, small = big * 0.68; let y = Math.max(py + R, sy + st * 0.6) + (far ? big * 0.95 : 30); pane.text(w.free ? 'pushes, and a free one' : w.pushes === 1 ? 'push left' : 'pushes left', far ? x + cw : sx, far ? y - big * 0.1 : sy + st * 0.62 + 15, { size: far ? big * 0.8 : 16, weight: far ? 900 : 700, align: far ? 'right' : 'center', color: WHITE, max: far ? cw : 80 });
+  y += far ? big * 0.5 : 0; const seat = app.devices.seats[0], pad = seat.device?.startsWith('pad'), n = !w.pushed && !app.demo ? { kind: 'gift', t: 9, words: 'Pull back, let go', more: pane.touch ? 'Anywhere on the screen' : pad ? `Hold ${seat.prompt('grip').text}, pull the stick left` : 'Hold the mouse and pull left' } : news(S), h = far ? big * 3.3 : 74; if (n) { const nw = { ...n }; bubble(c, x, y, cw, 1, 'rgba(0,0,0,0)', x); poly(c, [[x + R * 0.8, y + 2], [x + R, y - R * 0.25], [x + R * 1.25, y + 2]], n.kind === 'meet' || n.kind === 'gift' ? YELLOW : WHITE); said(pane, nw, x, y, cw, h, x + 1, big * 0.95); } else pane.text(aim(w), x, y + big * 1.1, { size: big * 1.08, weight: 900, color: WHITE, max: cw, lines: 2 }); y += h + (far ? big * 0.5 : 10);
+  const left = C.b - y, s = far ? Math.min(cw * 0.24, (left - big * 2.4) / 5 - 8) : Math.min(44, (cw - 16) / 5);
+  if (far) for (let i = 0; i < 5; i++) { const it = w.items[i], q = y + i * (s + 8); rect(c, x, q, s, s, it ? WHITE : 'rgba(255,255,255,.14)'); if (!it) continue; const pop = S.takeAt?.id === it.id ? 1 + Math.max(0, 0.5 - S.takeAt.t) * 0.6 : 1; icon(c, it.id === 'egg' && it.hen ? 'hen' : it.id, x + s / 2, q + s / 2, s * 0.92 * pop); pane.text(ITEMS[it.id].name + (it.n > 1 ? ` ×${it.n}` : ''), x + s + 12, q + s * 0.6, { size: Math.min(big * 0.95, s * 0.5), weight: 900, color: WHITE, max: cw - s - 14 }); }
+  else slots(pane, w, S, x, y, s, 4);
+  if (far) { pane.text(num(w.bank + w.pot), x, C.b - 2, { size: big * 1.5, weight: 900, color: WHITE, max: cw * 0.62 }); pane.text(w.daily ? 'points today' : 'points', x + cw, C.b - 4, { size: small, weight: 700, align: 'right', color: '#d8e6ee', max: cw * 0.36 }); } else pane.text(`${num(w.bank + w.pot)} points`, x, y + s + 26, { size: 22, weight: 900, color: WHITE, max: cw });
 }
 /** The number that follows her while she rolls: how many so far, and how near the next free push is. */
 function chain(pane, w, S, dt) {
-  const c = pane.ctx, u = S.u, n = w.chain, T = S.tally;
-  if (n >= 3 && !w.still) { const r = u * (0.6 + Math.min(0.42, n * 0.012)) * (1 + S.starPop * 0.22), side = w.me.x > 6.4 ? -1 : 1, x = S.X(w.me.x) + side * (r + 0.55 * u), y = Math.max(S.bar.h + r + 6, S.Y(w.me.y, w.me.z) - r * 0.9 - 0.4 * u), from = w.gifts ? w.lastGift ?? 0 : 0, q = Math.min(1, n / w.next);
-    star(c, x + 3, y + 5, r, 13, 'rgba(12,26,42,.35)', n * 0.21, 0.82); star(c, x, y, r, 13, n >= w.next - 2 ? '#ff7a1a' : YELLOW, n * 0.21, 0.82); c.strokeStyle = 'rgba(23,48,74,.18)'; c.lineWidth = r * 0.12; c.beginPath(); c.arc(x, y, r * 0.68, 0, TAU); c.stroke(); c.strokeStyle = INK; c.beginPath(); c.arc(x, y, r * 0.68, -Math.PI / 2, -Math.PI / 2 + q * TAU); c.stroke();
-    pane.text(String(n), x, y + r * 0.04, { size: r * (n > 99 ? 0.78 : 0.95), weight: 900, align: 'center', base: 'middle', color: INK }); }
-  if (T) { const q = Math.min(1, T.t * 5), x = Math.max(80, Math.min(pane.w - 80, S.X(T.x))), y = Math.max(S.bar.h + 60, S.Y(T.y, 1.7) - T.t * 14); c.globalAlpha = Math.min(1, (1.6 - T.t) * 4); const wd = 132 * q; rect(c, x - wd / 2 + 4, y - 25, wd, 50, 'rgba(12,26,42,.3)'); rect(c, x - wd / 2, y - 30, wd, 50, WHITE); if (q >= 1) { pane.text(`${T.chain} in one roll`, x, y - 11, { size: 17, weight: 700, align: 'center', color: INK, max: 122 }); pane.text(`+${num(T.pot)}`, x, y + 14, { size: 27, weight: 900, align: 'center', color: '#1d3fbf', max: 122 }); } c.globalAlpha = 1; }
-  if (S.gift && S.gift.t < 0.7 && S.bar.h) { const q = S.gift.t / 0.7, gx = Math.max(40, Math.min(pane.w - 40, S.X(S.gift.x))), gy = Math.max(S.bar.h + 30, Math.min(pane.h - 40, S.Y(S.gift.y))), x = gx + (42 - gx) * q * q, y = gy + (pane.safe.t + 32 - gy) * q * q; star(c, x, y, 22, 9, YELLOW, q * 6, 0.7); pane.text('+1', x, y + 1, { size: 22, weight: 900, align: 'center', base: 'middle', color: INK }); }
+  const c = pane.ctx, u = S.u, n = w.chain, T = S.tally, m = S.V?.me ?? w.me;
+  if (n >= 3 && !w.still) {                                  // it trails behind her, so that what is ahead stays clear
+    const r = u * (0.62 + Math.min(0.24, n * 0.006)) * (1 + S.starPop * 0.16), v = Math.hypot(m.vx, m.vy) || 1, side = m.x - (S.wide ? w.room * 15 : 0) > (S.wide ? 12 : 6.4) ? -1 : 1, tx = m.x + (S.wide ? -m.vx / v * 1.9 : side * 1.75), ty = m.y + (S.wide ? -1.5 : 0.5 - m.vy / v * 0.5); S.starAt ??= [tx, ty]; const k = Math.min(1, dt * 12); S.starAt = [S.starAt[0] + (tx - S.starAt[0]) * k, S.starAt[1] + (ty - S.starAt[1]) * k];
+    const x = Math.max((S.col ? S.left ?? 0 : 0) + r + 4, Math.min(pane.w - r - 4, S.X(S.starAt[0]))), y = Math.max(S.bar.h + r + 6, S.Y(S.starAt[1], m.z)), q = Math.min(1, n / w.next);
+    star(c, x + 3, y + 4, r, 13, 'rgba(12,26,42,.3)', n * 0.21, 0.82); star(c, x, y, r, 13, n >= w.next - 2 ? '#ff7a1a' : YELLOW, n * 0.21, 0.82); c.strokeStyle = 'rgba(23,48,74,.18)'; c.lineWidth = r * 0.12; c.beginPath(); c.arc(x, y, r * 0.68, 0, TAU); c.stroke(); c.strokeStyle = INK; c.beginPath(); c.arc(x, y, r * 0.68, -Math.PI / 2, -Math.PI / 2 + q * TAU); c.stroke();
+    pane.text(String(n), x, y + r * 0.04, { size: r * (n > 99 ? 0.78 : 0.95), weight: 900, align: 'center', base: 'middle', color: INK });
+    if (w.times > 1) { const bw = r * 1.15, by = y + r * 0.92; rect(c, x - bw / 2, by - r * 0.32, bw, r * 0.64, '#1d3fbf'); pane.text(`×${w.times}`, x, by + r * 0.03, { size: r * 0.62, weight: 900, align: 'center', base: 'middle', color: WHITE }); }
+  } else S.starAt = null;
+  if (T && w.aim) T.t += dt * 3;
+  if (T) {                                                   // what the roll was worth: things, times what was meant
+    const far = pane.place === 'far', z = far ? 1.5 : 1.02, q = Math.min(1, T.t * 6), why = [T.why?.includes('list') && 'got the list', T.why?.includes('door') && 'out of the door', T.why?.includes('item') && 'took an item', T.why?.includes('again') && 'never stopped'].filter(Boolean).slice(0, 2).join(', '), tw = 158 * z, th = (why ? 78 : 58) * z, x = Math.max((S.col ? S.left : 0) + tw / 2 + 8, Math.min(pane.w - tw / 2 - 8, S.X(T.x))), y = Math.max(S.bar.h + 10, S.Y(T.y, 2.3) - th - T.t * 10); c.globalAlpha = Math.min(1, (1.6 - T.t) * 4); const wd = tw * q; rect(c, x - wd / 2 + 5, y + 5, wd, th, 'rgba(12,26,42,.3)'); rect(c, x - wd / 2, y, wd, th, WHITE); rect(c, x - wd / 2, y, wd, 5 * z, T.times > 1 ? GREEN : '#b4c3d4');
+    if (q >= 1) { pane.text(`${T.chain} things${T.times > 1 ? ` × ${T.times}` : ''}`, x, y + 23 * z, { size: 18 * z, weight: 700, align: 'center', color: INK, max: tw - 16 }); pane.text(`+${num(T.pot)}`, x, y + 49 * z, { size: 31 * z, weight: 900, align: 'center', color: T.times > 1 ? '#17804a' : '#1d3fbf', max: tw - 16 }); if (why) pane.text(why, x, y + 69 * z, { size: 15 * z, weight: 700, align: 'center', color: '#17804a', max: tw - 14 }); } c.globalAlpha = 1; }
+  if (S.gift && S.gift.t < 0.7 && S.bar.h) { const q = S.gift.t / 0.7, gx = Math.max(40, Math.min(pane.w - 40, S.X(S.gift.x))), gy = Math.max(S.bar.h + 30, Math.min(pane.h - 40, S.Y(S.gift.y))), x = gx + (pane.w - 40 - gx) * q * q, y = gy + (pane.safe.t + 38 - gy) * q * q; star(c, x, y, 22, 9, YELLOW, q * 6, 0.7); pane.text('+1', x, y + 1, { size: 22, weight: 900, align: 'center', base: 'middle', color: INK }); }
 }
-function pops(pane, S, dt) { const c = pane.ctx; for (const p of S.pops) { p.t += dt; const q = Math.min(1, p.t * 8), x = Math.max(34, Math.min(pane.w - 34, S.X(p.x))), y = S.Y(p.y, 1.55) - p.t * 16, s = 20 * q; c.globalAlpha = Math.min(1, (1.1 - p.t) * 5); const wd = pane.measure ? Math.max(34, String(p.words).length * 8.5 + 14) : 60; rect(c, x - wd / 2, y - 14, wd, 27, p.col); poly(c, [[x - 6, y + 12], [x + 6, y + 12], [x - 1, y + 21]], p.col); if (q >= 1) pane.text(p.words, x, y + 1, { size: s, weight: 900, align: 'center', base: 'middle', color: p.ink, max: wd - 6 }); c.globalAlpha = 1; } S.pops = S.pops.filter((p) => p.t < 1.1).slice(-6); }
+function pops(pane, S, dt) { const c = pane.ctx; for (const p of S.pops) { p.t += dt; const q = Math.min(1, p.t * 8), x = Math.max(34, Math.min(pane.w - 34, S.X(p.x))), y = S.Y(p.y, 2.2) - p.t * 16, s = 22 * q; c.globalAlpha = Math.min(1, (1.1 - p.t) * 5); const wd = Math.max(38, String(p.words).length * 9.6 + 16); rect(c, x - wd / 2, y - 14, wd, 27, p.col); poly(c, [[x - 6, y + 12], [x + 6, y + 12], [x - 1, y + 21]], p.col); if (q >= 1) pane.text(p.words, x, y + 1, { size: s, weight: 900, align: 'center', base: 'middle', color: p.ink, max: wd - 6 }); c.globalAlpha = 1; } S.pops = S.pops.filter((p) => p.t < 1.1).slice(-6); }
 /** What each stand holds, in words on the floor beneath it, for as long as there is a choice. */
 function stands(pane, w, S, L) {
   if (!w.still || w.aim) { S.standAlpha = Math.max(0, (S.standAlpha ?? 0) - 0.12); } else S.standAlpha = Math.min(1, (S.standAlpha ?? 0) + 0.12); const near = S.standAlpha; if (near <= 0 || w.room === 0) return;
-  const c = pane.ctx, u = S.u, open = w.stands.filter((s) => s.open && s.room === w.room), wide = open.length > 1 ? Math.min(3.9 * u, 4.2 * u) : 5 * u;
-  for (const s of open) { const x = Math.max(S.ox + 0.4 * u + wide / 2, Math.min(S.ox + 8.6 * u - wide / 2, S.X(s.x))), y0 = S.Y(s.y) + 0.5 * u, far = pane.place === 'far', big = far ? u * 0.62 : Math.min(27, u * 0.56), small = Math.max(14, u * (far ? 0.45 : 0.37)); c.globalAlpha = near * 0.92; const lines = pane.rows(ITEMS[s.item].say, small, 700, wide - 14).length, tall = big * 1.15 + lines * small * 1.12 + 10, y = Math.min(y0, pane.h - pane.safe.b - tall - (pane.place === 'phone-up' ? 66 : 10)); if (y0 > pane.h || y0 < S.bar.h) { c.globalAlpha = 1; continue; } rect(c, x - wide / 2, y + 2, wide, tall, WHITE); poly(c, [[S.X(s.x) - 8, y + 3], [S.X(s.x) + 8, y + 3], [S.X(s.x), y - 7]], WHITE); c.globalAlpha = near; pane.text(ITEMS[s.item].name, x, y + big * 0.98, { size: big, weight: 900, align: 'center', color: INK, max: wide - 14 }); pane.text(ITEMS[s.item].say, x, y + big * 1.15 + small * 0.95, { size: small, weight: 700, align: 'center', color: INK, max: wide - 14, lines: 3, gap: 1.12 }); c.globalAlpha = 1; }
+  const c = pane.ctx, u = S.u, open = (S.V ?? w).stands.filter((s) => s.open && s.room === w.room), wide = S.wide ? 3.7 * u : open.length > 1 ? 3.95 * u : 5 * u;
+  for (const s of open) { const x = S.wide ? Math.max(S.left + 0.4 * u + wide / 2, S.X(s.x)) : Math.max(S.ox + 0.4 * u + wide / 2, Math.min(S.ox + 8.6 * u - wide / 2, S.X(s.x))), y0 = S.Y(s.y) + 0.5 * u, far = pane.place === 'far', big = far ? u * 0.5 : Math.min(30, u * 0.68), small = Math.max(15, u * (far ? 0.35 : 0.42)); c.globalAlpha = near * 0.96; const lines = pane.rows(ITEMS[s.item].say, small, 700, wide - 14).length, tall = big * 1.15 + lines * small * 1.12 + 10, y = Math.min(y0, pane.h - (S.wide ? 0 : pane.safe.b) - tall - (pane.place === 'phone-up' ? 58 : 10)); if (y0 > pane.h || y0 < S.bar.h) { c.globalAlpha = 1; continue; } rect(c, x - wide / 2, y + 2, wide, tall, WHITE); poly(c, [[S.X(s.x) - 8, y + 3], [S.X(s.x) + 8, y + 3], [S.X(s.x), y - 7]], WHITE); c.globalAlpha = near; pane.text(ITEMS[s.item].name, x, y + big * 0.98, { size: big, weight: 900, align: 'center', color: INK, max: wide - 14 }); pane.text(ITEMS[s.item].say, x, y + big * 1.15 + small * 0.95, { size: small, weight: 700, align: 'center', color: INK, max: wide - 14, lines: 3, gap: 1.12 }); c.globalAlpha = 1; }
 }
 function thumb(pane, app, w, S) {
-  const p = app.devices.seats[0].pulling, c = pane.ctx; if (!p || !w.aim) return; const x = p.x + w.aim.x * p.reach, y = p.y + w.aim.y * p.reach;
+  const p = app.devices.seats[0].pulling, c = pane.ctx; if (!p || !w.aim) return; const [ax, ay] = onGlass(w, w.aim.x, w.aim.y), x = p.x + ax * p.reach, y = p.y + ay * p.reach;
   c.globalAlpha = 0.5; c.strokeStyle = WHITE; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, p.reach * 0.16, 0, TAU); c.stroke(); c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(x, y); c.stroke(); c.globalAlpha = 0.8; ell(c, x, y, 26, 26, WHITE); c.globalAlpha = 1; ell(c, x, y, 19, 19, RED);
 }
 function hints(pane, app, w, S) {
-  const c = pane.ctx, seat = app.devices.seats[0], touch = pane.touch, mid = pane.w / 2, up = pane.place === 'phone-up', by = pane.h - Math.max(10, pane.safe.b) - 38;
-  const tell = (words, y = by, more = null) => { const far = pane.place === 'far', s = far ? Math.max(26, pane.h * 0.034) : 25, wd = Math.min(pane.w - 24, s * (far ? 17 : 13.2)); rect(c, mid - wd / 2, y - s * 1.35, wd, s * (more ? 2.7 : 1.85), INK); pane.text(words, mid, y - (more ? s * 0.32 : s * 0.02), { size: s, weight: 900, align: 'center', color: WHITE, max: wd - 20 }); if (more) pane.text(more, mid, y + s * 0.65, { size: s * 0.7, weight: 700, align: 'center', color: '#cfe0ee', max: wd - 20 }); };
+  const c = pane.ctx, seat = app.devices.seats[0], touch = pane.touch, mid = S.col ? (S.left ?? 0) + (pane.w - (S.left ?? 0)) / 2 : pane.w / 2, up = pane.place === 'phone-up', by = pane.h - Math.max(10, pane.safe.b) - 38;
+  const tell = (words, y = by, more = null) => { const far = pane.place === 'far', s = far ? Math.max(26, pane.h * 0.034) : 28, wd = Math.min(pane.w - (S.col ? S.left : 0) - 24, s * (far ? 17 : 12.4)); rect(c, mid - wd / 2, y - s * 1.35, wd, s * (more ? 2.7 : 1.85), INK); pane.text(words, mid, y - (more ? s * 0.32 : s * 0.02), { size: s, weight: 900, align: 'center', color: WHITE, max: wd - 20 }); if (more) pane.text(more, mid, y + s * 0.65, { size: s * 0.7, weight: 700, align: 'center', color: '#cfe0ee', max: wd - 20 }); };
   if (!w.pushed && !w.aim) {
-    const q = (S.t % 1.9) / 1.9, pull = q < 0.55 ? Math.min(1, q / 0.42) : 0, gone = q >= 0.55, d = (up ? 92 : 80) * (1 - (1 - pull) ** 2), y0 = up ? S.Y(w.me.y) + 20 : pane.h - 170, x = up ? mid + 78 : mid;
-    if (touch) { c.globalAlpha = gone ? Math.max(0, 1 - (q - 0.55) * 7) : 0.95; c.strokeStyle = WHITE; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y0 - 40); c.lineTo(x, y0 - 40 + d); c.stroke(); ell(c, x, y0 - 40 + d, 25, 25, WHITE); ell(c, x, y0 - 40 + d, 18, 18, RED); c.globalAlpha = 1; }
-    const pad = seat.device?.startsWith('pad'); tell(touch ? 'Pull back, let go' : pad ? `Hold ${seat.prompt('grip').text}, pull back, let go` : 'Hold the mouse, pull back, let go', by, touch ? 'Anywhere on the screen' : pad ? null : `Or hold ${seat.prompt('kick').text}, turn with the arrows, let go`); return;
+    const q = (S.t % 1.9) / 1.9, pull = q < 0.55 ? Math.min(1, q / 0.42) : 0, gone = q >= 0.55, d = (up ? 92 : 80) * (1 - (1 - pull) ** 2), m = S.V?.me ?? w.me, y0 = S.wide ? S.Y(m.y) + 130 : up ? S.Y(m.y) - 10 : pane.h - 170, x = S.wide ? S.X(m.x) + 130 : up ? mid + 108 : mid, [dx, dy] = S.wide ? [-1, 0] : [0, 1];
+    if (touch || S.wide) { c.globalAlpha = gone ? Math.max(0, 1 - (q - 0.55) * 7) : 0.95; c.strokeStyle = WHITE; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y0 - 40); c.lineTo(x + dx * d, y0 - 40 + dy * d); c.stroke(); ell(c, x + dx * d, y0 - 40 + dy * d, 25, 25, WHITE); ell(c, x + dx * d, y0 - 40 + dy * d, 18, 18, RED); c.globalAlpha = 1; }
+    if (S.wide && S.col) return;
+    const pad = seat.device?.startsWith('pad'); if (touch) { tell('Pull back anywhere, let go', by + 14); return; } tell(touch ? 'Pull back, let go' : pad ? `Hold ${seat.prompt('grip').text}, pull back, let go` : 'Hold the mouse, pull back, let go', by, touch ? 'Anywhere on the screen' : pad ? null : `Or hold ${seat.prompt('kick').text}, turn with the arrows, let go`); return;
   }
   const k = app.card; if (!k) return;
-  if (!k.knows('mid') && !w.still && !w.aim && w.pushed >= 1 && w.room > 0 && w.pushes > 0) { const v = Math.hypot(w.me.vx, w.me.vy); if (v < 11 && v > 0.5 && w.me.y < -w.room * 15 - 3) tell(touch ? 'Pull again while she rolls' : 'Push again while she rolls', by, 'It all counts as one roll, and the points grow'); }
-  else if (!k.knows('calm') && w.still && w.room > 0 && !w.stands.some((s) => s.open && s.room === w.room)) { tell('Look up if you like', by, 'Nothing here moves until you do'); if ((S.calmT = (S.calmT ?? 0) + 1 / 60) > 5 || w.aim) k.learnt('calm'); }
-  if (w.pushes === 0 && !w.still && w.room > 0 && k.knows('mid')) tell('Last push', by);
+  if (!k.knows('mid') && !w.still && !w.aim && w.pushed >= 1 && w.room > 0 && w.pushes > 0) { const v = Math.hypot(w.me.vx, w.me.vy); if (v < 11 && v > 0.5 && w.me.y < -w.room * 15 - 3) S.note?.({ kind: 'nan', words: touch ? 'Pull again, now!' : 'Push again, now!', more: 'I needn\'t stop. It all counts as one roll', long: 1.2 }); }
+  else if (!k.knows('calm') && w.still && !w.aim && w.room > 0 && S.rest > 0.9 && !w.stands.some((s) => s.open && s.room === w.room)) { if (!S.calmSaid) { S.calmSaid = true; S.note?.({ kind: 'nan', words: 'Is the queue moving?', more: 'Go on. I\'ll wait, nothing here moves', long: 5 }); } if ((S.calmT = (S.calmT ?? 0) + 1 / 60) > 4) k.learnt('calm'); }
+  if (w.pushes === 0 && !w.free && !w.still && w.room > 0 && S.lastSaid !== w.pushed) { S.lastSaid = w.pushed; S.note?.({ kind: 'nan', words: 'My last push!', more: 'Come on, come on...', long: 1.6 }); }
 }
 function corner(pane, app) {
-  const t = app.devices.touch; if (!t.on || !pane.touch || !t.layout.pause) return; const c = pane.ctx, up = pane.place === 'phone-up';
+  const t = app.devices.touch; if (!t.on || !pane.touch || !t.layout.pause) return; const c = pane.ctx, up = pane.place === 'phone-up', C = app.look.col;
+  if (!up && C && app.look.wide) t.layout.pause = { x: C.x + 20, y: pane.h - 26, r: 22 };
   if (up) t.layout.pause = { x: 25, y: pane.h - pane.safe.b - 25, r: 22 };   // a phone held in one hand: the top corner is out of reach
   const p = t.layout.pause; c.globalAlpha = 0.55; ell(c, p.x, p.y, 17, 17, INK); c.globalAlpha = 1; rect(c, p.x - 6, p.y - 7, 4, 14, WHITE); rect(c, p.x + 2, p.y - 7, 4, 14, WHITE);
 }

@@ -32,6 +32,7 @@ export class App {
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
     this.sharp = 1; this.eyes = new Sharp(); this.hush = false;
+    this.cold = !!env.__cold;                                // the tools that look at one moment build nothing ahead: they have no graphics card, and time to wait
   }
 
   async open() {
@@ -59,13 +60,47 @@ export class App {
       const make = game.stage === 'three' ? (await import('./stage/three.js')).threeStage : (await import('./stage/flat.js')).flatStage;
       await this.tell(game.stage === 'three' ? 'Starting the 3D engine' : 'Starting', 0.1);
       this.stage = await make({ canvas: under, env, ...(game.stageOptions ?? {}) }); this.stage.quiet = this.hush;
+      this.stage.cold = this.cold; this.stage.moment = () => ({ t: this.match?.ctx.t ?? null, screen: this.screen });
       this.stage.broke = (e) => { if (this.errors.length < 50 && !this.errors.some((x) => x.message === e.message)) this.fail(e); };
       this.fit();
-      this.show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
-      await this.tell('Ready', 1);
-      this.go('title');
+      const show = await game.show(this, this.stage, (say, part) => this.tell(say, 0.15 + 0.85 * part));
+      await this.rehearse(show); this.show = show;
+      await this.tell('Ready', 1); this.stage.loaded = true;
+      this.eyes.rest(2000); this.go('title');
     } catch (e) { this.fail(e); }
     return this;
+  }
+  /**
+   * Behind the loading screen the robots play the game a little, much faster than real, and what the show puts on its stage is built and not
+   * drawn (stage/ahead.js): the title, the start of a play, the clips, every other way to start, and then a whole first minute. So what turns
+   * up in play has been built by then, though the show only makes it when it's needed. It takes a second at most, however slow the machine is.
+   * To the show it is a demo: nobody hears or feels it, and nothing is saved.
+   */
+  async rehearse(show) {
+    const { game, stage, env, store, sound } = this, now = () => env.performance.now(), end = now() + 1000, { say, part } = this.loading;
+    if (!stage.building || stage.cold || game.rehearse === false) return;
+    const plays = [{ title: 1 }, { seconds: 10 }, { title: 40 }, ...Object.values(game.clips ?? {}), ...(game.tries ?? []).map((options) => ({ options, seconds: 4 })), { seconds: 60, seed: 2, long: true }];
+    let slice = now(), match = null;
+    const on = () => { Object.assign(this, { show, match, screen: match ? 'play' : 'title', demo: { names: [], at: 0, left: Infinity, asked: () => {} } }); store.write = () => true; sound.deaf = true; };
+    const off = () => { Object.assign(this, { show: undefined, match: null, screen: 'loading', demo: null }); delete store.write; sound.deaf = false; };
+    const draw = (dt, all) => stage.building(() => show.draw(match?.world ?? null, 1, this, dt), all);
+    /** Gives the page a frame now and then, and says whether there is time for more. */
+    const more = async () => { if (now() - slice > 40) { off(); await this.tell(say, part + (1 - part) * Math.min(1, 1 - (end - now()) / 1000)); on(); slice = now(); } return now() < end; };
+    try {
+      for (const p of plays) {
+        if (p.title) { match = null; on(); for (let i = 0; i < p.title; i++) { draw(0.25, !i); if (!await more()) return; } continue; }     // things may walk about there too
+        match = new Match(game, this.clipSetup(p)); on(); p.set?.(match.world, match.ctx);
+        const robots = this.allRobots(match, p.bot ?? 'able', p.seed), heard = new Set(); this.begin(match, robots); draw(1 / 60, true);
+        for (let i = 1, last = 0, steps = Math.min(p.seconds ?? 8, p.long ? 60 : 12) / match.ctx.dt; i <= steps && !match.result; i++) {
+          let news = i % 15 === 0;                           // four times a second, and as soon as something happens for the first time
+          for (const e of match.step(robots.map((r) => r.intent(match)))) { show.on?.[e.name]?.(e, this); const k = `${e.name} ${e.kind ?? ''}`; if (!heard.has(k)) { heard.add(k); news = true; } }
+          show.stepped?.(match.world, false);
+          if (news) { draw((i - last) * match.ctx.dt); last = i; if (!await more()) return; }
+        }
+        if (!await more()) return;
+      }
+    } catch (e) { this.errors.push(e); env.console?.error?.(e); }                                   // it would break in play too. It may still start
+    finally { off(); this.rivals = null; this.clock.rest(); this.clock.scale = 1; for (const s of this.devices.seats) s.offers.clear(); await stage.done(); }
   }
   /** The loading screen says what is happening, and gets a frame to show it. */
   tell(say, part) {
@@ -288,6 +323,8 @@ export class App {
     env.__game = {
       app, id: game.id, title: game.title, views: Object.keys(game.views ?? {}),
       get screen() { return app.screen; }, get world() { return app.match?.world ?? null; }, get result() { return app.match?.result ?? null; }, get errors() { return app.errors.map(String); },
+      /** What three.js still had to build after loading, each a moment when a real card stands still: { t, screen, what, pipeline }. Without a pipeline only the shaders were written, which is quicker. */
+      get late() { return app.stage?.late ?? []; },
       hash: () => app.match?.hash() ?? null,
       /** Takes time into your own hands: from here only frame() and step() move it. */
       byHand(on = true) { app.byHand = on; app.last = env.performance.now(); },

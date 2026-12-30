@@ -14,21 +14,23 @@ import { Intent } from '../base/input/seat.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
 import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
+import { lateBuilds } from './lib/late.mjs';
 
 const args = readArgs(), id = args._[0], say = (o) => { console.log(o); };
 if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
 // One cause is told once, as soon as it is known. Where else it shows is added to a list, which is told at the end.
 const found = [], told = (f) => { const w = f.where; return `${f.kind}  ${f.text}${w.length ? `  [${w.slice(0, 4).join('; ')}${w.length > 4 ? `; and ${w.length - 4} more` : ''}]` : ''}`; };
 const tell = (kind, text, where = null) => {
+  if (kind === 'say' && !args.child) return say(text);
   const list = [where ?? []].flat(), same = found.find((f) => f.text === text), fresh = same ? list.filter((w) => !same.where.includes(w)) : list;
   if (same && !fresh.length) return;
   if (same) same.where.push(...fresh); else { found.push({ kind, text, where: [...list], first: list.length }); if (!args.child) say(told(found.at(-1))); }
   if (args.child) fs.writeSync(1, `\n@@${JSON.stringify([kind, text, fresh])}\n`);          // at once: a crash loses what is only in memory
 };
 const fail = (t, w) => tell('FAIL', t, w), look = (t, w) => tell('LOOK', t, w);
-const game = await loadGame(id), dir = gameDir(id);
+const game = await loadGame(id), dir = gameDir(id), MID = 'the middle of play';
 
-if (args.child) { await onePlace(String(args.at)); fs.writeSync(1, '\n@@done\n'); process.exit(0); }
+if (args.child) { if (args.at === MID) await midPlay(); else await onePlace(String(args.at)); fs.writeSync(1, '\n@@done\n'); process.exit(0); }
 
 // ---- without a picture ----
 for (const f of faultsInActions(readActions(game.actions))) fail(`Controls: ${f}`);
@@ -46,7 +48,7 @@ if (!Object.keys(game.clips ?? {}).length) look('No clips: the title has no demo
 const places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 // a show draws the same world in every place, so each view and screen is drawn in one of them, dealt round; the words are looked at in all. The tv has the clips to draw
 const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places;
-const placed = places.map((at) => new Promise((ok) => {
+const placed = [...places, ...(game.stage === 'three' && bots.able ? [MID] : [])].map((at) => new Promise((ok) => {
   const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', '--turn', dealt.indexOf(at), '--of', dealt.length, ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '', err = '', done = false;
   p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) tell(...JSON.parse(l.slice(2))); });
@@ -135,6 +137,17 @@ async function slowHands(starts, able, late, many) {
     const p = await many(r.l.length, { options: r.o, bot: 'practised', score: true }); p.says = r.a.says;
     look(`${rows.length > 1 ? `${r === first ? 'The first start' : `${about(r.o)} is the wall: it`}` : 'The game'} may be too hard for new hands: late ${far(r)}. After practice: ${wins(p)} of ${p.length} in ${mean(p.map((x) => x.seconds)).toFixed(0)} s.`);
   }
+}
+
+/** 3D only: opened as a player opens it, what does the first minute still have to build? See lib/late.mjs. */
+async function midPlay() {
+  const { built, play, seconds, errors } = await lateBuilds(id, { seconds: Math.min(args.quick ? 60 : 90, +(game.lasts ?? 180)) }), secs = Math.floor(seconds);
+  for (const e of errors.slice(0, 2)) fail(`Opened as a player opens it, with a rehearsal behind the loading screen: ${e}`);
+  // a pipeline is what holds a card up. Shaders that are only written again cost some milliseconds: at the start of a play nobody sees that
+  const late = play.filter((x) => x.pipeline), text = play.filter((x) => !x.pipeline && x.t > 0.5), told = (l) => { const by = new Map(); for (const x of l) if (!by.has(x.what)) by.set(x.what, x.t); for (const w of [...by.keys()]) by.delete(`the shadow of ${w}`); return `${[...by].slice(0, 5).map(([w, t]) => `${t.toFixed(1)} s ${w}`).join('; ')}${by.size > 5 ? `; and ${by.size - 5} more` : ''}`; };
+  tell('say', `built: ${built} pipelines behind the loading screen, ${late.length || 'none'} in the first ${secs} s of play${text.length ? `, and shaders written again ${text.length} times` : ''}`);
+  if (late.length) look(`Built in the middle of play, where a real card stands still for a tenth of a second or two: ${told(late)}. Have it in the scene, hidden if you like, when show.js calls stage.ready(scene, camera), or make it turn up in a clip.`);
+  if (text.length > 3) look(`Shaders are written anew in the middle of play, some milliseconds each time: ${told(text)}. Make a material once and use it again.`);
 }
 
 async function onePlace(at) {

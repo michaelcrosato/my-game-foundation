@@ -20,6 +20,7 @@ export async function openGame(id, place = PLACES.laptop, more = {}) {
   Math.random = makeRng('stand-in');                       // shows and sounds may roll dice; the same call must give the same picture
   const game = await loadGame(id);
   const env = await standIn({ w: place.w, h: place.h, dpr: place.dpr, safe: place.safe, gpu: game.stage === 'three' && more.draw !== false, ...more });
+  env.__cold = !more.warm;                                 // warm: everything is built behind the loading screen, as for a player. Slow here
   const { App } = await import('../../base/app.js');
   const app = new App(game, { env, root: env.root });
   app.byHand = true; app.quiet = !!more.quiet;             // quiet: opened without a picture of the loading or the title

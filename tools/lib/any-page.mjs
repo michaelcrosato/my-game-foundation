@@ -23,7 +23,7 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
   Date.now = () => born + env.time;
   env.requestAnimationFrame = globalThis.requestAnimationFrame; env.cancelAnimationFrame = globalThis.cancelAnimationFrame; env.setTimeout = globalThis.setTimeout; env.clearTimeout = globalThis.clearTimeout;
   for (const k of ['AudioContext', 'OfflineAudioContext', 'matchMedia', 'focus', 'getComputedStyle', 'FontFace']) put(k, env[k]);
-  put('webkitAudioContext', env.AudioContext); put('innerWidth', place.w); put('innerHeight', place.h);
+  put('webkitAudioContext', env.AudioContext); put('innerWidth', place.w); put('innerHeight', place.h); put('__cold', true);
 
   // canvases written into the page's own HTML
   const doc = globalThis.document, ids = new Map([['game', env.root]]), body = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '');

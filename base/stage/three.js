@@ -4,7 +4,8 @@
 //   const stage = await threeStage({ canvas, env });        // stage.THREE, stage.TSL, stage.renderer
 //   stage.draw(scene, camera);                              // one view
 //   stage.split([{ x, y, w, h, scene, camera }, ...]);      // several players, each part 0 to 1 of the screen
-//   await stage.ready(scene, camera);                       // builds the shaders behind the loading screen, not in play
+//   await stage.ready(scene, camera);                       // builds for everything in the scene, hidden or not: ahead.js
+import { ahead } from './ahead.js';
 
 const none = () => Object.assign(new Error('No WebGPU here.'), { kind: 'no-webgpu' });
 
@@ -18,14 +19,14 @@ export async function threeStage({ canvas, env = globalThis, antialias = true, .
   if (!renderer.backend.isWebGPUBackend) throw none();
   // a shader that won't build draws nothing and says so only here: the app takes it as an error of the game
   const told = renderer.onError.bind(renderer); renderer.onError = (info) => { told(info); stage.broke?.(new Error(`The graphics card refused something: ${String(info?.message ?? info).split('\n').slice(0, 2).join(' ').slice(0, 400)}`)); };
-  // Quiet, the show draws as ever and the screen is not rendered: for frames that nobody looks at, which cost seconds each where there
-  // is no graphics card. Where things are is kept up, because a show may ask. What is drawn into a texture may be kept, so it still is.
-  const render = renderer.render.bind(renderer), stage = {
-    kind: 'three', canvas, THREE, TSL, renderer, w: 1, h: 1, dpr: 1, quiet: false, broke: null,
+  // quiet: the show draws and the screen is not rendered. cold: nothing is built ahead, for tools that look at one moment
+  const stage = {
+    kind: 'three', canvas, THREE, TSL, renderer, w: 1, h: 1, dpr: 1, quiet: false, cold: false, broke: null,
     size(w, h, dpr) { if (w === this.w && h === this.h && dpr === this.dpr) return; this.w = w; this.h = h; this.dpr = dpr; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
     shape(camera, w = this.w, h = this.h) { if (camera.isPerspectiveCamera && Math.abs(camera.aspect - w / h) > 1e-4) { camera.aspect = w / h; camera.updateProjectionMatrix(); } },
     draw(scene, camera) { this.shape(camera); renderer.render(scene, camera); },
     split(parts) {
+      if (this.isBuilding) { for (const p of parts) { this.shape(p.camera, p.w * this.w, p.h * this.h); renderer.render(p.scene, p.camera); } return; }
       const auto = renderer.autoClear;
       renderer.setScissorTest(true);
       parts.forEach((p, i) => {
@@ -39,9 +40,7 @@ export async function threeStage({ canvas, env = globalThis, antialias = true, .
       renderer.autoClear = auto;
       renderer.setScissorTest(false); renderer.setViewport(0, 0, this.w, this.h); renderer.setScissor(0, 0, this.w, this.h);
     },
-    async ready(scene, camera) { this.shape(camera); await renderer.compileAsync(scene, camera); },
     dispose() { renderer.dispose(); },
   };
-  renderer.render = (scene, camera) => { if (!stage.quiet || renderer.getRenderTarget()) return render(scene, camera); scene.updateMatrixWorld(); if (!camera.parent) camera.updateMatrixWorld(); };
-  return stage;
+  return ahead(stage, env);
 }

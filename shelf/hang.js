@@ -8,13 +8,13 @@ const { sin, cos, sqrt, atan2, acos, PI } = Math;
 
 /** The bones of a body, as live pairs of joints with a thickness at each end, in metres. `fat` makes all of them thicker. Change any `ra` and `rb` as you like. */
 export function limbs(b, fat = 1) {
-  const s = b.size, L = [], T = s.T, leg = s.bug ? s.T * 0.09 : s.four ? s.l * 0.085 : s.wing ? s.l * 0.1 : s.l * 0.082, add = (name, side, a, b2, ra, rb) => L.push({ name, side, a, b: b2, ra: ra * fat, rb: rb * fat });
-  if (s.four || s.rise < 1) add('trunk', 0, b.hips, b.chest, s.girth, s.girth); else { add('hips', 0, b.hips, b.belly, s.girth * 1.12, s.girth * 0.95); add('chest', 0, b.belly, b.chest, s.girth, s.girth * 0.98); }
+  const s = b.size, L = [], leg = s.bug ? s.T * 0.09 : s.four ? s.l * 0.085 : s.wing ? s.l * 0.1 : s.l * 0.082, add = (name, side, a, b2, ra, rb) => L.push({ name, side, a, b: b2, ra: ra * fat, rb: rb * fat });
+  if (s.four || s.rise < 1) add('trunk', 0, b.hips, b.chest, s.girth, s.girth); else { add('hips', 0, b.hips, b.belly, s.girth * 1.05, s.girth * 0.92); add('seat', 0, b.legs[0].hip, b.legs[1].hip, s.girth * 0.75, s.girth * 0.75); add('chest', 0, b.belly, b.chest, s.girth * 0.92, s.girth); if (b.arms.length) add('shoulders', 0, b.arms[0].shoulder, b.arms[1].shoulder, s.arm * 0.105, s.arm * 0.105); }
   add('neck', 0, b.neck, b.head, s.four ? s.girth * 0.55 : s.head * 0.2, s.head * 0.2); add('head', 0, b.head, b.head, s.head * 0.5, s.head * 0.5);
   for (const q of b.legs) { const k = s.four && !q.row ? 1.35 : 1; add('thigh', q.side, q.hip, q.knee, leg * 1.25 * k, leg * 0.85); add('shin', q.side, q.knee, q.ankle, leg * 0.85, leg * 0.6); add('foot', q.side, q.ankle, q.toe, leg * 0.62, leg * 0.55); }
   for (const a of b.arms) { const r = s.arm * 0.085; add('upper', a.side, a.shoulder, a.elbow, r * 1.15, r * 0.9); add('fore', a.side, a.elbow, a.hand, r * 0.88, r * 0.7); add('hand', a.side, a.hand, a.hand, r * 1.15, r * 1.15); }
   for (const w of b.wings) { add('wing', w.side, w.root, w.wrist, s.girth * 0.35, s.girth * 0.25); add('wingtip', w.side, w.wrist, w.tip, s.girth * 0.25, s.girth * 0.08); }
-  b.tail.forEach((t, i) => add('tail', 0, i ? b.tail[i - 1] : b.hips, t, s.girth * 0.3 * (1 - i / 7), s.girth * 0.3 * (1 - (i + 1) / 7))); void T; return L;
+  b.tail.forEach((t, i) => add('tail', 0, i ? b.tail[i - 1] : b.hips, t, s.girth * 0.3 * (1 - i / 7), s.girth * 0.3 * (1 - (i + 1) / 7))); return L;
 }
 
 /** Looks at the world from one side, without perspective: view({ yaw, scale, x, y, down }). yaw 0 looks along -z, from behind somebody who faces 0; PI / 2 along +x, down tilts it. x, y is where (at.x, at.y, at.z) lands. */

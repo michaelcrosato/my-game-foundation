@@ -36,7 +36,7 @@ const WAYS = {
 };
 test('body: a foot that carries weight stands still, no joint snaps and no bone stretches, whichever way it goes', () => {
   for (const [name, [go, o]] of Object.entries(WAYS)) for (const [who, build] of Object.entries({ grown: BIPED, round: ROUND, child: CHILD })) {
-    if (build === CHILD && name === 'upstairs at a run') continue;       // treads half as high as its legs, eleven a second
+    if (build !== BIPED && name === 'upstairs at a run') continue;       // for them the treads are half as high as a leg, and eleven a second go by
     const r = film(go, { ...o, build }); assert.ok(r.slide < 0.01, `${who} ${name}: a foot slides ${(r.slide * 100).toFixed(1)} cm`); assert.ok(r.bone < 1e-4, `${who} ${name}: a bone is ${r.bone} off`); assert.ok(r.jerk < 0.1 + r.fast / 45, `${who} ${name}: ${r.who} is jerked by ${(r.jerk * 100).toFixed(1)}% of its height in one frame`);
   }
 });

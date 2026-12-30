@@ -113,7 +113,7 @@ export class Body {
 
   /** Stands it there at once, with no steps in between: a new place, a new life. step() does it by itself after a long jump. */
   place(x, y, z, face = 0, floor = null) {
-    const s = this.size; Object.assign(this, { x, y, z, f: face, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, go: 0, freq: 0, moving: false, needing: false, on: true, effort: 0, run: 0, back: false, shift: 0, shiftTo: this.roll() < 0.5 ? -1 : 1, lead: this.roll() < 0.5 ? 0 : 1, duty: 0.6, fold: 1, gx: 0, gy: 0, sy: sin(face), cy: cos(face), vf: 0, vr: 0, side: 0, way: 0, stand: 0.5, ahead: 0.46, sitOut: 0, swing: 0, puff: 0, seat: 0.45, kind: 0, fallen: null, spread: 1, free: false, glide: null, tuck: 0, carry: 0, wv: 0, apart: 0, flapping: 0, sat: 0, turnTo: 0, wish: { f: 0, r: 0, low: 0 }, set: true });
+    const s = this.size; Object.assign(this, { x, y, z, f: face, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, go: 0, freq: 0, moving: false, needing: false, on: true, effort: 0, run: 0, back: false, shift: 0, shiftTo: this.roll() < 0.5 ? -1 : 1, lead: this.roll() < 0.5 ? 0 : 1, duty: 0.6, fold: 1, gx: 0, gy: 0, sy: sin(face), cy: cos(face), vf: 0, vr: 0, side: 0, way: 0, stand: 0.5, ahead: 0.41, sitOut: 0, swing: 0, puff: 0, seat: 0.45, kind: 0, fallen: null, spread: 1, free: false, glide: null, tuck: 0, carry: 0, wv: 0, apart: 0, flapping: 0, sat: 0, turnTo: 0, wish: { f: 0, r: 0, low: 0 }, set: true });
     Object.assign(this, { yh: S(face), yc: S(face), yd: S(face), pd: S(), la: S(), lb: S(), px: S(), pz: S(), dip: S(), lift: S(), sit: S(), low: S(), hb: S() });
     this.gird = (s.four ? [-1, 1] : [0]).map((k) => ({ k, h: s.hip, sway: S(), open: 0, diff: 0, sup: 0, x: 0, y: 0, z: 0 }));
     const c = cos(face), n = sin(face); for (const q of this.legs) { const w = q.side * s.half, a = q.at + q.fan; q.x = x + c * w + n * a; q.z = z + n * w - c * a; q.y = floor ? floor(q.x, q.z, y) : y; q.yaw = face + q.side * this.m.toes; q.p = 0; q.down = true; q.arm = false; q.load = 1; q.now = q.off[0]; q.hip.x = q.x; q.hip.z = q.z; q.jx = c * q.side * s.hw; q.jy = 0; q.jz = n * q.side * s.hw; }
@@ -210,7 +210,7 @@ export class Body {
     const s = this.size, m = this.m, l = s.l, go = this.go, vf = (this.vf = this.vx * this.sy - this.vz * this.cy), vr = (this.vr = this.vx * this.cy + this.vz * this.sy), side = (this.side = go > 1e-3 ? abs(vr) / go : 0), fr = (go * go) / (G * l); this.way = go > 1e-3 ? vf / go : 0;
     let stride = 2.3 * l * max(1e-4, fr) ** 0.3 * m.stride * (1 - 0.4 * side) * (vf < 0 ? 0.82 : 1) * (1 - 0.15 * (now.carry?.heavy ?? 0)) * (1 - 0.25 * (now.crouch ?? 0)), duty = clamp((0.92 * l) / stride + m.duty, 0.2, 0.64);
     if (s.bug) { duty = 0.56; stride = min(stride, (0.6 * s.splay) / duty); } let f = go / stride; if (f > s.quick) { f = s.quick; stride = go / f; duty = clamp((s.bug ? 0.7 * s.splay : 1.02 * l) / stride, 0.16, duty); }
-    this.duty += (duty - this.duty) * this.k6; const R = (this.run = this.moving ? clamp((0.53 - this.duty) / 0.18) : this.run * (1 - this.k6)); this.ahead = 0.46 - 0.05 * R;           // run: 0 walks, 1 flies between the steps
+    this.duty += (duty - this.duty) * this.k6; const R = (this.run = this.moving ? clamp((0.53 - this.duty) / 0.18) : this.run * (1 - this.k6)); this.ahead = 0.41;           // run: 0 walks, 1 flies between the steps
     // sideways at a walk the feet stand wider, so that they close up and never cross
     const apart = s.n === 2 ? clamp((0.83 * this.duty * stride * side - 2 * s.half) / 2 + 0.03 * l, 0, 0.28 * l) * smooth(side * 2) * (1 - 0.8 * R) : 0; this.apart = lerp(this.apart, apart, this.k6);
     this.kind = !s.four || !this.moving ? 0 : fr > (this.kind === 2 ? 2 : 2.8) ? 2 : fr > (this.kind ? 0.35 : 0.5) ? 1 : 0;                              // four legs: walk, trot, gallop
@@ -242,12 +242,12 @@ export class Body {
   /** One foot that steps: it stands, rolls from the heel to the toes, swings, and comes down where the hip will want it. */
   _foot(q, dt, far, floor) {
     const s = this.size, l = s.l, R = this.run, way = this.way, duty = this.duty, fq = this.freq, moving = this.moving, ph = frac(this.ph + q.now); let want = 0, pitch = 0;
-    const off = moving ? lerp(0.62, 0.95, R) * max(0, way) - 0.22 * max(0, -way) : 0.3, toe = (moving ? lerp(-0.32, 0.02, R) * max(0, way) + 0.4 * max(0, -way) : 0.05) * (1 - 0.5 * this.how.tired);       // how far it has rolled as it leaves, and as it lands
+    const off = moving ? lerp(0.8, 0.95, R) * max(0, way) - 0.22 * max(0, -way) : 0.3, toe = (moving ? lerp(-0.32, 0.02, R) * max(0, way) + 0.4 * max(0, -way) : 0.05) * (1 - 0.5 * this.how.tired);       // how far it has rolled as it leaves, and as it lands
     if (q.down) {
       if (ph < duty) q.arm = true; const x = q.x - q.hip.x, z = q.z - q.hip.z, r = len(x, z), behind = smooth((-2 * (x * this.sy - z * this.cy)) / (r || 1)), leaving = !moving || x * this.vx + z * this.vz < 0;
       const up = q.arm && ph >= duty && ph < (1 + duty) / 2 && (moving || (this.needing && q.err > 0.06)), tight = (leaving && r > s.L * (s.bug ? 0.95 : 0.52 + 0.11 * behind)) || abs(wrap(q.yaw - this.yh.x)) > (s.twist ? 1.05 : 1.5);
       if (up || (tight && (moving || this.needing) && (R > 0 || r > s.L * 0.72 || this.legs.some((o) => o !== q && o.down)))) this._lift(q, max(1 - ph, (1 - duty) * 0.6), 1);       // its turn, or the leg is too short to wait for it
-      else { const e = ph / duty; if (moving && e < 1) { want = smooth(min(e / 0.22, (1 - e) / 0.2)); pitch = e < 0.16 ? toe * (1 - e / 0.16) : off * smooth(2 * e - 1) * (off > 0 ? 1 : 0.5); } else want = this.needing && q.arm && e < 1 && q.err > 0.06 ? smooth((1 - e) * 4) : 1; }
+      else { const e = ph / duty; if (moving && e < 1) { want = smooth(min(e / 0.22, (1 - e) / 0.2)); pitch = e < 0.16 ? toe * (1 - e / 0.16) : off * smooth((e - lerp(0.6, 0.5, R)) / lerp(0.4, 0.5, R)) ** lerp(1.5, 1, R) * (off > 0 ? 1 : 0.5); } else want = this.needing && q.arm && e < 1 && q.err > 0.06 ? smooth((1 - e) * 4) : 1; }
     }
     if (!q.down) {
       q.u = min(1, q.u + (dt * fq) / q.span); const u = q.u, first = !q.set; this._aim(q, ((1 - u) * q.span) / max(fq, 0.4)); if (first && s.n === 2 && this.side > 0.5) q.over = (q.side * this.vr < 0 ? -1 : 1) * 0.1 * l * this.side;
@@ -354,7 +354,7 @@ export class Body {
         if (s.four && (q.row ? 1 : -1) !== g.k) continue;
         // how high the hips may be for this leg to reach the ground. It counts while the foot is down and already when it is about to land, or the leg would come up short
         const grip = q.down ? 1 : q.u < 0.12 ? 1 - q.u / 0.12 : smooth((q.u - 0.55) / 0.35); if (grip <= 0) continue;
-        const fx = sin(q.yaw), fz = -cos(q.yaw), dx = g.x + q.jx - q.x, dz = g.z + q.jz - q.z, back = clamp((dx * fx + dz * fz + 0.4 * abs(dx * fz - dz * fx) - (s.flat ? 0 : s.rest * 0.5)) / (0.45 * L)); this._ankle(q, s.rock + (s.flat ? 1 : 0.35) * smooth(back), fx, fz);
+        const fx = sin(q.yaw), fz = -cos(q.yaw), dx = g.x + q.jx - q.x, dz = g.z + q.jz - q.z, back = clamp((dx * fx + dz * fz + 0.4 * abs(dx * fz - dz * fx) - (s.flat ? 0 : s.rest * 0.5)) / (0.45 * L)); this._ankle(q, s.rock + (q.p < 0 && s.flat ? q.p : (s.flat ? 1 : 0.35) * smooth(back)), fx, fz);
         const hx = q.ankle.x - q.x - dx, hz = q.ankle.z - q.z - dz, hh = hx * hx + hz * hz, d = L * 0.988, D = L * 0.992, y0 = q.ankle.y - q.jy;
         lim = min(lim, y0 + sqrt(max(0.3 * d * d, d * d - hh)) + (1 - grip) * 0.35 * L); if (q.down) hard = min(hard, y0 + sqrt(max(0.3 * D * D, D * D - hh)));
       }
@@ -407,9 +407,9 @@ export class Body {
     const s = this.size, fr = out(V, O, this.hips.q, 0, 0, -1), hx = fr.x, hy = fr.y, hz = fr.z, c = cos(this.yh.x), n = sin(this.yh.x);
     for (const q of this.legs) {
       const g = s.four && q.row ? this.chest : this.hips; out(q.hip, g, g.q, q.side * s.hw, s.mid * sin(s.rise), s.bug ? -q.at * 0.8 : -s.mid * cos(s.rise)); if (s.four) { const o = this.gird[q.row]; q.jx = q.hip.x - o.x; q.jy = q.hip.y - o.y; q.jz = q.hip.z - o.z; }
-      const fx = sin(q.yaw), fz = -cos(q.yaw), L = s.L * 0.992; let p = this._ankle(q, q.p + s.rock, fx, fz);
-      if (q.down && !s.bug && !F && p > L) {               // the leg is too short for a flat foot: the heel comes up as far as it must
-        let lo = max(q.p + s.rock, 0), hi = s.flat ? 1.2 : 1.95; for (let i = 0; i < 9; i++) { p = (lo + hi) / 2; if (this._ankle(q, p, fx, fz) > L) lo = p; else hi = p; } this._ankle(q, hi, fx, fz); q.p = hi - s.rock;
+      const fx = sin(q.yaw), fz = -cos(q.yaw), L = s.L * 0.9935, d0 = this._ankle(q, q.p + s.rock, fx, fz);
+      if (q.down && !s.bug && !F && d0 > L) {              // the leg is too short for a flat foot: the heel comes up as far as it must
+        const was = q.p + s.rock; let lo = max(was, 0), hi = s.flat ? 1.2 : 1.95, p = hi; if (this._ankle(q, hi, fx, fz) > d0) hi = p = was; else for (let i = 0; i < 9; i++) { p = (lo + hi) / 2; if (this._ankle(q, p, fx, fz) > L) lo = p; else hi = p; } this._ankle(q, hi, fx, fz); q.p = hi - s.rock;
       }
       let px, py, pz; if (s.bug) { px = c * q.side * 0.5; py = 1; pz = n * q.side * 0.5; } else { const w = q.side * (0.12 + 0.25 * this.how.swagger + (F ? F.lie : 0)); px = (hx + fx + c * w) * q.bend; py = (F ? max(hy, hy * (1 - F.lie)) : hy) * q.bend; pz = (hz + fz + n * w) * q.bend; }
       bend(q.hip, q.ankle, s.l1, s.l2, px, py, pz, q.knee, q.down ? 1e-4 : s.L * 0.4, q.down || s.bug ? 0 : this.on ? smooth(q.u / 0.15) * (1 - smooth((q.u - 0.75) / 0.25)) : 1);

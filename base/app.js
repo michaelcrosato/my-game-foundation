@@ -8,6 +8,7 @@ import { Seat } from './input/seat.js';
 import { Match, Robot, plainNumbers, mindOf, rivalsFor } from './match.js';
 import { Menu } from './menu.js';
 import { Pane } from './pane.js';
+import { Sharp } from './sharp.js';
 import { Sound } from './sound.js';
 import { Store, SETTINGS } from './store.js';
 import { plain, devScreen } from './plain.js';
@@ -30,7 +31,7 @@ export class App {
     this.errors = []; this.plain = new Set(); this.notice = null;
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
-    this.sharp = 1; this.hush = false;
+    this.sharp = 1; this.eyes = new Sharp(); this.hush = false;
   }
 
   async open() {
@@ -119,7 +120,7 @@ export class App {
   /** Several players on one screen: opens the lobby, where a press on any free device joins. */
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
-  begin(match, robots = null) { this.match = match; this.over = 0; this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  begin(match, robots = null) { this.match = match; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
   /** Another play with the same people and options. again(true) is the very same one: the same seed. */
   again(same = false) { this.play({ ...(same ? { seed: this.begun?.seed } : {}), options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
@@ -207,7 +208,7 @@ export class App {
     if (playing && !this.demo && this.ui.pause) this.pause(this.ui.pausedBy);
     if ((this.screen === 'play' || (this.behind && this.screen === 'title')) && this.match && !this.held) this.clock.advance(dt);
     if (this.screen === 'title' && this.game.clips && this.still > 10) this.startDemo();
-    this.keepSharp();
+    this.keepSharp(seconds * 1000);
     this.paint(dt);
   }
   step() {
@@ -237,11 +238,11 @@ export class App {
     if (how && typeof how === 'object') this.sound.play(how.as ?? e.name, { ...e, ...how }); else this.sound.play(how ?? e.name, e);
   }
   spare(i) { return ((this.spares ??= [])[i] ??= new Seat(i, this.actions, this.settings)); }
-  /** Keeps a slow machine playable by drawing the 3D a little softer. The words stay sharp. */
-  keepSharp() {
-    if (this.stage?.kind !== 'three' || this.game.keepSharp === false || this.byHand || this.pace.length < 120 || this.frames % 60) return;
-    const slow = this.pace.slice().sort((a, b) => a - b)[80];
-    if (slow > 24 && this.sharp > 0.5) { this.sharp = Math.max(0.5, this.sharp * 0.85); this.pace.length = 0; this.fit(); }
+  /** Keeps a slow machine playable by drawing the 3D a little softer, and sharpens it again when there is room: sharp.js. */
+  keepSharp(ms) {
+    if (this.stage?.kind !== 'three' || this.game.keepSharp === false || this.byHand) return;
+    const doc = this.env.document;
+    if (this.eyes.frame(ms, { seen: !doc.hidden && doc.hasFocus?.() !== false, play: this.screen === 'play' })) { this.sharp = this.eyes.at; this.fit(); }
   }
 
   // ---- the picture ----

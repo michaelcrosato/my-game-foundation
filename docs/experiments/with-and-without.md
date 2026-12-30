@@ -152,4 +152,39 @@ The same three asks again, by fresh agents that saw nothing of the rivals or of 
 | twin-stick | Going Up | 39 in 8:17 | **Any Objections?** | 192 in 9:34 |
 | one thumb | Hold Out for Rain | 29 in 4:18 | **Five Items or Fewer** | 21 things that all change the play; 28 in the first shop alone |
 
-**Blind picks for round 5 haven't been run.** So nobody can say yet whether more to find makes them the ones to keep.
+### The picks, run on 30 December 2026: 3 of 6
+
+Against the same three rivals as round 4.
+
+| Ask | Round 5's game | Kept |
+|---|---|---|
+| cosy builder | Down the Back of the Sofa | without, 2 of 2: "clearly" twice |
+| twin-stick | Any Objections? | one each: with "barely", without "clearly" |
+| one thumb | Five Items or Fewer | with, 2 of 2: "clearly", "barely" |
+
+| Asked of each pair | without | with | round 4 was |
+|---|---|---|---|
+| Looks | **6** | 0 | 3 : 3 |
+| Feel | 3 | 3 | 0 : 6 |
+| Fun | 3 | 3 | 4 : 2 |
+| Its own thing | 0 | **6** | 4 : 2 |
+| Clear | 5 | 1 | 5 : 1 |
+| Finished | 4 | 2 | 2 : 4 |
+| On a phone | 3 | 3 | 4 : 2 |
+| **Keep** | **3** | **3** | **5 : 1** |
+
+**What it says.** More to find took them from one pick in six to three. The shop game went from even to kept by both. It wasn't enough for the cosy one, which had the most in it of all and was left behind twice, and it cost the looks: not one stranger chose ours to look at.
+
+**What strangers held against ours, by how many of the six said it:**
+
+| | Said by |
+|---|---|
+| The picture loses you, or hides what comes at you: a moth off the top, a trolley out of the bottom, geese from nowhere | 5 |
+| Words, trays and scores lie over the play | 5 |
+| Large bare stretches in one loud colour: "mostly bare red cloth", "a big, mostly empty striped lawn" | 3 |
+| "Too dark there", "That one is taken!": it says no, and not where yes is | 2 |
+| One push of the stick sends a pointer to the far edge | 2 |
+
+**What the rivals had that ours didn't.** The whole place in view, standing in a world of its own: a tablecloth in a kitchen at night, a picture book on a quilt. Quiet ground and bright things on it. Faces large enough to read. And an evening with chapters: each night ends with a dawn, a note and a present.
+
+**Measured on all the pictures** the strangers took in rounds 1 to 5, thirteen pairs: the largest single colour covers more of ours in 10 of 13, and more of ours is plain flat surface in 9 of 13. In round 5 the ground of all three of ours was the more strongly coloured. That's a leaning, not a law.

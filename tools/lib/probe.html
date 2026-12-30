@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Games on a real card</title>
+<meta name="claude:search" content="A test page. Robots play a list of browser games one after the other, and the page writes down loading time, frames a second, freezes and errors.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:15px/1.4 system-ui,sans-serif}#stage{position:relative;height:62vh;background:#222;overflow:hidden}#stage iframe{position:absolute;inset:0;margin:auto;border:0;width:100%;height:100%}#stage iframe.up{width:auto;height:100%;aspect-ratio:9/19}#said{padding:10px 14px;overflow-x:auto}table{border-collapse:collapse}td,th{padding:2px 12px 2px 0;text-align:left;vertical-align:top}#now{font-weight:600}</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="said"><p id="now">Starting</p><table id="rows"><tr><th>Game</th><th>Loads</th><th>A second</th><th>Middle</th><th>1 in 100</th><th>Worst</th><th>Over 34 ms (at second: ms)</th><th>Card ms</th><th>Sharp</th><th>Built in play</th><th>Errors</th></tr></table><p id="card"></p></div>
+<script>{
+  const { games, seconds, upright } = /*LIST*/, stage = document.getElementById('stage'), rows = document.getElementById('rows'), now = document.getElementById('now');
+  const only = location.hash.slice(1), todo = games.filter((g) => !only || g.id === only).flatMap((g) => upright ? [{ ...g }, { ...g, up: true }] : [{ ...g }]);
+  const row = (cells) => { const r = rows.insertRow(); for (const c of cells) r.insertCell().textContent = c; };
+  const one = (g) => new Promise((ok) => {
+    now.textContent = `${g.title}${g.up ? ', upright' : ''} is being played for ${seconds} seconds`;
+    const f = document.createElement('iframe'); if (g.up) f.className = 'up'; f.allow = 'autoplay; fullscreen; gamepad'; f.src = `${g.id}.html`;
+    const heard = (m) => { if (m.source !== f.contentWindow || !m.data?.probed) return; removeEventListener('message', heard); const d = m.data, p = d.play ?? { slow: [] };
+      row([`${g.title}${g.up ? ' (upright)' : ''}`, d.load ? `${(d.load / 1000).toFixed(1)} s` : '', p.fps ?? '', p.p50 ?? '', p.p99 ?? '', p.worst ?? '', p.slow.slice(0, 9).map((s) => `${s.at}: ${s.ms}`).join(', ') + (p.slow.length > 9 ? ` and ${p.slow.length - 9} more` : ''), p.card ?? '', d.sharp ?? '', (d.late ?? []).map((l) => JSON.stringify(l).slice(0, 70)).join(' '), (d.errors ?? []).join(' ').slice(0, 200)]);
+      if (d.card) document.getElementById('card').textContent = `${d.card}, ${d.w} x ${d.h}, ${d.dpr} pixels a point`; f.remove(); setTimeout(ok, 500); };
+    addEventListener('message', heard); f.onload = () => f.contentWindow.postMessage({ probe: true, seconds, robot: g.robot }, '*'); stage.append(f);
+  });
+  (async () => { for (const g of todo) await one(g); now.textContent = 'All done'; })();
+}</script>
+</body>
+</html>

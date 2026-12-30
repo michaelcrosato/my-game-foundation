@@ -9,6 +9,8 @@ What counts, in this order: it's fun in the first half minute; they want another
 
 **The commonest way to lose is a game that runs dry.** In the fourth blind test ours were called the better to steer six times out of six and were kept once: their one good idea came in the first minute and the rest was more of it, while the rivals kept bringing things that changed each other. The rivals had written half as much game again. The base saves you the engine; spend what it saves on more game, not on more polish of a small one.
 
+**The second commonest is to be left for looks.** In round 5 not one stranger in six chose ours to look at. What they said of the rival, each time: the whole place in one picture, a quiet ground with bright things on it, faces you can read. Of ours: it loses me, there's writing over the town, a big empty striped lawn. Section 4 begins there.
+
 You have good taste. Use it. Read `docs/GUIDE.md` once before code.
 
 ## 1. A spark. Ten minutes, no more
@@ -41,6 +43,9 @@ Look at it: `node tools/sit.mjs open <id>`, press, `--film 8`. Then write down t
 - **A heap, not a row.** Write a list of twenty things or more before building any: foes, pieces, gifts, rules, weathers, guests. Each is a few lines of rules and a picture of its own. What makes them worth having is that they **stay and meet each other**: ice under the bees, a candle beside the paper boat, the third gift on top of the first two. One twist for each level, put away again at its end, was called "the same with new scenery".
 - **Name five meetings that nobody announces:** when this touches that, something happens that the player will tell a friend about. Hide more than one sitting can find.
 - **The first of them comes in the first half minute, and then one every half minute.** Not one toy a level and a wait. The wildest thing you have may not sit behind ten minutes of the plainest.
+- **Chapters, with a rest between.** Every two or three minutes something is over: dawn comes, the shop shuts, somebody writes. The picture changes, the hands are still for a breath, there's a present to open and a first look at what's next. Both strangers kept the cosy rival for this, though ours had twice as much in it: one long climb is work, seven evenings are a pleasure.
+- **The strange ones come early.** Put your three wildest things in the first three minutes, not behind a row of plain ones. "I mostly fought sheep before the madness arrived" was said of a rival, "it escalates slowly" of ours, and each lost that stranger.
+- **Never only no.** When something can't be done, the same moment shows where it can: the lit edge, the free place, the thing that's missing. "Too dark there" three times running ended a game that was winning.
 - **Let the player choose what comes next** where the game can bear it, by doing the main move at it, not on a card in a menu. People forgive what they chose.
 - **After losing, never the same first minute again.** Start where they got to, or start it differently.
 - Put the things in `heap` in game.js and `node tools/play.mjs <id> --heap` tries each alone and dozens of piles of them: what changes nothing, what breaks beside what. `node tools/play.mjs <id> --news` lists when each new thing turned up, and the check says where the game goes quiet and how long all of it lasts. Hold that against the ask.
@@ -57,13 +62,17 @@ This is the cheapest moment to change your mind. Use it.
 
 ## 4. The look
 
+- **Stage it: the whole place in one picture, standing in a world of its own.** A town on a tablecloth in a kitchen at night. A fight on a picture book, on a quilt, with crayons beside it. Before you choose a camera that follows, ask if the place can be made to fit: then nothing comes at you from nowhere, nothing is ever lost off the edge, there's no empty lawn between two things worth seeing, and the edges are free for a world that tells where we are. A camera that follows is for games about going somewhere. If yours does, you stay in the middle two thirds, you see further the way you're heading, and what comes from outside is announced at the edge it will come from.
+- **Quiet ground, bright things.** The largest area of the picture is the least coloured and the least busy, a step darker or paler than all that matters; the strong colours belong to you, the danger and the goal. Whole screens of red cloth, lawn green or purple floor were in all three of round 5's games, and all three lost on looks. `shot.mjs --squint` says how much of the picture is one colour, and how loud it is.
+- **Faces.** Whoever is in it is big enough, at least once in each chapter, for a phone to show what they feel. Eyes that look at what matters do more than any amount of detail.
+- **Nothing lies over the play.** Trays, scores, wishes and hints get a strip or a margin of their own, which the camera knows about, so that the place is framed in what's left. White numbers over white flowers are no numbers.
 - **Somewhere people want to be.** Any style at all, but with the whole range: light and dark, warm and cool, near, middle and far, big and small. Not one tint over everything, and not one material for everything.
 - **Squint.** You, the floor, the drop, the danger and the goal must come apart at once, by light and dark first and colour second. `node tools/shot.mjs <id> <view> --squint` does it for you. A green frog on green trees fails.
 - **You are the best-looking thing in the game,** from the side they see all the time: if that's your back, your back has the colour, the movement and the trail.
 - **Each area has its own colours, light and hour.** Progress can be seen: grey turns to colour, the sun moves, the place fills up.
 - **Things answer.** What you hit folds, wobbles, flies off, and stays that way. Big hits get big pictures.
 - **The title is the best picture in the game:** the place, you, and what you're after, with the name part of the scene. Its menu says Start.
-- **The camera** never goes under the floor, into a wall or behind a pillar, and never loses you: near things in the way fade or it moves.
+- **The camera** never goes under the floor, into a wall or behind a pillar, and never loses you, also when you go back the way you came or are thrown: near things in the way fade or it moves. Give the show `hero()` (docs/GUIDE.md) and the check watches it for you.
 - **Not the last game's sister.** Two strangers sorted eight games by their maker without one mistake. It wasn't the subjects that gave ours away: it was fat round white letters with a dark edge on everything, down to the smallest line; Start, Settings, Controls as a stack of words; a small line about sound in a corner; hot pink. So the letters and the shape of the title come off a card, each game leaves alone what `draw.mjs` says is worn, and pause, settings and the end follow from its title, not from the last game's. Say how to start in plain words all the same.
 - One typeface chosen for this game: `node tools/font.mjs <id> <package> [weight]`. Every event has a sound.
 - Words are plain. "Wake all eight islands before sunset", not a riddle. What a button does, said the way you'd say it aloud.

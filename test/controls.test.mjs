@@ -176,3 +176,13 @@ test('hold: still waits for a finger to rest: a quick touch is a press at its pl
   seen.length = 0; env.finger.down(1, 200, 300); go(2); env.finger.move(1, 260, 300); go(20); assert.ok(!did(1), 'a drag builds nothing'); assert.ok(did(2), 'it turns'); env.finger.up(1); go(2);
   seen.length = 0; env.finger.down(1, 200, 300); go(5); assert.ok(!did(1)); go(20); assert.ok(seen.at(-1)[1], 'a finger that rests holds'); env.finger.up(1); go(2); assert.ok(!seen.at(-1)[1]);
 });
+test('a pointer on a stick: a short push goes a short way, a held one gets up to speed, and it stops at once', async () => {
+  const spot = { kind: 'point', mouse: true, keys: 'Arrows', pad: 'left', touch: { tap: true }, say: 'Point' };
+  const { env, app, go } = await playing({}, { ...bare, seats: { most: 1 }, actions: { spot }, begin: () => ({ at: null }), step(w, { seats }) { w.at = seats[0].point('spot'); }, bots: { idle: () => ({}) }, clips: {} });
+  const p = env.pad(0), x = () => app.match.world.at.x, y = () => app.match.world.at.y, moved = (frames, f = x) => { const from = f(); go(frames); return f() - from; };
+  p.stick('L', 1, 0); const tap = moved(6); p.stick('L', 0, 0); assert.ok(tap > 0.003 && tap < 0.02, `a tap of a tenth of a second: ${tap}`); assert.equal(moved(1) + moved(20), 0, 'and it stops at once');
+  p.stick('L', 1, 0); const half = moved(30), next = moved(30); assert.ok(half > 0.08 && half < 0.2, `half a second: ${half}`); assert.ok(next > 2 * half, `the next half: ${next}`);
+  p.stick('L', -1, 0); const back = moved(6); assert.ok(back < 0 && back > -0.02, `turned over it sets out slowly again: ${back}`);
+  p.stick('L', 0, 0); go(2); p.stick('L', 0, -1); const up = moved(30, y); assert.ok(up < -0.12 && up > -0.36, `half a second up, from the middle, is not yet the edge: ${up}`);
+  p.stick('L', 0, 0); go(2); p.stick('L', 0, 0.5); const slow = moved(60, y); p.stick('L', 0, 0); go(2); p.stick('L', 0, -1); const full = -moved(60, y); assert.ok(slow > 0 && slow < full / 2, 'pushed less far it is slower still');
+});

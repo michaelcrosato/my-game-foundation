@@ -1,17 +1,17 @@
 // How each thing that objects behaves, and what the rules that stay in force do each step.
 import { KINDS } from './heap.js';
-import { W, H, near, turn, hurtMe, hurtFoe, shoot, zap } from './rules.js';
+import { near, turn, hurtMe, hurtFoe, shoot, zap } from './rules.js';
 
 const TAU = Math.PI * 2, { hypot, atan2, cos, sin, min, max, abs, PI, exp } = Math;
 
 export function spawn(w, c, k, x, y, how = null) {
   const K = KINDS[k], lvl = w.i, s = how === 'giant' ? 1.9 : how === 'tiny' ? 0.62 : 1;
-  const hp = K.hp * (K.boss ? 1 + 0.18 * Math.max(0, w.act - 3) : 1 + lvl * 0.05) * (how === 'giant' ? 5 : how === 'tiny' ? 0.5 : 1);
-  const f = { id: w.id++, k, x, y, vx: 0, vy: 0, a: atan2(-y, -x), r: K.r * (how === 'giant' ? 1.7 : how === 'tiny' ? 0.68 : 1), s, sp: K.sp * (how === 'giant' ? 0.8 : how === 'tiny' ? 1.2 : 1) * (1 + min(lvl, 24) * 0.008), hp, max: hp, t: c.rng() * 6, hit: 0, fl: 0, how, m: null, mt: 0, side: c.rng.chance(0.5) ? 1 : -1, in: abs(x) < W && abs(y) < H };
+  const hp = K.hp * (K.boss ? 1 + 0.18 * Math.max(0, w.act - 3) : 1 + lvl * 0.05 + lvl * lvl * 0.003 + max(0, lvl - 9) * 0.09) * (how === 'giant' ? 5 : how === 'tiny' ? 0.5 : 1);
+  const f = { id: w.id++, k, x, y, vx: 0, vy: 0, a: atan2(-y, -x), r: K.r * (how === 'giant' ? 1.7 : how === 'tiny' ? 0.68 : 1), s, sp: K.sp * (how === 'giant' ? 0.8 : how === 'tiny' ? 1.2 : 1) * (1 + min(lvl, 24) * 0.008), hp, max: hp, t: c.rng() * 6, hit: 0, fl: 0, how, m: null, mt: 0, side: c.rng.chance(0.5) ? 1 : -1, in: abs(x) < w.W && abs(y) < w.H };
   w.foes.push(f); return f;
 }
 export function beginBoss(w, c, k) {
-  const m = w.me, at = { mower: [m.x > 0 ? -W - 3 : W + 3, 0], cake: [0, -H - 2], ufo: [0, -H - 3], you: [-m.x, -m.y || -4], moon: [0, -H - 10] }[k];
+  const m = w.me, at = { mower: [m.x > 0 ? -w.W - 3 : w.W + 3, 0], cake: [0, -w.H - 2], ufo: [0, -w.H - 3], you: [-m.x, -m.y || -4], moon: [0, -w.H - 10] }[k];
   const f = spawn(w, c, k, at[0], at[1]); w.boss = f.id; f.tiers = 4; f.safe = k === 'you' ? 0.8 : 0.4; return f;
 }
 const mode = (f, m, t = 0) => { f.m = m; f.mt = t; };
@@ -87,13 +87,13 @@ export function think(f, w, c) {
       else { const a = atan2(my - f.y, mx - f.x), l = hypot(mx - f.x, my - f.y); go(f, dt, a, min(f.sp * 1.2, l * 4), 7); f.a = to; f.spit = (f.spit ?? 1) - dt; if (f.spit <= 0) { f.n = (f.n ?? 0) + 1; f.spit = f.n % 5 ? 0.13 : 1.15; shoot(w, f.x + cos(to) * 0.8, f.y + sin(to) * 0.8, to + rng.range(-0.05, 0.05), 10.5, 'doubt', 3); if (f.hp < f.max * 0.5) for (const s of [-1, 1]) shoot(w, f.x, f.y, to + s * 0.4, 8.5, 'doubt', 3); say('spit', { x: f.x, y: f.y }); } if (f.mt <= 0) mode(f, 'warn', 0.55); } break;
     }
     case 'moon': {
-      const part = f.hp / f.max, home = -H - 3.6; f.y += (home - f.y) * min(1, dt * 0.9); f.vx = 0; f.vy = 0; f.x = sin(f.t * 0.33) * 7.5; f.in = true; f.mood = part > 0.66 ? 0 : part > 0.33 ? 1 : 2;
+      const part = f.hp / f.max, home = -w.H - 3.6; f.y += (home - f.y) * min(1, dt * 0.9); f.vx = 0; f.vy = 0; f.x = sin(f.t * 0.33) * 7.5; f.in = true; f.mood = part > 0.66 ? 0 : part > 0.33 ? 1 : 2;
       if (f.y < home - 1.2) { f.safe = 0.1; break; }
       if (d < f.r + 0.3) hurtMe(w, c, f.x, f.y, 'moon');
       if (f.m === 'rocks') { f.spit = (f.spit ?? 0) - dt; if (f.spit <= 0) { f.spit = 0.62 - f.mood * 0.12; const x = f.x + rng.range(-3, 3), y = f.y + 4; shoot(w, x, y, atan2(me.y - y, me.x - x) + rng.range(-0.2, 0.2), 6.4, 'crater', 7); say('rock', { x, y }); } if (f.mt <= 0) mode(f, 'wait', 0.7); }
       else if (f.m === 'tide') { const k = f.mt > 1.6 ? 1 : f.mt > 1.1 ? 0 : -1.5; w.tide = k; me.vx += (dx / -d) * -k * 0 + ((f.x - me.x) / d) * 15 * k * dt; me.vy += ((f.y - me.y) / d) * 15 * k * dt; for (const t of w.tables) { t.vx += ((f.x - t.x) / 12) * 14 * k * dt; t.vy += -14 * k * dt; } for (const g of w.foes) if (g !== f) g.vy -= 12 * k * dt; if (f.mt <= 0) { w.tide = 0; mode(f, 'wait', 0.5); } }
       else if (f.m === 'rays') { f.spit = (f.spit ?? 0) - dt; if (f.spit <= 0) { f.spit = 0.17; f.n = (f.n ?? 0) + 1; for (let i = 0; i < 2 + f.mood; i++) shoot(w, f.x, f.y + 4.4, PI / 2 + sin(f.n * 0.21 + i * 2.1) * 1.25, 6.4, 'lamp', 7); say('spit', { x: f.x, y: f.y }); } if (f.mt <= 0) mode(f, 'wait', 0.6); }
-      else if (f.m === 'geese') { if (f.mt <= 0) { const k = rng.pick(w.pool); for (let i = 0; i < 5 + f.mood; i++) { const g = spawn(w, c, k, f.x + (i - 2.5) * 1.4, -H + 0.8, rng.pick(['tiny', 'fire', 'drunk', null])); g.fl = 0.4; g.vy = 11; g.in = true; } say('dropped', { kind: k, x: f.x, y: -H }); mode(f, 'wait', 1); } }
+      else if (f.m === 'geese') { if (f.mt <= 0) { const k = rng.pick(w.pool); for (let i = 0; i < 5 + f.mood; i++) { const g = spawn(w, c, k, f.x + (i - 2.5) * 1.4, -w.H + 0.8, rng.pick(['tiny', 'fire', 'drunk', null])); g.fl = 0.4; g.vy = 11; g.in = true; } say('dropped', { kind: k, x: f.x, y: -w.H }); mode(f, 'wait', 1); } }
       else if (f.mt <= 0) { const next = ['rocks', 'rays', 'tide', 'geese'][(f.turn = ((f.turn ?? -1) + 1) % 4)]; mode(f, next, { rocks: 3.4, rays: 3.2, tide: 3.2, geese: 0.6 }[next]); if (next === 'tide') say('tide', { x: f.x, y: f.y }); }
       const was = f.was ?? 0; if (f.mood !== was) { f.was = f.mood; say('eclipse', { x: f.x, y: f.y, n: f.mood }); } break;
     }
@@ -106,11 +106,13 @@ export function hazards(w, c) {
   w.boss = w.foes.find((f) => KINDS[f.k].boss && !f.dead)?.id ?? null;
   // the lawn: sprinklers
   if (R.lawn) {
-    w.jets ??= [{ x: -10.5, y: 0.6, a: 0, s: 1 }, { x: 10.5, y: 0.6, a: PI, s: -1 }, { x: 0, y: -6.6, a: 1, s: 1 }, { x: 0, y: 7.4, a: 2, s: -1 }];
+    w.jets ??= [{ x: -w.W * 0.66, y: 0.6, a: 0, s: 1 }, { x: w.W * 0.66, y: 0.6, a: PI, s: -1 }, { x: 0, y: -w.H * 0.66, a: 1, s: 1 }, { x: 0, y: w.H * 0.74, a: 2, s: -1 }];
     w.jets.forEach((j, i) => { j.up = min(1, max(0, (j.up ?? 0) + (i < 2 || fresh('lawn') ? dt * 2 : -dt * 2))); if (!j.up) return; j.a += j.s * dt * (fresh('lawn') ? 1.5 : 0.85); const ca = cos(j.a), sa = sin(j.a);
       const push = (o, k) => { const dx = o.x - j.x, dy = o.y - j.y, l = dx * ca + dy * sa; if (l < 0 || l > 7 || abs(dx * sa - dy * ca) > 0.45 + l * 0.09) return false; o.vx += ca * k * dt; o.vy += sa * k * dt; return true; };
       if (push(me, 46)) me.fizz = min(1, me.fizz + dt * 0.1); for (const f of w.foes) if (push(f, KINDS[f.k].heavy ? 6 : 44)) f.wet = 3; for (const t of w.tables) push(t, 16); });
   } else w.jets = null;
+  // the moon, from behind the hedge
+  if (R.rocks && !w.foes.some((f) => f.k === 'moon')) { w.rock = (w.rock ?? 0.6) - dt; if (w.rock <= 0 && busy) { w.rock = fresh('rocks') ? 1.25 : w.act === 0 ? 5 : 8; const x = w.W * 0.6, y = -w.H - 5, a = atan2(me.y + me.vy * 0.5 - y, me.x + me.vx * 0.5 - x) + rng.range(-0.16, 0.16); shoot(w, x, y, a, 9.5, 'crater', 4); say('rock', { x, y }); } }
   // the weather, and later on gravity: something is always leaning on everything
   let wx = 0, wy = 0;
   if (R.weather && !R.gravity) { const g = (fresh('weather') ? 9.5 : w.act === 1 ? 6 : 2.6) * (0.55 + 0.45 * sin(w.gust = (w.gust ?? 0) + dt * 0.8)), a = 0.5 + sin((w.gust ?? 0) * 0.27) * 1.6; wx = cos(a) * g; wy = sin(a) * g * 0.7; w.bolt = (w.bolt ?? 2) - dt; if (w.bolt <= 0 && busy) { w.bolt = fresh('weather') ? 1.7 : w.act === 1 ? 4.2 : 8; const at = rng.chance(0.55) ? me : rng.pick(w.foes.length ? w.foes : [me]); w.zones.push({ k: 'bolt', x: at.x + rng.range(-1.5, 1.5), y: at.y + rng.range(-1.5, 1.5), r: 1.55, t: 0, life: 1.05 }); } }
@@ -119,10 +121,10 @@ export function hazards(w, c) {
   // the DJ: lanes light up on the beat, then they're hot
   if (R.dj && w.act >= 2) {
     w.beat += dt * 2.1; w.lanes ??= []; w.nextLane = (w.nextLane ?? 1) - dt;
-    if (w.nextLane <= 0 && busy) { const hot = fresh('dj'); w.nextLane = hot ? 1.9 : w.act === 2 ? 4.4 : 8; const v = rng.chance(0.55), n = v ? 11 : 7, some = rng.shuffle([...Array(n).keys()]).slice(0, hot ? (v ? 4 : 3) : v ? 3 : 2); for (const i of some) w.lanes.push({ v, at: v ? -W + (i + 0.5) * (2 * W / n) : -H + (i + 0.5) * (2 * H / n), w: v ? 2 * W / n : 2 * H / n, t: 0 }); say('lanes', { n: some.length }); }
+    if (w.nextLane <= 0 && busy) { const hot = fresh('dj'); w.nextLane = hot ? 1.9 : w.act === 2 ? 4.4 : 8; const v = rng.chance(0.55), n = v ? 11 : 7, some = rng.shuffle([...Array(n).keys()]).slice(0, hot ? (v ? 4 : 3) : v ? 3 : 2); for (const i of some) w.lanes.push({ v, at: v ? -w.W + (i + 0.5) * (2 * w.W / n) : -w.H + (i + 0.5) * (2 * w.H / n), w: v ? 2 * w.W / n : 2 * w.H / n, t: 0 }); say('lanes', { n: some.length }); }
     for (const l of w.lanes) { const was = l.t; l.t += dt; const on = l.t > 1.15 && l.t < 1.5; if (was <= 1.15 && l.t > 1.15) { if (!w.lanes.some((q) => q !== l && q.said === w.pt)) say('drop', {}); l.said = w.pt; for (const f of w.foes) if (abs((l.v ? f.x : f.y) - l.at) < l.w / 2 && !KINDS[f.k].boss) hurtFoe(w, c, f, 3, 0, 0, 'light'); } if (on && abs((l.v ? me.x : me.y) - l.at) < l.w / 2 - 0.1) hurtMe(w, c, me.x + rng.range(-1, 1), me.y, 'light'); }
     w.lanes = w.lanes.filter((l) => l.t < 1.7);
   } else if (w.lanes?.length) w.lanes = [];
   // fireworks
-  if (R.fireworks) { w.fuse = (w.fuse ?? 1) - dt; if (w.fuse <= 0 && busy) { w.fuse = fresh('fireworks') ? 0.75 : w.act === 2 ? 3 : 4; const at = rng.chance(0.5) ? { x: me.x + me.vx * 0.5, y: me.y + me.vy * 0.5 } : { x: rng.range(-W, W), y: rng.range(-H, H) }; w.zones.push({ k: 'rocket', x: max(-W, min(W, at.x + rng.range(-2, 2))), y: max(-H, min(H, at.y + rng.range(-2, 2))), r: 1.9, t: 0, life: 1.25 }); say('launch', { x: at.x }); } }
+  if (R.fireworks) { w.fuse = (w.fuse ?? 1) - dt; if (w.fuse <= 0 && busy) { w.fuse = fresh('fireworks') ? 0.75 : w.act === 2 ? 3 : 4; const at = rng.chance(0.5) ? { x: me.x + me.vx * 0.5, y: me.y + me.vy * 0.5 } : { x: rng.range(-w.W, w.W), y: rng.range(-w.H, w.H) }; w.zones.push({ k: 'rocket', x: max(-w.W, min(w.W, at.x + rng.range(-2, 2))), y: max(-w.H, min(w.H, at.y + rng.range(-2, 2))), r: 1.9, t: 0, life: 1.25 }); say('launch', { x: at.x }); } }
 }

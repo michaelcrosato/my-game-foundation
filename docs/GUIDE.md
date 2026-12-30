@@ -92,7 +92,7 @@ talk:  { keys: ['KeyE'], pad: ['Pad3'], touch: { offered: true }, say: 'Talk' } 
 gas:   { keys: ['KeyW'], pad: ['Pad7'], touch: { auto: 'it drives itself', size: 'mid' }, say: 'Go' }   // the rules do it when seat.auto('gas'); the size is its button with touch help off
 spot:  { kind: 'point', mouse: true, pad: { by: 'step' }, touch: { tap: true }, say: 'Choose a square' }   // on a pad the action `step` does this job
 pick:  { keys: ['Mouse0', 'Enter'], pad: ['Pad0'], touch: { tap: true }, say: 'Pick' }        // a tap; also { swipe: 'up' }
-grip:  { keys: ['Mouse0'], pad: ['Pad7'], touch: { hold: true }, say: 'Hold' }                // a thumb anywhere on the glass. { hold: 'still' }: once it has rested there, so that a drag can turn the view
+grip:  { keys: ['Mouse0'], pad: ['Pad7'], touch: { hold: true }, say: 'Hold' }                // a thumb anywhere on the glass; with a `point` action it takes the pointer along, so things can be dragged. { hold: 'still' }: once it has rested there, so that a drag can turn the view
 pull:  { kind: 'stick', keys: 'Arrows', pad: 'left', mouse: 'pull', touch: 'pull', say: 'Pull' }   // how far that thumb, or the held mouse, has come from where it went down. The step that sees it let go still has it
 ```
 
@@ -131,6 +131,31 @@ export async function make(app, stage, tell) {
 - **3D that catches people out:** `PCFSoftShadowMap` is gone from r186 (use `PCFShadowMap` or `VSMShadowMap`); shadows leak at joints unless `material.shadowSide = THREE.DoubleSide`; three's `mx_worley_noise` crashes the software driver these tools draw with, though not a real card. On the shelf and in three.js, facing 0 looks along -z: `mesh.rotation.y = -face`.
 - On a slow card the base draws the 3D softer, down to half, and sharper again when there is room; the words stay sharp. `keepSharp: false` in game.js leaves the sharpness alone.
 - `app.settings.shake` (0 to 1) and `app.settings.flashes` (true or false) are the player's: respect them. `app.devices.seats[0].rumble(0.6, 0.3, 120)`.
+
+## Things that pile up
+
+`shelf/piles.js` moves loose things in two dimensions, from the side or from above. Its state is a part of your world, so a play with a heap in it is kept, replayed and tested like any other. Ten lines are a hand that builds a tower, with a mouse, a pad and a finger:
+
+```js
+import * as Piles from '../../shelf/piles.js';
+// actions: point: { kind: 'point', mouse: true, pad: 'left', touch: { tap: true } }, grip: { keys: ['Mouse0'], pad: ['Pad0'], touch: { hold: true } }
+export function begin() {
+  const pile = Piles.newPile(); Piles.add(pile, { line: [[0, 9], [16, 9]] });                                   // the ground, from left to right; y goes down
+  for (let i = 0; i < 8; i++) Piles.add(pile, { x: 2 + i * 1.6, y: 8, w: 1.4, h: 0.8, kind: 'crate' });
+  return { pile, hold: 0 };                                                                                     // ids, never the things themselves
+}
+export function step(w, { seats: [me], dt, say }) {
+  const { x, y } = me.point('point').at, held = Piles.joint(w.pile, w.hold), under = Piles.at(w.pile, x, y, { near: 0.4 });       // seat.project says where that is in the world
+  if (me.pressed('grip') && under) w.hold = Piles.grab(w.pile, under, under.x, under.y, { turn: 'level' }).id;
+  else if (held && me.down('grip')) { held.x = x; held.y = y; } else if (held) { Piles.cut(w.pile, held); w.hold = 0; }          // let go, and it flies on
+  for (const e of Piles.step(w.pile, dt, { gravity: 20 })) say(e.name, e);                                       // hit { a, b, speed, force }, landed, toppled, broke, rest
+}
+```
+
+- Draw each `b` of `pile.bodies` at `b.x`, `b.y`, turned by `b.a`; for smooth drawing `blend.keep(b.id, [b.x, b.y, b.a])`. A joint's two ends: `Piles.ends(pile, joint)`.
+- Things: `r`, `w` and `h`, `pts`, `parts`, `line`; `density`, `friction`, `bounce`, `fixed`, `belt`. Joints: `pin` (hinge, limits, motor), `rope`, `spring`, `wheel`, `grab`, `chain`; each may break: `{ breaks: 100 }`. Pushing: `push`, `blast`, `wind`, `moveTo` for lifts. Asking: `at`, `ray`, `within`, `touching`, `load`, `resting`.
+- From above: `Piles.step(pile, dt, { gravity: 0, grip: 10 })`, and `Piles.floor` for ice and belts.
+- 200 things awake take 0.8 ms a step on a server, so some 3 to 5 ms on a phone (worked out, not measured); sleeping ones nothing. `test/fixtures/piles-scenes.js` has a ragdoll, a car, a crane, a catapult and a rope bridge to copy; `node test/piles-film.mjs crane --frames 8` films one. `test/fixtures/stack` is the hand above as a whole toy.
 
 ## Screens
 

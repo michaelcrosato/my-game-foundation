@@ -1,5 +1,5 @@
 // A body that walks in 3D over a ground height and round solid shapes: upright boxes and posts, and steps it can climb.
-// Use it for first and third person on foot. For piles of loose things use Rapier. For vehicles use shelf/vehicle.js.
+// Use it for first and third person on foot. For piles of loose things use Rapier, or piles.js if two dimensions will do. For vehicles use shelf/vehicle.js.
 //   ground(x, z) -> height; solids: [{ x, z, r, top? }] posts and [{ x, z, hx, hz, turn?, top?, base? }] boxes, top = how high it reaches
 //   A solid that moves gives its speed, { vx, vy, vz }, and one whose top runs, like a belt, gives { belt: { x, z } }: both carry whoever stands on them.
 

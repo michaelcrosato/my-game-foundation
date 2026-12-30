@@ -15,6 +15,8 @@ import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
 import { lateBuilds } from './lib/late.mjs';
 import { differs } from './lib/goeson.mjs';
+import { watch, LOST, SIGHT } from './lib/eyes.mjs';
+import { groundOf, meanGround, groundLine, LARGE, LOUD } from './lib/ground.mjs';
 
 const args = readArgs(), id = args._[0], say = (o) => { console.log(o); };
 if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
@@ -47,11 +49,11 @@ if (!Object.keys(game.clips ?? {}).length) look('No clips: the title has no demo
 // ---- with a picture, each place in a process of its own, and the robots' plays beside them ----
 const places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 // a show draws the same world in every place, so each view and screen is drawn in one of them, dealt round; the words are looked at in all. The tv has the clips to draw
-const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places;
+const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places, grounds = [];
 const placed = [...places, ...(game.stage === 'three' && bots.able ? [MID] : [])].map((at) => new Promise((ok) => {
   const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', '--turn', dealt.indexOf(at), '--of', dealt.length, ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '', err = '', done = false;
-  p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) tell(...JSON.parse(l.slice(2))); });
+  p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) { const m = JSON.parse(l.slice(2)); if (m[0] === 'ground') grounds.push(m[1]); else tell(...m); } });
   p.stderr.on('data', (d) => { err += d; });
   p.on('close', (code, signal) => {
     if (!done) fail(`${at}: it crashed (${signal ?? code}).${signal === 'SIGSEGV' ? " The software graphics driver fell over: a shader it can't do, like mx_worley_noise." : ''} ${err.split('\n').filter((l) => /Error|at .*games/.test(l)).slice(0, 4).join(' | ')}`);
@@ -60,6 +62,7 @@ const placed = [...places, ...(game.stage === 'three' && bots.able ? [MID] : [])
 }));
 if (bots.able) await robots().catch((e) => fail(`The rules break: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
 await Promise.all(placed);
+if (grounds.length) { const g = meanGround(grounds); say(`the ground, in ${grounds.length} pictures of play: ${groundLine(g)}`); if (g.one >= LARGE && g.loud >= LOUD) look(`The ground is both large and loud: ${Math.round(g.one * 100)}% of the play is one colour, a ${g.name}, coloured ${g.loud.toFixed(3)}. Then what matters has nothing left to stand out with. Let the ground be the quietest thing in the picture, or give it things to look at.`); }
 const spread = found.filter((f) => f.where.length > f.first);
 if (spread.length) { say('\nAnd in more places than said above:'); for (const f of spread) say(told(f)); }
 const bad = found.filter((f) => f.kind === 'FAIL').length;
@@ -150,7 +153,7 @@ async function midPlay() {
 }
 
 async function onePlace(at) {
-  const place = PLACES[at], phone = place.device === 'touch', { env, app } = await openGame(id, place, { quiet: true });
+  const place = PLACES[at], phone = place.device === 'touch', { env, app } = await openGame(id, place, { quiet: true }), born = game.optionsFor?.(app) ?? {};
   const pane = app.pane; pane.log = [];
   // Drawing 3D is nearly all the work here, and one picture in each place is looked at. So frames go by quietly: the show draws, the
   // graphics card isn't asked. Now and then it is, since a fault in a shape, a material or a shader shows only then, but on a small canvas.
@@ -189,7 +192,7 @@ async function onePlace(at) {
       for (const t of words) if (t.full !== b.say && t.straight && Math.hypot(Math.max(t.x, Math.min(b.x, t.x + t.w)) - b.x, Math.max(t.y, Math.min(b.y, t.y + t.h)) - b.y) < b.r * 0.7 && !(Math.abs(t.x + t.w / 2 - b.x) < b.r && Math.abs(t.y + t.h / 2 - b.y) < b.r)) look(`${at}, ${where}: "${t.full.slice(0, 30)}" is under the "${b.name}" button.`);
     }
   };
-  for (const [i, v] of Object.keys(game.views ?? {}).entries()) { const draw = myTurn(); app.blind = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; }
+  for (const [i, v] of Object.keys(game.views ?? {}).entries()) { const draw = myTurn(); app.blind = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; if (draw && app.screen === 'play' && app.match) fs.writeSync(1, `\n@@${JSON.stringify(['ground', groundOf(await env.picture())])}\n`); }
   const shown = await env.picture(); errors('a drawn picture'); const px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
   for (let i = 0; i < px.length; i += 4 * 7) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
   if (hi - lo < 12) fail(`${at}: the picture is one flat colour. Nothing is being drawn, or there is no light.`);
@@ -294,9 +297,28 @@ async function onePlace(at) {
     }
     app.keeper.shown = null; home(); if (!leave(1)) return;
     const on = (people) => { if (!app.goOn()) { fail(`${at}: a kept play is there and can't be taken up again.`); return; } env.run(app, 10); if (app.screen === 'pause') app.resume(); env.run(app, 60); errors('a play taken up again'); if (app.match?.people !== people) fail(`${at}: a play for ${people} comes back for ${app.match?.people}.`); };
-    on(1); if (at === 'tv' && most > 1) { home(); if (leave(2)) on(2); }
+    on(1); if (at === 'tv' && (game.seats?.most ?? 1) > 1) { home(); if (leave(2)) on(2); }
   }
   const left = env.soundLog.live.size; if (left > 40) look(`${left} notes were started and never told to stop. A long play gets slower and louder: give each source a stop().`);
   if (at === 'tv' && !env.soundLog.made) look('The game never makes a sound.');
   if (app.sound.missing.size) look(`Things happen in silence: ${[...app.sound.missing].join(', ')}. Define a sound, or set heard: { ${[...app.sound.missing][0]}: null } if silence is meant.`);
+  await eyesOn(at, env, app, born).catch((e) => fail(`${at}, while robots play in the player's seat: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
 }
+
+/** Robots play once more, in the player's own seat and with nothing painted: does the picture keep them in it, and what lies over them? See lib/eyes.mjs. */
+async function eyesOn(at, env, app, options) {
+  const turn = ['laptop', 'phone-up', 'tv'].indexOf(at); if (turn < 0 || !game.bots?.able) return;
+  // Each screen has a seed of its own, so all of them together play three. When it has to be quick, late stands for able too: it is able, with a person's hands
+  const seen = ['able', 'late', 'clumsy'].filter((bot) => (bot === 'late' || game.bots[bot]) && !(args.quick && bot === 'able')), r = watch(env, app, { plays: seen.map((bot) => ({ bot, seed: turn + 1 })), seconds: args.quick ? 30 : 40, options });
+  if (!r.hero) { if (r.like) look(`show.js has no hero(), so nobody watches whether the picture loses the player. world.${r.like} plainly is one: return hero: () => (${game.stage === 'three' ? '{ x, y, z }), its place in the world' : '{ x, y }), its place on the screen in CSS pixels'}. (Seen through its own eyes, it needs none.)`); else tell('say', 'eyes: show.js has no hero(), so nobody watched whether the picture keeps the player in it.'); return; }
+  for (const { bot, seed, e } of r.errors) fail(`${at}, ${bot} plays seed ${seed}: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ')}`);
+  if (!r.of) { if (!r.errors.length) look('hero() in show.js never says where the player is while robots play.'); return; }
+  const part = (t) => { const v = (t / r.of) * 100; return `${v < 0.5 ? 0 : v < 9.5 ? v.toFixed(1) : v.toFixed(0)}%`; }, some = (o) => `${part(o.time)}${o.time > r.of * 0.005 ? ` (${names(o)})` : ''}`, names = (o, n = 2) => o.by.slice(0, n).filter(([, t], i) => !i || t > r.of * 0.005).map(([w, t]) => `${w} ${part(t)}`).join(', '), who = (l) => (l.bot === 'edges' ? 'as the pointer goes round the edges' : `${l.bot}, seed ${l.seed}`), [long] = r.lost, sudden = r.met.filter((m) => m.from && m.seen < SIGHT);
+  tell('say', `eyes, ${at}: ${r.plays} plays, ${clock(r.of)} in all. The player is outside the picture ${part(r.out)} of the time, right at its edge ${part(r.edge)}${long?.long > 0.3 ? `, ${long.long.toFixed(1)} s at the longest: node tools/shot.mjs ${id} --moment ${long.bot}/${long.seed}/${(long.t + Math.min(1.5, long.long / 2)).toFixed(1)} --at ${at}` : ''}. Words, trays or thumbs lie over them ${some(r.over)}, over the middle of the play ${some(r.amid)}.${r.threats ? ` ${r.met.length} foes came close, ${sudden.length} from outside with less than ${SIGHT} s in sight.` : ''}`);
+  for (const way of new Set(r.lost.filter((l) => l.long > LOST).map((l) => l.way))) { const l = r.lost.find((x) => x.way === way); fail(`The picture loses the player, ${way}. The camera has to go wherever hero() can go, or the place has to end where the picture does.`, `${at} ${l.long.toFixed(1)} s from ${l.t.toFixed(1)} s on, ${who(l)}`); }
+  if (r.edge > r.of * 0.15) look('The player is right at the edge of the picture a lot, where nothing can be seen coming.', `${at} ${part(r.edge)} of the time`);
+  if (r.over.time > r.of * 0.03) look('Words, trays or thumbs lie over the player. Give them a margin of their own, which the camera keeps clear of.', `${at} ${part(r.over.time)} of the time, ${names(r.over)}`);
+  if (r.amid.time > r.of * 0.1) look('Something stands on the glass in the middle of the play. Give it a margin of its own, or let it go sooner.', `${at} ${part(r.amid.time)} of the time, ${names(r.amid)}`);
+  if (r.met.length > 7 && sudden.length > r.met.length / 4) look('Many foes come from outside the picture with hardly any time to see them. Show more of where they come from, or announce them at that edge.', `${at} ${sudden.length} of ${r.met.length}, the first ${sudden[0].name}, ${who(sudden[0])}, ${sudden[0].t.toFixed(1)} s in`);
+}
+

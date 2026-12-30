@@ -46,7 +46,7 @@ export class Pegs {
   put(a, b, r) {
     if (this.n >= this.most) return -1; const m = this.m, o = this.n * 16; let x = b.x - a.x, y = b.y - a.y, z = b.z - a.z; const d = sqrt(x * x + y * y + z * z); if (d > 1e-6) { x /= d; y /= d; z /= d; } else { x = 0; y = 1; z = 0; }
     const u = Math.abs(y) < 0.99 ? [z, 0, -x] : [0, -z, y], n = 1 / (sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]) || 1), ux = u[0] * n, uy = u[1] * n, uz = u[2] * n, vx = y * uz - z * uy, vy = z * ux - x * uz, vz = x * uy - y * ux, h = (d + 2 * r) / 3;
-    m[o] = -vx * r; m[o + 1] = -vy * r; m[o + 2] = -vz * r; m[o + 3] = 0; m[o + 4] = x * h; m[o + 5] = y * h; m[o + 6] = z * h; m[o + 7] = 0; m[o + 8] = ux * r; m[o + 9] = uy * r; m[o + 10] = uz * r; m[o + 11] = 0; m[o + 12] = (a.x + b.x) / 2; m[o + 13] = (a.y + b.y) / 2; m[o + 14] = (a.z + b.z) / 2; m[o + 15] = 1; return this.n++;
+    m[o] = vx * r; m[o + 1] = vy * r; m[o + 2] = vz * r; m[o + 3] = 0; m[o + 4] = x * h; m[o + 5] = y * h; m[o + 6] = z * h; m[o + 7] = 0; m[o + 8] = ux * r; m[o + 9] = uy * r; m[o + 10] = uz * r; m[o + 11] = 0; m[o + 12] = (a.x + b.x) / 2; m[o + 13] = (a.y + b.y) / 2; m[o + 14] = (a.z + b.z) / 2; m[o + 15] = 1; return this.n++;
   }
   end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; }
 }

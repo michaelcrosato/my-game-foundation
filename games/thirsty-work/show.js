@@ -103,18 +103,18 @@ export async function make(app, stage, tell) {
     const d = dice(l * 31 + 7), pos = groundGeo.attributes.position, bowl = (x, z) => { const q = hypot(x + HX - land.pond.x, z + HY - land.pond.y), r = land.pond.r; return -0.42 * (1 - clamp((q - r * 0.55) / (r * 0.75), 0, 1) ** 1.4); };
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), out = max(0, max(abs(x) - HX - 1, max(-z - HY - 0.5, (z - HY - 2) * 0.6))); pos.setY(i, bowl(x, z) + min(1, out / 7) * (sin(x * 0.31 + l) * cos(z * 0.27) * 0.7 + sin(x * 0.12 + z * 0.17) * 0.9) - (z > HY + 3 ? (z - HY - 3) * 0.12 : 0)); }
     pos.needsUpdate = true; groundGeo.computeVertexNormals();
-    tufts.length = 0; blooms = []; const f = F.tuft, g1 = rgb(look.grass), g2 = rgb(look.tip); f.start();
+    tufts.length = 0; blooms = []; const f = F.tuft, g1 = rgb(look.grass), g2 = rgb(look.tip); f.begin();
     for (let i = 0; i < 2900; i++) { const x = d() * W, y = d() * H, c = floor(y / CELL) * GW + floor(x / CELL), q = land.near[c]; if (q < 0.95 || hypot(x - land.pond.x, y - land.pond.y) < land.pond.r + 0.15) continue; const k = d(); tufts.push({ x, y, c, s: 0, v: 0, turn: d() * 6.3, big: R(0.7, 1.25) * (l === 1 ? 0.8 : 1), at: 0.3 + d() * 0.35, i: f.n }); f.add(x - HX, 0, y - HY, 0, 0.0001, 0.0001, 0.0001, mixN(g1[0], g2[0], k), mixN(g1[1], g2[1], k), mixN(g1[2], g2[2], k)); }
-    f.done(); f.mesh.visible = true;
-    F.flower.start(); for (let i = 0; i < 400; i++) { const x = d() * W, y = d() * H, c = floor(y / CELL) * GW + floor(x / CELL); if (land.near[c] < 0.95 || hypot(x - land.pond.x, y - land.pond.y) < land.pond.r + 0.2) continue; blooms.push({ x, y, c, s: 0, v: 0, turn: d() * 6.3, big: R(0.85, 1.5), at: 0.62 + d() * 0.35, i: F.flower.n }); F.flower.add(x - HX, 0, y - HY, 0, 0.0001, 0.0001, 0.0001, ...rgb(look.flowers[floor(d() * look.flowers.length)])); } F.flower.done();
-    for (const k of ['acacia', 'snag', 'baobab', 'butte', 'boulder', 'termite', 'bird', 'vent', 'magma']) F[k].start();
+    f.end();
+    F.flower.begin(); for (let i = 0; i < 400; i++) { const x = d() * W, y = d() * H, c = floor(y / CELL) * GW + floor(x / CELL); if (land.near[c] < 0.95 || hypot(x - land.pond.x, y - land.pond.y) < land.pond.r + 0.2) continue; blooms.push({ x, y, c, s: 0, v: 0, turn: d() * 6.3, big: R(0.85, 1.5), at: 0.62 + d() * 0.35, i: F.flower.n }); F.flower.add(x - HX, 0, y - HY, 0, 0.0001, 0.0001, 0.0001, ...rgb(look.flowers[floor(d() * look.flowers.length)])); } F.flower.end();
+    for (const k of ['acacia', 'snag', 'baobab', 'butte', 'boulder', 'termite', 'bird', 'vent', 'magma']) F[k].begin();
     const put = (k, x, z, s, sy = s) => F[k].add(x, -0.12, z, d() * 6.3, s, sy, s);
     if (l === 0) { for (const [x, z, s] of [[-12.6, -10.2, 1.15], [-6.4, -11.4, 1.0], [3.6, -11, 1.25], [10.8, -10.4, 1.05], [15.8, -8.4, 1.3], [-17.4, -5, 1.3], [17.2, 1.5, 1.1], [-17, 5.5, 1.2], [16.6, 8.6, 1.2], [-9, -17, 1.6], [7, -18, 1.8], [22, -15, 2], [-22, -14, 1.9], [0, -23, 2.1], [-15.6, 11.2, 1.0]]) put('acacia', x, z, s); for (const [x, z, s] of [[-14.6, -7.2, 1], [13.8, -9, 0.8], [15.4, 5, 0.9], [-2, -10.2, 0.75], [-15, 1.6, 0.8]]) put('termite', x, z, s); }
     if (l === 1) { for (const [x, z, s] of [[-13.2, -9.4, 1.4], [6.4, -10, 1.6], [15.6, 3, 1.2], [-15.6, 6.8, 1.4], [16.8, -7, 1.7], [-3, -13, 1.9]]) put('snag', x, z, s); for (let i = 0; i < 20; i++) { const a = i * 0.7, far = i < 11; put('bird', far ? -7.5 + cos(a * 3) * 3 + i * 1.3 : (i % 2 ? 15.4 : -15.6) + d() * 1.6, far ? -10.6 + sin(a * 2) * 1 : -4 + d() * 11, 0.8 + d() * 0.4); } }
     if (l === 2) { for (const [x, z, s, h] of [[-13, -11.4, 1.0, 1], [-6, -13, 1.3, 1.3], [2.6, -12.4, 1.0, 0.8], [9.4, -13.4, 1.6, 1.4], [16.8, -9.6, 1.2, 1.1], [-19, -5, 1.6, 1.2], [19.4, -2, 1.3, 1.1], [-19, 6, 1.3, 0.8], [-1, -22, 2.4, 2.2], [18, -20, 2.6, 2.4], [-18, -20, 2.3, 2]]) put('butte', x, z, s, s * h); for (const [x, z, s] of [[-1.4, -10.6, 1.0], [13, -10, 0.9], [-16.2, 1, 1.1], [16.4, 3, 1.0]]) put('baobab', x, z, s); }
     for (let i = 0; i < 46; i++) { const side = i % 4, x = side === 0 ? -HX - 1 - d() * 5 : side === 1 ? HX + 1 + d() * 5 : (d() - 0.5) * 36, z = side < 2 ? (d() - 0.5) * 24 : side === 2 ? -HY - 1 - d() * 5 : HY + 0.4 + d() * 1.6; const s = 0.2 + d() * d() * 0.75, c = l === 2 ? rgb('#8a2f20') : l === 1 ? rgb('#efe6f6') : rgb('#c98a4a'); F.boulder.add(x, -0.02, z, d() * 6, s, s * R(0.7, 1), s, ...c, 0.6); }
     for (const t of land.trails) { const p = t.pts[14]; F.magma.add(p[0] - HX, 0.02, p[1] - HY, 0, 1, 1, 1, 1, 0, 0.3); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + d() * 0.3, b = 0.7 + d() * 0.8; F.vent.add(p[0] - HX + cos(a) * 1.25, 0.08, p[1] - HY + sin(a) * 1.25, d() * 6, b, b * (0.8 + d() * 0.7), b); } }
-    for (const k of ['acacia', 'snag', 'baobab', 'butte', 'boulder', 'termite', 'bird', 'vent', 'magma']) F[k].done();
+    for (const k of ['acacia', 'snag', 'baobab', 'butte', 'boulder', 'termite', 'bird', 'vent', 'magma']) F[k].end();
     shown.fill(0); field.image.data.fill(0); field.needsUpdate = true; greenAll = 1;
   }
 
@@ -155,15 +155,15 @@ export async function make(app, stage, tell) {
     const soft = (i) => { const x = i % GW, l = x ? i - 1 : i, r = x < GW - 1 ? i + 1 : i, u = i >= GW ? -GW : 0, d = i < GW * GH - GW ? GW : 0; return G[i] * 0.3 + (G[l] + G[r] + G[i + u] + G[i + d]) * 0.115 + (G[l + u] + G[r + u] + G[l + d] + G[r + d]) * 0.06; };
     for (let i = 0; i < GW * GH; i++) { const a = shown[i * 2], b = shown[i * 2 + 1], na = a + (w.wet[i] - a) * k, nb = b + (soft(i) - b) * k; if (abs(na - a) + abs(nb - b) > 0.0005) { shown[i * 2] = na; shown[i * 2 + 1] = nb; data[i * 4] = na * 255; data[i * 4 + 1] = nb * 255; any = true; } } if (any) field.needsUpdate = true;
     const springs = (list, f, sink) => {
-      let moved = false; const o = f.o;
-      for (const t of list) { const g = shown[t.c * 2 + 1], to = g > t.at ? t.big * min(1, 0.55 + (g - t.at) * 1.3) : 0; if (greenAll) { t.s = to; t.v = 0; } else { if (abs(to - t.s) < 0.004 && abs(t.v) < 0.02) continue; t.v += ((to - t.s) * 150 - t.v * 13) * dt; t.s = max(0, t.s + t.v * dt); } moved = true; const s = max(0.0001, t.s); o.position.set(t.x - HX, sink, t.y - HY); o.rotation.set(0, t.turn, 0); o.scale.set(s, s, s); o.updateMatrix(); f.mesh.setMatrixAt(t.i, o.matrix); }
-      if (moved) f.mesh.instanceMatrix.needsUpdate = true;
+      let moved = false;
+      for (const t of list) { const g = shown[t.c * 2 + 1], to = g > t.at ? t.big * min(1, 0.55 + (g - t.at) * 1.3) : 0; if (greenAll) { t.s = to; t.v = 0; } else { if (abs(to - t.s) < 0.004 && abs(t.v) < 0.02) continue; t.v += ((to - t.s) * 150 - t.v * 13) * dt; t.s = max(0, t.s + t.v * dt); } moved = true; f.move(t.i, t.x - HX, sink, t.y - HY, t.turn, max(0.0001, t.s)); }
+      if (moved) f.end();
     };
     const d = min(dt, 1 / 30); dt = d; springs(tufts, F.tuft, -0.02); springs(blooms, F.flower, 0); greenAll = 0;
   }
 
   function drawPlants(w, dt) {
-    for (const k of ['berry', 'melon', 'arm', 'fruit', 'slap', 'paddle', 'fountain']) F[k].start();
+    for (const k of ['berry', 'melon', 'arm', 'fruit', 'slap', 'paddle', 'fountain']) F[k].begin();
     const straw = rgb('#c9a45a'), seen = new Set();
     for (const p of w.plants) {
       let v = vis.get(p.id); if (!v) vis.set(p.id, (v = { s: app.hurrying || w.posed ? 0.9 : 0.05, v: 0, aim: p.aim, bend: 0, bv: 0, dry: 0 })); seen.add(p.id);
@@ -180,12 +180,12 @@ export async function make(app, stage, tell) {
     }
     for (const id of vis.keys()) if (!seen.has(id)) vis.delete(id);
     // the fruit in the air
-    F.shot.start(); for (const s of w.shots) { const k = clamp((s.t + app.clock.left) / s.T, 0, 1), r = [1, 1, 1.25, 1.6][s.size], x = mixN(s.x0, s.x1, k) - HX, y = mixN(s.y0, s.y1, k) - HY; if (s.kind === 'berry') F.shot.add(x, mixN(0.75 * r, 0.5, k) + sin(k * PI) * 0.25, y, 0, r); else F.fruit.add(x, mixN(1.3, 0.2, k) + sin(k * PI) * 2.6, y, k * 5, [1, 0.72, 1, 1.35][s.size], undefined, undefined, 0, 0, 0, 0, k * 9); }
-    for (const k of ['berry', 'melon', 'arm', 'fruit', 'slap', 'paddle', 'fountain', 'shot']) F[k].done();
+    F.shot.begin(); for (const s of w.shots) { const k = clamp((s.t + app.clock.left) / s.T, 0, 1), r = [1, 1, 1.25, 1.6][s.size], x = mixN(s.x0, s.x1, k) - HX, y = mixN(s.y0, s.y1, k) - HY; if (s.kind === 'berry') F.shot.add(x, mixN(0.75 * r, 0.5, k) + sin(k * PI) * 0.25, y, 0, r); else F.fruit.add(x, mixN(1.3, 0.2, k) + sin(k * PI) * 2.6, y, k * 5, [1, 0.72, 1, 1.35][s.size], undefined, undefined, 0, 0, 0, 0, k * 9); }
+    for (const k of ['berry', 'melon', 'arm', 'fruit', 'slap', 'paddle', 'fountain', 'shot']) F[k].end();
   }
 
   function drawHot(w, alpha, dt) {
-    for (const k of ['coal', 'spark', 'clinker', 'moth', 'leech', 'furnace', 'door', 'wing']) F[k].start(); const seen = new Set();
+    for (const k of ['coal', 'spark', 'clinker', 'moth', 'leech', 'furnace', 'door', 'wing']) F[k].begin(); const seen = new Set();
     for (const h of w.hot) {
       seen.add(h.id); let v = hots.get(h.id); if (!v) hots.set(h.id, (v = { face: h.face, roll: 0, walk: h.id * 1.7, door: 0, up: 0 })); const [bx, by] = blend.at(h.id, alpha) ?? [h.x, h.y], x = bx - HX, y = by - HY, heat = clamp(h.hp / h.full, 0, 1), flash = max(0, 1 - (w.t - h.hit) / 0.09) * 0.45, sp = HOT[h.type].speed * (h.slow ? 0.6 : 1), born = min(1, (w.t - h.born) / 0.4 + 0.1);
       v.face = turnTo(h.face, v.face); v.face += (h.face - v.face) * ease(9, dt); const H = 0.35 + heat * 0.65;
@@ -200,7 +200,7 @@ export async function make(app, stage, tell) {
       if (h.slow && !app.hurrying && rnd() < dt * 5) fly('steam', bx, h.r + 0.6, by, { n: 1, speed: 0.4, up: 1.4, fall: -1.5, size: 0.2, life: 0.55, puff: true, grow: 0.6 });
     }
     for (const id of hots.keys()) if (!seen.has(id)) { hots.delete(id); blend.forget(id); }
-    for (const k of ['coal', 'spark', 'clinker', 'moth', 'leech', 'furnace', 'door', 'wing']) F[k].done();
+    for (const k of ['coal', 'spark', 'clinker', 'moth', 'leech', 'furnace', 'door', 'wing']) F[k].end();
   }
 
   function drawHerd(w, alpha, dt) {
@@ -230,26 +230,26 @@ export async function make(app, stage, tell) {
   }
 
   function drawBits(dt) {
-    F.bit.start(); F.puff.start();
+    F.bit.begin(); F.puff.begin();
     for (const b of bits) { b.t += dt; b.vh -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.h += b.vh * dt; if (b.puff) { b.vx *= exp(-3 * dt); b.vy *= exp(-3 * dt); } if (b.h < 0.03 && b.fall > 0) { b.h = 0.03; b.vh *= -0.25; b.vx *= 0.6; b.vy *= 0.6; b.t += dt * 2; } const k = b.t / b.life; if (k >= 1) { b.gone = true; continue; } const s = b.size * (b.puff ? sin(min(1, k * 1.15 + 0.12) * PI) ** 0.6 * (1 + b.grow * k) : (1 - k * k)); if (s > 0.004) (b.puff ? F.puff : F.bit).add(b.x - HX, b.h, b.y - HY, b.t * 3, s, s, s, ...b.color); }
-    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].gone) { bits[i] = bits.at(-1); bits.pop(); } F.bit.done(); F.puff.done();
+    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].gone) { bits[i] = bits.at(-1); bits.pop(); } F.bit.end(); F.puff.end();
   }
 
   function drawWeather(w, dt) {
     const posed = !!w.posed, part = w.rain ? 1 : posed ? 0 : (w.forever ? 0.15 : (w.wave + (w.phase === 'wave' ? 0.4 : 0)) / w.waves), to = w.rain ? 1.25 : part; cloudAt += (to - cloudAt) * (app.hurrying || posed ? 1 : ease(0.7, dt)); U.gloom.value = clamp(w.rain ? min(1, w.rain) - max(0, w.rain - 3.2) * 0.5 : part * 0.16, 0, 1); if (w.rain) U.gloom.value *= 0.62;
     U.lush.value = posed ? (w.won ? 1.2 : 0) : w.rain ? clamp((w.rain - 1.4) * 0.8, 0, 1.2) : 0;
     sun.intensity = look.power * (1 - U.gloom.value * 0.62); hemi.intensity = look.fill * (1 - U.gloom.value * 0.15);
-    F.cloud.start(); const white = rgb(look.cloud), dark = rgb('#4b566e'), k = clamp(cloudAt, 0, 1) * 0.75;
+    F.cloud.begin(); const white = rgb(look.cloud), dark = rgb('#4b566e'), k = clamp(cloudAt, 0, 1) * 0.75;
     if (posed) for (let i = 0; i < 26; i++) { const g = floor(i / 6), x = [-62, -26, 14, 52, -90][g] + (i % 6 - 2.5) * 6.4 + clock * 0.25, s = 6.5 - abs(i % 6 - 2.5) * 1.5; F.cloud.add(x, 21 + g % 2 * 7 + (i % 2) * 1.6, -120 - g * 6, i, s * 1.3, s, s, ...white); }
     else for (let i = 0; i < 30; i++) { const a = i * 2.399, r = sqrt(i) * 1.5, x = cos(a) * r * 2.3 + sin(clock * 0.1 + i) * 0.3, y = -13.5 - 5.2 * (1 - cloudAt) + sin(a) * r * 0.5 - cloudAt * 0.3, s = (1.5 + (i % 4) * 0.42) * (0.75 + cloudAt * 0.6) * (stage.w < stage.h ? 0.62 : 1); F.cloud.add(x * (0.55 + cloudAt * 0.65), 4.4 + (i % 3) * 0.5, y, i, s * 1.25, s * 0.85, s, mixN(white[0], dark[0], k), mixN(white[1], dark[1], k), mixN(white[2], dark[2], k)); }
-    F.cloud.done();
-    F.rain.start(); if (w.rain > 0.15) { const n = min(400, w.rain * 420) * (w.rain > 3.6 ? max(0, 1 - (w.rain - 3.6) / 1.4) : 1); for (let i = 0; i < n; i++) { const q = (i * 0.618 + clock * 2.1) % 1, x = ((i * 7.31) % 32) - 16, y = ((i * 3.77) % 24) - 12; F.rain.add(x + q * 0.8, 11 * (1 - q), y, 0, 1, 1, 1, 1, 1, 1, 0.2, 0, 0.08); if (!app.hurrying && q > 0.95 && rnd() < 0.05) fly('water', x + HX, 0.1, y + HY, { n: 2, speed: 1, up: 1.8, size: 0.06, life: 0.3 }); } } F.rain.done();
+    F.cloud.end();
+    F.rain.begin(); if (w.rain > 0.15) { const n = min(400, w.rain * 420) * (w.rain > 3.6 ? max(0, 1 - (w.rain - 3.6) / 1.4) : 1); for (let i = 0; i < n; i++) { const q = (i * 0.618 + clock * 2.1) % 1, x = ((i * 7.31) % 32) - 16, y = ((i * 3.77) % 24) - 12; F.rain.add(x + q * 0.8, 11 * (1 - q), y, 0, 1, 1, 1, 1, 1, 1, 0.2, 0, 0.08); if (!app.hurrying && q > 0.95 && rnd() < 0.05) fly('water', x + HX, 0.1, y + HY, { n: 2, speed: 1, up: 1.8, size: 0.06, life: 0.3 }); } } F.rain.end();
   }
 
   await tell('Laying out the plain', 0.7); lay(0);
   const world0 = stand(0, false); putCamera(world0, 0, true); drawField(world0, 0.02);
   await tell('Building the shaders', 0.82);
-  for (const f of Object.values(F)) if (!f.n) { f.start(); f.add(0, -50, 0, 0, 0.01); f.done(); }
+  for (const f of Object.values(F)) if (!f.n) { f.begin(); f.add(0, -50, 0, 0, 0.01); f.end(); }
   await stage.ready(scene, camera);
 
   let lastSize = '';
@@ -289,8 +289,8 @@ export async function make(app, stage, tell) {
       lay(w.level); if (posed && title !== w) greenAll = 1; title = posed ? w : null;
       if (posed) { vis.forEach((v, id) => id < 900 && vis.delete(id)); if (app.screen !== 'loading') w.t += dt; }
       const p = land.pond, r = pondR(w), full = r / p.r; this.pr = (this.pr ?? r) + (r - (this.pr ?? r)) * (app.hurrying || posed ? 1 : ease(5, dt)); pond.position.set(p.x - HX, -0.13 - (1 - full) * 0.2, p.y - HY); pond.scale.setScalar(this.pr);
-      F.pad.start(); for (let i = 0; i < 4; i++) { const q = [0.6, 2.2, 3.9, 5.2][i]; F.pad.add(p.x - HX + cos(q) * this.pr * 0.68, pond.position.y + 0.03, p.y - HY + sin(q) * this.pr * 0.68, q + sin(clock * 0.5 + i) * 0.2, [1.1, 0.8, 1, 0.7][i]); } F.pad.done();
-      F.seed.start(); for (const b of w.bits) { const up = 0.25 + abs(sin(b.t * 6)) * 0.35 * exp(-b.t * 1.2) + sin(clock * 4 + b.id) * 0.04; F.seed.add(b.x - HX, up, b.y - HY, clock * 2 + b.id, 1.15); } F.seed.done();
+      F.pad.begin(); for (let i = 0; i < 4; i++) { const q = [0.6, 2.2, 3.9, 5.2][i]; F.pad.add(p.x - HX + cos(q) * this.pr * 0.68, pond.position.y + 0.03, p.y - HY + sin(q) * this.pr * 0.68, q + sin(clock * 0.5 + i) * 0.2, [1.1, 0.8, 1, 0.7][i]); } F.pad.end();
+      F.seed.begin(); for (const b of w.bits) { const up = 0.25 + abs(sin(b.t * 6)) * 0.35 * exp(-b.t * 1.2) + sin(clock * 4 + b.id) * 0.04; F.seed.add(b.x - HX, up, b.y - HY, clock * 2 + b.id, 1.15); } F.seed.end();
       drawField(w, dt); drawPlants(w, dt); drawHot(w, alpha, dt); drawHerd(w, posed ? 1 : alpha, dt); drawWeather(w, dt); drawBits(dt); putCamera(w, dt, posed);
       app.devices.seats.forEach((s) => { s.project = project; });
       for (const q of this.notes) q.t += dt; this.notes = this.notes.filter((q) => q.t < q.life);

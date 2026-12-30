@@ -24,7 +24,7 @@ export async function rehearse(app, show) {
     Object.assign(app, { show: undefined, match: null, demo: null, rivals: null, ghost: null }); delete store.write; delete store.erase; sound.deaf = false;
   };
   const draw = (dt, all) => stage.building(() => show.draw(match?.world ?? null, 1, app, dt), all);
-  const start = (p) => { off(); match = new Match(game, app.clipSetup(p)); on(); p.set?.(match.world, match.ctx); const robots = app.allRobots(match, p.bot ?? 'able', p.seed); app.begin(match, robots, { ghost: p === plays[1] && game.ghost ? app.records.shade(app.clipSetup(p), 'idle', p) : null }); return robots; };
+  const start = (p) => { off(); match = new Match(game, app.clipSetup(p)); on(); p.set?.(match.world, match.ctx); const robots = app.allRobots(match, p.bot ?? 'able', p.seed); app.begin(match, robots, { ghost: p === plays[1] && game.ghost ? app.ledger.shade(app.clipSetup(p), 'idle', p) : null }); return robots; };
   /** Gives the page a frame now and then, and says whether there is time for more. */
   const more = async () => { if (now() - slice > 40) { off(); await app.tell(say, part + (1 - part) * Math.min(1, 1 - (end - now()) / 1000)); on(); slice = now(); } return now() < until; };
   const play = async () => {

@@ -1,10 +1,13 @@
 // Faults the first four builders ran into, kept from coming back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { standIn } from '../tools/lib/stand-in.mjs';
 import { App } from '../base/app.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
 import { playOut, Match } from '../base/match.js';
+import { ROOT } from '../tools/lib/open.mjs';
 import bare from './fixtures/bare.js';
 
 const open = async (game, o = {}) => { const env = await standIn({ w: 1280, h: 720, ...o }); const app = new App(game, { env, root: env.root }); app.byHand = true; await app.open(); return { env, app }; };
@@ -104,4 +107,10 @@ test('a browser with WebGPU but no graphics card says what the game needs, not t
   const app = new App({ ...bare, stage: 'three', show: () => ({ draw() {} }) }, { env, root: env.root }); app.byHand = true;
   const warn = console.warn, error = console.error; console.warn = console.error = () => {}; try { await app.open(); } finally { console.warn = warn; console.error = error; }
   assert.equal(app.screen, 'cannot'); assert.match(app.data.why, /needs WebGPU/); assert.doesNotMatch(app.data.why, /could not start/);
+});
+test('no game keeps something of its own on the app under a name that the base uses for something else', () => {
+  // the base's record book was app.records for a day, and Thirsty Work kept its own under that name: its end screen broke
+  const own = new Set([...Object.keys(new App(bare, { env: { document: { body: {}, getElementById: () => null } }, root: {} })), ...Object.getOwnPropertyNames(App.prototype)]), meant = new Set(['data', 'match', 'sharp']), dir = path.join(ROOT, 'games'), clash = [];
+  for (const file of fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.js'))) for (const [, name] of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/\bapp\.(\w+)\s*(?:\?\?=|\|\|=|=(?![=>]))/g)) if (own.has(name) && !meant.has(name)) clash.push(`${file}: app.${name}`);
+  assert.deepEqual(clash, []);
 });

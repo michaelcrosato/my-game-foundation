@@ -157,7 +157,7 @@ export async function make(app, stage, tell) {
     settle() { if (st) { st.still = 0; st.shake = 0; } app.clock.scale = 1; },
   };
   function tick(x, seen) { const ev = x.m.step([x.bot.intent(x.m)]); if (seen) for (const e of ev) on[e.name]?.(e); else for (const e of ev) if (e.name === 'storey') st.thaw[e.storey - 1] = { x: x.m.world.k.d, t: 0 }; stepped(x.m.world, false); }
-  const old = app.store.load('best', 1); if (old) { for (const cold in old) app.records.take({ cold: +cold }, { time: old[cold] }); app.store.erase('best'); }       // from before the base kept the bests
+  const old = app.store.load('best', 1); if (old) { for (const cold in old) app.ledger.take({ cold: +cold }, { time: old[cold] }); app.store.erase('best'); }       // from before the base kept the bests
   await tell('Lighting the hob', 0.9);
   return api;
 }

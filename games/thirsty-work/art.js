@@ -1,5 +1,6 @@
 // Shapes: everything on the plain, made of smooth bodies joined into one mesh a kind, and flocks that draw many at once.
 import { W, H, GW, GH, landOf } from './levels.js';
+import { Flock as Many, beat } from '../../shelf/flock.js';
 
 let THREE, TSL, M4, V3;
 export function useThree(stage) { THREE = stage.THREE; TSL = stage.TSL; M4 = THREE.Matrix4; V3 = THREE.Vector3; }
@@ -49,12 +50,10 @@ export function leaf(len, wide, up, droop, round = 0.5) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-/** Many of one shape in one go. tint: r g b and how much of it. */
-export class Flock {
-  constructor(scene, geo, most, { rough = 0.75, shadow = true, glow = null, sway = 0, both = false, flat = false, mul = false, lit = 0, upright = false } = {}) {
-    const { attribute, mix, vec3, positionLocal, time, sin, float, texture, uniform } = TSL;
-    this.most = most; this.n = 0; this.tint = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); this.tint.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('tint', this.tint);
-    const mat = new THREE.MeshStandardNodeMaterial({ roughness: rough, metalness: 0, side: both ? THREE.DoubleSide : THREE.FrontSide }), tint = attribute('tint', 'vec4'), base = attribute('color', 'vec3');
+/** The shelf's flock in this game's paint. tint: r g b and how much of it. */
+export class Flock extends Many {
+  constructor(scene, shape, most, { rough = 0.75, shadow = true, glow = null, sway = 0, both = false, mul = false, lit = 0, upright = false } = {}) {
+    const { attribute, mix, vec3, positionLocal, time, texture } = TSL, mat = new THREE.MeshStandardNodeMaterial({ roughness: rough, metalness: 0, side: both ? THREE.DoubleSide : THREE.FrontSide }), tint = attribute('tint', 'vec4'), base = attribute('color', 'vec3');
     if (glow) {                                              // hot things: r is the heat, g a flash, b a number of its own
       const line = texture(glow, positionLocal.xy.mul(0.62).add(positionLocal.zz.mul(vec3(0.31, 0.17, 0).xy)).add(tint.b)).r, m = attribute('mask', 'float');
       mat.colorNode = mix(mix(vec3(0.10, 0.13, 0.19), base, tint.r), vec3(1, 1, 1), tint.g.mul(0.75));
@@ -63,16 +62,11 @@ export class Flock {
     } else mat.colorNode = mul ? base.mul(tint.rgb) : mix(base, tint.rgb, tint.a);
     if (upright) mat.normalNode = TSL.transformNormalToView(vec3(0, 1, 0));
     if (lit) mat.emissiveNode = mat.colorNode.mul(lit);
-    if (sway) { const k = positionLocal.y.max(0).mul(sway), at = tint.a.mul(0).add(TSL.instanceIndex.toFloat().mul(1.7)); mat.positionNode = positionLocal.add(vec3(sin(time.mul(1.9).add(at)).mul(k), 0, sin(time.mul(1.4).add(at)).mul(k).mul(0.6))); }
-    this.mesh = new THREE.InstancedMesh(geo, mat, most); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.mesh.receiveShadow = !flat; this.mesh.count = 0; scene.add(this.mesh);
-    this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ';
+    if (sway) { const k = positionLocal.y.max(0).mul(sway); mat.positionNode = positionLocal.add(vec3(beat(TSL, time, 1.9).mul(k), 0, beat(TSL, time, 1.4).mul(k).mul(0.6))); }
+    super(THREE, shape, mat, most, { tint: 4, shadow, catches: true }); scene.add(this.mesh);
   }
-  start() { this.n = 0; }
-  /** Adds one: place, turn, size, tint. */
-  add(x, y, z, ry, sx, sy = sx, sz = sx, r = 0, g = 0, b = 0, a = 0, rx = 0, rz = 0) {
-    if (this.n >= this.most) return; const o = this.o; o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); this.mesh.setMatrixAt(this.n, o.matrix); this.tint.setXYZW(this.n, r, g, b, a); this.n++;
-  }
-  done() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.tint.needsUpdate = true; this.mesh.visible = this.n > 0; }
+  /** Adds one: place, turn, size, tint, and how it leans. */
+  add(x, y, z, ry, sx, sy = sx, sz = sx, r = 0, g = 0, b = 0, a = 0, rx = 0, rz = 0) { this.put(x, y, z, ry, sx, sy, sz, rx, rz, r, g, b, a); }
 }
 
 /** A tile of cracks: r the lines, g a tone for each plate, b grain. sides 0 for mud, 1 for the honeycomb of a salt pan. */

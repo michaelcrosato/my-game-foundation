@@ -81,7 +81,7 @@ test('a game that names no bests has its score, and bests.by says what tells lev
   const by = { ...race, bests: { by: ['size'], jumps: 'high' }, ghost: undefined }, b = await visit(by); b.app.play({ options: { size: 2, sum: 17 } }); run(b, 1, 2); assert.equal(b.app.best({ size: 2 }).jumps, 2); assert.equal(b.app.best({ size: 2, sum: 90 }).jumps, 2); await assert.rejects(visit({ ...race, ghost: 'flies' }), /no such best/);
 });
 test('bests from an older save are taken in where they are better', async () => {
-  const { app } = await visit(race); app.records.take({ size: 2 }, { time: 12, jumps: 4, wins: 9 }); app.records.take({ size: 2 }, { time: 13, jumps: 5 }); assert.deepEqual(app.best({ size: 2 }), { plays: 0, time: 12, jumps: 5 });
+  const { app } = await visit(race); app.ledger.take({ size: 2 }, { time: 12, jumps: 4, wins: 9 }); app.ledger.take({ size: 2 }, { time: 13, jumps: 5 }); assert.deepEqual(app.best({ size: 2 }), { plays: 0, time: 12, jumps: 5 });
 });
 test('the demo, a view, a robot at the controls and a play with other numbers beat nobody', async () => {
   const v = await visit(race), { env, app } = v; app.startDemo(); env.run(app, 200); app.endDemo(); await app.openView('over'); assert.deepEqual(app.beat, {}); app.play({}); env.__game.robot('able'); env.run(app, 400); assert.equal(app.screen, 'over'); assert.equal(app.best().plays, 0);
@@ -130,7 +130,7 @@ test('options of any kind come through a link, and a link that is broken, foreig
   const game = { ...race, tries: [{ have: ['forks'], word: 'x', none: null }] }, a = await visit(game), options = { have: ['a/b', 'c&d=ü'], word: '12', hard: true, none: 3 }, url = a.app.link({ seed: 'été', options }), b = await visit(game, { hash: url.slice(url.indexOf('#')) }); assert.equal(b.app.asked.seed, 'été'); assert.deepEqual(b.app.asked.options, options);
   const mean = { ...game, step(w, c) { if (c.options.size > 50) w.a.b.c = 1; if (c.options.size > 40) w.at = NaN; race.step(w, c); } };
   for (const hash of ['#', '#hello', '#/', '#/%E0%A4%A', '#/5/size=big', '#/5/size', '#/5/cheat=1', '#/5/__proto__=1', '#/5/size=99', '#/5/size=45', `#/${'x'.repeat(65)}`, `#/5/${'x'.repeat(30000)}`, '#/5/have=3']) { const v = await visit(mean, { hash }); assert.equal(v.app.asked, null, hash.slice(0, 40)); assert.equal(v.app.screen, 'title'); assert.deepEqual(v.app.errors, []); }
-  for (const hash of ['#/5//deadbeef/AAAA', `#/5//${b.app.records.stamp}/AAAA`, '#/5/size=1/a/b/c/d/e']) { const v = await visit(game, { hash }); assert.equal(v.app.asked.ghost, null); assert.equal(v.app.asked.seed, '5', 'the challenge is still one'); }
+  for (const hash of ['#/5//deadbeef/AAAA', `#/5//${b.app.ledger.stamp}/AAAA`, '#/5/size=1/a/b/c/d/e']) { const v = await visit(game, { hash }); assert.equal(v.app.asked.ghost, null); assert.equal(v.app.asked.seed, '5', 'the challenge is still one'); }
 });
 test('a ghost goes along when it is short enough, runs until it is beaten, and its time is known on the title', async () => {
   const a = await visit(race); a.app.play({}); run(a, 0.8, 4); const time = a.app.data.seconds, url = a.app.link({ ghost: true }); assert.ok(url.length < 300, `${url.length} letters`); assert.ok(a.app.link({ ghost: true, most: 60 }).length < 60, 'too long: without');

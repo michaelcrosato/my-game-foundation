@@ -1,7 +1,7 @@
 // Draws the wedding and answers its events. It decides nothing. World x is right, world y is depth: (x, y) stands at (x, height, y).
 import { face } from './type/yeseva-one-400.js';
 import { makeKit, MODELS } from './models.js';
-import { Flock } from './flock.js';
+import { Flock, beat } from '../../shelf/flock.js';
 import { Petals } from './petals.js';
 import { sounds, Organ } from './sounds.js';
 import { KINDS } from './heap.js';
@@ -20,7 +20,7 @@ const LIGHT = [
 ];
 
 export async function make(app, stage, tell) {
-  const { THREE, TSL, renderer } = stage, { uniform, attribute, positionLocal, positionWorld, instanceIndex, vec3, vec2, float, color, mix, step, fract, smoothstep, mx_noise_float, length, abs: tabs, sin: tsin, max: tmax } = TSL;
+  const { THREE, TSL, renderer } = stage, { uniform, attribute, positionLocal, positionWorld, vec3, vec2, float, color, mix, step, fract, smoothstep, mx_noise_float, length, abs: tabs, sin: tsin, max: tmax } = TSL;
   await tell('Ironing the dress', 0.05); await app.pane.useFace(face, 'serif'); app.pane.font = '"Yeseva One", Georgia, serif';
   sounds(app); const organ = new Organ(app);
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.02; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -32,7 +32,7 @@ export async function make(app, stage, tell) {
   // ---- what things are made of ----
   await tell('Mowing stripes', 0.15);
   const uT = uniform(0), uWet = uniform(0), uTint = uniform(C('#fff')), uDry = uniform(0);
-  const flap = attribute('flap', 'vec2'), wave = positionLocal.add(vec3(0, tsin(uT.mul(flap.y).add(float(instanceIndex).mul(1.7))).mul(flap.x), 0));
+  const flap = attribute('flap', 'vec2'), wave = positionLocal.add(vec3(0, beat(TSL, uT, flap.y).mul(flap.x), 0));
   const solid = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.72 }); solid.positionNode = wave;
   const still = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8 });
   const ghostly = new THREE.MeshStandardNodeMaterial({ vertexColors: false, color: '#9fd0ff', emissive: '#6aa8ff', emissiveIntensity: 0.55, transparent: true, opacity: 0.55, roughness: 0.4, depthWrite: false }); ghostly.positionNode = wave;
@@ -41,7 +41,8 @@ export async function make(app, stage, tell) {
   const paper = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, side: THREE.DoubleSide }), froth = new THREE.MeshStandardNodeMaterial({ color: '#fffaf0', roughness: 0.35, emissive: '#fff4dc', emissiveIntensity: 0.12 });
   const satin = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, emissive: '#fff2e2', emissiveIntensity: 0.1 });
   const { build } = makeKit(THREE), geo = {}; for (const k in MODELS) geo[k] = build(MODELS[k]);
-  const flocks = {}, flock = (name, g, mat, most, o) => (flocks[name] = new Flock(THREE, scene, g, mat, most, o));
+  const crowd = (into, g, mat, most, { shadow, get } = {}) => { const f = new Flock(THREE, g, mat, most, { front: 'x', shadow, catches: get }); into.add(f.mesh); return f; };      // everything here looks along x
+  const flocks = {}, flock = (name, g, mat, most, o) => (flocks[name] = crowd(scene, g, mat, most, o));
 
   // ---- the lawn, and what is round it ----
   const uW = uniform(14.6), uH = uniform(8.6);
@@ -56,7 +57,7 @@ export async function make(app, stage, tell) {
   const meadowMat = new THREE.MeshStandardNodeMaterial({ roughness: 1 }); { const p = positionWorld.xz; meadowMat.colorNode = mix(color('#557a49'), color('#7d9a5f'), mx_noise_float(p.mul(0.07)).mul(0.5).add(0.5)).mul(float(1).add(mx_noise_float(p.mul(2)).mul(0.12))).mul(uTint); }
   const meadow = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), meadowMat); meadow.rotation.x = -PI / 2; meadow.position.y = -0.14; meadow.receiveShadow = true; 
   const mesh = (g, m, x, y, z, ry = 0, s = 1, into = scene) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.rotation.y = ry; q.scale.setScalar(s); q.castShadow = q.receiveShadow = true; into.add(q); return q; };
-  const group = (g, list, mat = still, into = scene, shadow = true) => { const f = new Flock(THREE, into, g, mat, list.length, { shadow, get: true }); f.begin(); for (const l of list) f.put(...l); f.end(); return f; };
+  const group = (g, list, mat = still, into = scene, shadow = true) => { const f = crowd(into, g, mat, list.length, { shadow, get: true }); f.begin(); for (const l of list) f.put(...l); f.end(); return f; };
   /** One garden for each shape of lawn. Both are built behind the loading screen, and only one is ever in the picture. */
   const garden = ([W, H]) => {
     const all = new THREE.Group(), out = new THREE.Group(), slab = new THREE.Group(), LW = W + 6.5, LH = H + 5.5; scene.add(all); all.add(out, slab);
@@ -85,7 +86,7 @@ export async function make(app, stage, tell) {
 
   // ---- up there ----
   const sky = new THREE.Group(); scene.add(sky); { const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, toneMapped: false }), p = positionLocal.normalize(), a = mx_noise_float(p.mul(3)), neb = smoothstep(-0.1, 0.8, a); m.colorNode = mix(color('#050817'), color('#26235c'), neb).add(color('#8a3f63').mul(smoothstep(0.25, 0.9, mx_noise_float(p.mul(2.1).add(4)))).mul(0.4)); const s = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 20), m); sky.add(s);
-    const stars = new Flock(THREE, sky, bulbGeo, new THREE.MeshBasicNodeMaterial({ fog: false, toneMapped: false }), 700, { shadow: false }); stars.begin(); for (let i = 0; i < 700; i++) { const y = 1 - 2 * ((i + 0.5) / 700), r = Math.sqrt(1 - y * y), a = i * 2.39996 + sin(i * 91.7) * 0.4, k = 2 + ((i * 7919) % 100) / 100 * 9 * (i % 7 === 0 ? 1.7 : 0.7), w = (i * 31 % 10) / 10; stars.put(cos(a) * r * 450, y * 450, sin(a) * r * 450, 0, k, k, k, 0, 0, 0.8 + w * 0.2, 0.86, 1 - w * 0.25); } stars.end(); sky.visible = false; }
+    const stars = crowd(sky, bulbGeo, new THREE.MeshBasicNodeMaterial({ fog: false, toneMapped: false }), 700, { shadow: false }); stars.begin(); for (let i = 0; i < 700; i++) { const y = 1 - 2 * ((i + 0.5) / 700), r = Math.sqrt(1 - y * y), a = i * 2.39996 + sin(i * 91.7) * 0.4, k = 2 + ((i * 7919) % 100) / 100 * 9 * (i % 7 === 0 ? 1.7 : 0.7), w = (i * 31 % 10) / 10; stars.put(cos(a) * r * 450, y * 450, sin(a) * r * 450, 0, k, k, k, 0, 0, 0.8 + w * 0.2, 0.86, 1 - w * 0.25); } stars.end(); sky.visible = false; }
   const earth = (() => { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.75, fog: false }), p = positionLocal.normalize(), n = mx_noise_float(p.mul(2.4)).add(mx_noise_float(p.mul(6)).mul(0.4)), cl = mx_noise_float(p.mul(vec3(5, 9, 5))).add(mx_noise_float(p.mul(14)).mul(0.4)), land = smoothstep(0.08, 0.16, n); m.colorNode = mix(mix(color('#1450a8'), mix(color('#3f8a3c'), color('#c8a765'), smoothstep(0.2, 0.55, n)), land), color('#ffffff'), smoothstep(0.12, 0.42, cl).mul(0.92)); m.emissiveNode = mix(color('#0a2a66'), color('#1c3a22'), land).mul(0.5); const q = new THREE.Mesh(new THREE.SphereGeometry(95, 48, 32), m); q.position.set(-30, -185, -80); q.visible = false; scene.add(q); return q; })();
   const moon = new THREE.Group(); scene.add(moon); const moonMat = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, fog: false }), uMood = uniform(0); { const p = positionLocal, n = mx_noise_float(p.mul(0.5)), n2 = mx_noise_float(p.mul(1.7)); moonMat.colorNode = mix(mix(color('#e9dfbd'), color('#bdb08a'), smoothstep(0.0, 0.5, n).mul(0.8).add(n2.mul(0.2))), color('#e8653a'), uMood.mul(0.6)); moonMat.emissiveNode = mix(color('#3a3626'), color('#7a1c08'), uMood).mul(0.7); }
   const moonFace = {}; { const ball = new THREE.Mesh(new THREE.SphereGeometry(5.4, 48, 36), moonMat); ball.castShadow = false; moon.add(ball); const dark = new THREE.MeshStandardNodeMaterial({ color: '#2b2230', roughness: 1, fog: false }), white = new THREE.MeshStandardNodeMaterial({ color: '#fffdf2', roughness: 0.4, fog: false }), dent = new THREE.MeshStandardNodeMaterial({ color: '#a89a72', roughness: 1, fog: false }); const put = (g, m, x, y, r, s, name, into = moon) => { const q = new THREE.Mesh(g, m), l = Math.sqrt(max(0.1, 5.4 * 5.4 - x * x - y * y)); q.position.set(x, y, l * r); q.scale.set(...s); into.add(q); if (name) moonFace[name] = q; return q; }, sp = new THREE.SphereGeometry(1, 20, 14);

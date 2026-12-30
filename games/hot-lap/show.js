@@ -39,7 +39,7 @@ export async function make(app, stage, tell) {
 
   function stepped(world, first) {
     const dt = 1 / 60, k = world.k, F = frame();
-    if (first || !st) { st = fresh(); }
+    if (first || !st) { st = fresh(); for (let s = 0; s < world.storey; s++) st.thaw[s] = { x: k.d, t: 99 }; }      // a play that is taken up again: what had thawed is green
     st.k = k; st.t += dt; st.beat = (st.beat + dt * 2.6) % 1;
     blend.keep('k', [k.d, k.y], first);
     const want = hold(k.y - F.H * F.low + (k.steam ? 1.2 : k.vy < -8 ? -2.2 : 0), -F.under, STOREYS * STOREY + 12 - F.H);

@@ -7,8 +7,10 @@ export class Store {
     try { env.localStorage.setItem(this.key + '?', '1'); env.localStorage.removeItem(this.key + '?'); this.box = env.localStorage; } catch { this.box = null; }
   }
   get kept() { return !!this.box; }
-  read(name) { try { const t = this.box ? this.box.getItem(this.key + name) : this.memory.get(name); return t == null ? null : JSON.parse(t); } catch { return null; } }
-  write(name, value) { const t = JSON.stringify(value); this.memory.set(name, t); try { this.box?.setItem(this.key + name, t); } catch { return false; } return true; }
+  text(name) { return (this.box ? this.box.getItem(this.key + name) : this.memory.get(name)) ?? null; }
+  put(name, text) { this.memory.set(name, text); try { this.box?.setItem(this.key + name, text); } catch { return false; } return true; }
+  read(name) { try { return JSON.parse(this.text(name)); } catch { return null; } }
+  write(name, value) { return this.put(name, JSON.stringify(value)); }
   erase(name) { this.memory.delete(name); try { this.box?.removeItem(this.key + name); } catch { /* nothing to do */ } }
   /** @param {number} version @param {Record<number,(old:any)=>any>} [steps] steps[2] turns a version 1 save into version 2 */
   load(name, version, steps = {}) {

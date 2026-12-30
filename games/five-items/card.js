@@ -35,7 +35,7 @@ export class Card {
     if (r.items.length) p.keep = r.items[r.items.length - 1];
     if (r.daily) p.day = { day: r.day, best: Math.max(p.day?.day === r.day ? p.day.best : 0, r.score) };
     for (const s of STAMPS) if (!p.stamps[s.id] && s.did(r, p)) { p.stamps[s.id] = 1; fresh.push(s); }
-    this.save(); this.app.store.erase('trip');
+    this.save();
     return { fresh, record };
   }
 }

@@ -8,12 +8,13 @@ import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
 import { ROOT, gameDir, loadGame } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
+import { stampOf } from './lib/stamp.mjs';
 import { IMPORTS } from '../base/versions.js';
 const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/build.mjs <game> [--offline] [--out file.html] [--min]'); process.exit(1); }
 const dir = gameDir(id), game = await loadGame(id), outside = [...(args.offline && game.stage === 'three' ? [] : ['three', 'three/*']), ...(args.offline ? [] : ['@dimforge/rapier3d-compat'])];   // a flat game never opens three.js
 const code = await build({
-  stdin: { contents: `import { start } from ${JSON.stringify(path.join(ROOT, 'base/index.js'))};\nimport game from ${JSON.stringify(path.join(dir, 'game.js'))};\nstart(game);`, resolveDir: ROOT },
+  stdin: { contents: `import { start } from ${JSON.stringify(path.join(ROOT, 'base/index.js'))};\nimport game from ${JSON.stringify(path.join(dir, 'game.js'))};\nstart(game, { stamp: ${JSON.stringify(await stampOf(dir))} });`, resolveDir: ROOT },
   bundle: true, format: 'esm', target: 'es2022', write: false, external: outside, minify: !!args.min, legalComments: 'inline', nodePaths: [path.join(ROOT, 'node_modules')], logLevel: 'error',
   loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl', '.otf': 'dataurl', '.mp3': 'dataurl', '.ogg': 'dataurl', '.glb': 'binary', '.svg': 'text', '.txt': 'text' },
 });

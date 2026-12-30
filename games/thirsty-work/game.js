@@ -11,7 +11,7 @@ export default {
   stage: 'three',
   seats: { together: true, most: 2, dropIn: false },
   lasts: 560, linger: 5.2, goesOn: true,
-  options: { level: 0 },
+  options: { level: 0 }, keptAs: (world) => ({ wave: world.wave + 1 }),
   tries: [{ level: 1 }, { level: 2 }],
   actions: {
     move: { kind: 'stick', keys: 'WASD+Arrows', pad: 'left', touch: 'stick', say: 'Run' },
@@ -52,7 +52,7 @@ export default {
     leak: at('leak'), seed: at('seed'), strike: at('strike'), wave: 'wave', clear: 'clear', call: 'pick', new: null, open: 'open', shut: 'shut', sneak: at('sneak'), rain: 'rain', dry: 'dry',
   },
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 3, bot: 'able', seconds: 95 } },
     start: { seconds: 2, bot: 'idle' },
     busy: { seed: 3, bot: 'able', seconds: 95 },
     salt: { seed: 2, bot: 'able', seconds: 110, options: { level: 1 } },

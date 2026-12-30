@@ -12,7 +12,6 @@ export const has = (w, id) => w.items.reduce((s, it) => s + (it.id === id ? it.n
 
 // ---- the shop is built one department ahead ----------------------------------------------------------------------
 export function begin({ rng, n, options = {} }) {
-  if (options.saved) return JSON.parse(JSON.stringify(options.saved));
   const cart = CARTS[options.cart] ? options.cart : 'wonky', C = CARTS[cart];
   const w = {
     v: 1, room: 0, seq: 0, rooms: [], b: [], solids: [], zones: [], shots: [], stands: [], acc: 0,

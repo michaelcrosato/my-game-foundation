@@ -42,7 +42,9 @@ export class Match {
   }
   /** A short number for the whole world: two runs with the same seed and the same presses must give the same one. */
   hash() { return hashOf(this.game.hash ? this.game.hash(this.world) : this.world); }
-  save() { return JSON.parse(JSON.stringify({ seed: this.seed, tick: this.tick, rng: this.ctx.rng.save(), world: this.world, options: this.ctx.options, people: this.people })); }
+  /** All there is to write down. The world in it is the running one: save() gives a copy. */
+  plain() { return { seed: this.seed, tick: this.tick, rng: this.ctx.rng.save(), world: this.world, options: this.ctx.options, people: this.people }; }
+  save() { return JSON.parse(JSON.stringify(this.plain())); }
   static load(game, saved, numbers) {
     const m = new Match(game, { seed: saved.seed, options: saved.options, seats: saved.people, numbers });
     m.world = saved.world; m.tick = saved.tick; m.ctx.tick = saved.tick; m.ctx.t = saved.tick * m.ctx.dt; m.ctx.rng.load(saved.rng);
@@ -54,14 +56,14 @@ export function hashOf(value) {
   let h = 0x811c9dc5;
   const eat = (text) => { for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); };
   const seen = new Set();
-  (function walk(v) {
+  (function walk(v = null) {                               // undefined in a list comes out of JSON as null
     if (v === null || typeof v !== 'object') { eat(typeof v === 'function' ? 'f' : `${typeof v}${Object.is(v, -0) ? 0 : v}`); return; }
     if (seen.has(v)) { eat('again'); return; }
     seen.add(v);
     if (v instanceof Map) { eat('M'); for (const [k, x] of v) { walk(k); walk(x); } return; }
     if (v instanceof Set) { eat('S'); for (const x of v) walk(x); return; }
     if (Array.isArray(v) || ArrayBuffer.isView(v)) { eat(`[${v.length}`); for (let i = 0; i < v.length; i++) walk(v[i]); return; }
-    for (const k of Object.keys(v).sort()) { eat(k); walk(v[k]); }
+    for (const k of Object.keys(v).sort()) if (v[k] !== undefined) { eat(k); walk(v[k]); }                     // a key set to undefined is as good as none, and JSON drops it
   })(value);
   return (h >>> 0).toString(16).padStart(8, '0');
 }
@@ -86,6 +88,9 @@ export class Robot {
     this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx, actions: this.seat.actions, game: match.game }) ?? {});
     return this.seat.sample(match.ctx.dt);
   }
+  /** What it remembers, how its dice stand and what it holds down, to write beside a saved play; and back again. */
+  plain() { const s = this.seat; return { memory: this.memory, rng: this.rng.save(), buttons: [...s.buttons], steps: [...s.steps], pointer: s.pointer, wants: s.wants }; }
+  load({ memory, rng, buttons, steps, pointer, wants }) { this.memory = memory; this.rng.load(rng); Object.assign(this.seat, { buttons: new Map(buttons), steps: new Map(steps), pointer, wants }); }
 }
 
 /** Plain data again, all the way down: a world as it is now, to look at later. */

@@ -9,7 +9,7 @@ export default {
   id: 'hold-out-for-rain', title: 'Hold Out for Rain',
   stage: 'flat', seats: { most: 1 },
   lasts: 150, linger: 1.8, goesOn: true,
-  options: { field: 0 },
+  options: { field: 0 }, keeps: false,                      // a field is under a minute, and which ones are crossed is kept already
   tries: [{ field: 1 }, { field: 2 }, { field: 3 }, { field: 4 }, { field: 5 }],
   actions: {
     hold: { keys: ['Mouse0', 'Space'], pad: ['Pad0'], touch: { hold: true }, say: 'Hold, then let go' },

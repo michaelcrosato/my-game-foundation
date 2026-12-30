@@ -10,7 +10,7 @@ const aboard = (w) => { w.packT = 1; w.packN = 9; w.floor = 2.5; w.half = true; 
 export default {
   id: 'going-up', title: 'Going Up', stage: 'three',
   seats: { most: 1 }, lasts: 900, linger: 1.6, drawsTouch: true,
-  options: { start: 0 }, tries: [{ start: 1 }, { start: 3 }, { start: 5 }, { start: 7 }],
+  options: { start: 0 }, keptAs: (world) => ({ floor: Math.floor(world.floor) + 1, dept: world.d }), tries: [{ start: 1 }, { start: 3 }, { start: 5 }, { start: 7 }],
   actions: {
     move: { kind: 'stick', keys: 'WASD+Arrows', pad: 'left', touch: 'stick', say: 'Move' },
     aim: { kind: 'aim', mouse: true, pad: 'right', touch: 'stick', say: 'Aim and fire' },
@@ -28,7 +28,7 @@ export default {
   begin, step, bots, score: (r) => r.score,
   behind: 'behind',
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seconds: 200, bot: 'able', seed: 2 } },
     first: { seconds: 3.2, bot: 'able' },
     furniture: { seconds: 18, bot: 'able', seed: 2 },
     wardrobe: { seconds: 90, bot: 'able', seed: 2, until: (w) => w.big?.st === 'up' && w.big.t > 1.6 },

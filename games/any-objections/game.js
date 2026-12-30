@@ -26,6 +26,7 @@ export default {
   lasts: 1100, linger: 1.6, goesOn: false,
   options: { act: 0, have: [], first: false },
   tries: [midway(1, ['forks', 'toaster', 'blender', 'lights']), midway(2, ['forks', 'toaster', 'blender', 'lights', 'espresso', 'doves', 'magnum', 'casserole']), midway(3, ['forks', 'toaster', 'blender', 'lights', 'espresso', 'doves', 'magnum', 'casserole', 'trampoline', 'siphon', 'poppers', 'bowling'])],
+  keptAs: (world) => ({ act: world.act, heard: world.i }),
   optionsFor: (app) => ({ first: !app.store.load('book', 1)?.plays }),
   heap: { things, add },
   actions: {
@@ -44,7 +45,7 @@ export default {
   begin, step, bots,
   score: (r) => r.score,
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seconds: 200, bot: 'able' } },
     start: { seconds: 1.2 },
     words: { seconds: 4.2, bot: 'able', options: { first: true } },
     geese: { seconds: 9, bot: 'able', options: { first: true } },

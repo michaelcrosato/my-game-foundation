@@ -3,15 +3,20 @@ import { begin, step } from './rules.js';
 import { bots } from './robots.js';
 import { screens } from './screens.js';
 
-const KEEP = 1;                                             // the save's version
-export const saved = (app) => app.store.load('village', KEEP);
-export const keep = (app) => { const w = app.match?.world; if (w && !app.demo && !app.behind && !app.arriving && app.begun?.kept !== false && w.things.length) app.store.save('village', KEEP, w); };
+// The base keeps a winter that is still going on. When it has ended the base lets go of it, but the village is the player's: it is kept
+// here, with the stamp of the rules that made it, and dropped when they have changed.
+const KEEP = 2, live = (app) => app.kept?.village;
+const ended = (app) => { if (app.ended === undefined) { const k = app.store.load('village', KEEP); app.ended = k?.stamp === app.keeper.stamp ? k.w : null; } return app.ended; };
+/** The village on the title: the one that is being built, or else the one that was finished. */
+export const saved = (app) => live(app) ?? ended(app);
+export const goBack = (app) => (live(app) ? app.goOn({ paused: false }) : app.play({ options: { from: ended(app) } }));     // nothing here waits for a quick hand, so it needn't open paused
+export const letGo = (app) => { app.ended = null; app.store.erase('village'); };
 
 export default {
   id: 'snoring-hill', title: 'Snoring Hill', stage: 'three',
   seats: { most: 1 },
   lasts: 1500, linger: 0.5,
-  options: { coat: 0, from: null },
+  options: { coat: 0, from: null }, keptAs: (world) => (world.things.length ? { village: world } : {}),
   optionsFor: (app) => ({ tall: app.w / app.h < 1 }),
   hides: ['flashes'],
   actions: {
@@ -36,6 +41,7 @@ export default {
   hash: (w) => ({ ...w, view: null }),
   views: {
     title: { screen: 'title', match: false },
+    kept: { screen: 'title', kept: { seconds: 60, bot: 'able', seed: 3 } },
     start: { seconds: 4 },
     first: { seconds: 26, bot: 'able', seed: 3 },
     snowfall: { seconds: 400, bot: 'able', seed: 3, until: (w) => w.chapter === 1 && w.waiting.length && w.moved >= 8 },
@@ -51,6 +57,7 @@ export default {
   heard: { floor: 'floor', roof: 'roof', movein: 'movein', arrive: 'arrive', found: 'found', more: 'more', no: 'no', tool: 'tool', newtool: 'newtool', stretch: 'stretch', takedown: 'takedown', wake: 'wake', walk: null },
   drawsTouch: true,
   screens,
+  onScreen(screen, app) { if (screen === 'over' && app.real) { app.ended = app.match.world; app.store.save('village', KEEP, { stamp: app.keeper.stamp, w: app.ended }); } },
   page: { ground: '#dfe8f0', ink: '#4a2f22', first: 'Letting it snow', about: 'Build a village on a sleeping bear and keep him warm until spring.' },
   show: async (app, stage, tell) => (await import('./show.js')).make(app, stage, tell),
 };

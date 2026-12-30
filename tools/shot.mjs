@@ -1,6 +1,8 @@
 // Takes pictures of a game's named views, at a TV, a laptop and a phone held both ways, and puts them on one sheet.
-//   node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5] [--squint]
+//   node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5] [--squint] [--again]
 // --big also saves each picture whole. --film N takes eight frames across N seconds, to look at movement: the robot plays on.
+// --again puts each moment of play beside the same one saved and taken up again: apart from puffs and sparks they should be the same. What
+// differs was kept by the show from events; show.begin(world) has to be able to find it in a world that has gone on for a while.
 // --squint puts each picture beside itself without colour or detail: what still stands out is what a player sees first.
 // Every screen works as a view without being named in game.js: title, settings, controls, play, pause, over, lobby, loading and the game's own.
 import path from 'node:path';
@@ -49,6 +51,7 @@ for (const v of views) {
   if (app.screen !== 'play' || app.match?.tick < 45) { app.blind = true; env.run(app, 45); app.blind = false; }     // what a screen fades or slides in with has finished. In play it already has
   quietly(2); env.run(app, 1);
   if (args.film) { const n = 8, wait = Math.max(1, Math.round((+args.film * 60) / n)); for (let i = 0; i < n; i++) { if (i) { quietly(wait - 1); env.run(app, 1); } await keep(`${v}-${i}`); } } else await keep(v);
+  if (args.again && app.screen === 'play' && app.match && !app.match.result) { app.held = false; app.keeper.show(game.views?.[v] ?? { seconds: 3 }); if (app.goOn({ paused: false })) { app.held = true; quietly(45); env.run(app, 1); await keep(`${v}, taken up again`); } else { console.error(`${at} ${v}: this play can't be taken up again.`); process.exitCode = 1; } }
   env.time = Math.max(from, env.time); app.held = false;
   if (app.errors.length) { console.error(`${at} ${v}: ${app.errors[0].stack}`); process.exitCode = 1; app.errors.length = 0; }
 }

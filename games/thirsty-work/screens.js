@@ -8,14 +8,14 @@ const INK = '#3a1546', CREAM = '#fffdf2', YEL = '#ffe14a', AQUA = '#7fe4ff', RED
 let clock = 0;
 
 // ---- what is kept between plays ----
-const recordOf = (app, l) => (app.kept ??= app.store.load('places', 1) ?? {})[LEVELS[l].id] ?? {};
+const recordOf = (app, l) => (app.records ??= app.store.load('places', 1) ?? {})[LEVELS[l].id] ?? {};
 const openTo = (app) => { let n = 0; while (n < LEVELS.length - 1 && recordOf(app, n).won) n++; return n; };
 export const GOALS = [['won', 'Hold on till it rains'], ['full', 'Lose no more than 2 drops'], ['green', 'Turn a third of it green']];
 function keep(app, r) {
   if (!r || r.counted || app.demo) return; r.counted = true; const l = r.level, was = recordOf(app, l), now = { ...was };
   if (r.won) { now.won = true; if (r.pond >= r.most - 2) now.full = true; if (r.green >= LEVELS[l].green) now.green = true; now.score = max(was.score ?? 0, r.score); now.left = max(was.left ?? 0, r.pond); r.news = GOALS.map(([g]) => !!now[g] && !was[g]); }
   if (r.forever) { r.record = r.wave - 1 > (was.waves ?? 0); now.waves = max(was.waves ?? 0, r.wave - 1); }
-  app.kept[LEVELS[l].id] = now; app.store.save('places', 1, app.kept);
+  app.records[LEVELS[l].id] = now; app.store.save('places', 1, app.records);
 }
 
 // ---- drawing ----
@@ -82,8 +82,8 @@ export const screens = {
     clock += dt; app.show.clip = 0; const I = pane.inner, up = pane.place === 'phone-up', side = pane.place === 'phone-side', s = up ? min(I.w / 3.9, pane.h * 0.13) : side ? pane.h * 0.24 : min(pane.h * 0.215, pane.w * 0.13), n = openTo(app), all = LEVELS.every((_, l) => recordOf(app, l).won);
     if (up) shade(pane, 'bottom', 0.55, 0.62); else shade(pane, 'left', 0.55, 0.5);
     const at = nameSign(pane, app, up ? (pane.w - s * 3.95) / 2 : I.x - s * 0.1, up ? I.y + 6 : I.y + (side ? -4 : pane.h * 0.05), s, 0.62 + sin(clock * 0.5) * 0.16);
-    ui.begin('title', { first: 'play' });
-    const rows = [{ id: 'play', say: all ? 'Play' : n || recordOf(app, 0).won ? 'Go on' : 'Start', do: () => (all ? app.go('places') : begin(app, n)) }, { id: 'places', say: 'Places', do: () => app.go('places') }, { id: 'two', say: 'Two players', do: () => app.lobby() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
+    const K = app.kept; ui.begin('title', { first: K ? 'goon' : 'play' });
+    const rows = [...(K ? [{ id: 'goon', say: `Back to wave ${K.wave}${K.people > 1 ? ', both of you' : ''}`, do: () => app.goOn() }] : []), { id: 'play', say: K ? (side ? 'Start' : `Start in ${LEVELS[n].name}`) : all ? 'Play' : n || recordOf(app, 0).won ? 'Go on' : 'Start', do: () => (all && !K ? app.go('places') : begin(app, n)) }, { id: 'places', say: 'Places', do: () => app.go('places') }, { id: 'two', say: 'Two players', do: () => app.lobby() }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }];
     const size = side ? min(pane.size('body') * 1.1, pane.h * 0.055) : pane.size('body') * 1.25, tall = max(size * 1.7, pane.touch ? 44 : 0) + size * 0.17, top = up ? I.b - tall * rows.length - 34 : max(I.y + at.h + pane.h * 0.07, I.b - tall * rows.length - (app.wantsKey ? 44 : 8));
     if (side) { const c2 = I.x + pane.w * 0.02; menu(ui, pane, app, rows.slice(0, 3), c2, I.y + at.h + 2, 220, { size }); menu(ui, pane, app, rows.slice(3), c2 + 200, I.y + at.h + 2, 220, { size }); }
     else menu(ui, pane, app, rows, up ? pane.w / 2 : I.x, top, I.w, { size, align: up ? 'center' : 'left' });

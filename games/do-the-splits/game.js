@@ -9,7 +9,7 @@ export default {
   stage: 'three',
   seats: { most: 1, fill: 6, rivals: 'rival' },
   lasts: 240, linger: 2.6, goesOn: true,
-  options: { level: 0, feet: 'two', learn: false },
+  options: { level: 0, feet: 'two', learn: false }, keeps: false,     // a race is two minutes, and nobody wants the middle of one tomorrow
   optionsFor: (app) => ({ feet: app.touching ? 'two' : app.settings.feet, learn: tally.squeezes < 12 }),
   actions: {
     left: { kind: 'stick', keys: SIDE('KeyA', 'KeyD'), pad: 'left', touch: 'stick', say: 'Left foot' },

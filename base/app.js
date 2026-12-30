@@ -11,6 +11,7 @@ import { Pane } from './pane.js';
 import { Sharp } from './sharp.js';
 import { Sound } from './sound.js';
 import { Store, SETTINGS } from './store.js';
+import { Keeper } from './keep.js';
 import { plain, devScreen } from './plain.js';
 import { makeRng } from './rng.js';
 import { rehearse } from './rehearse.js';
@@ -18,7 +19,7 @@ import { rehearse } from './rehearse.js';
 const LEAD = 90;                                           // the last frames before a view's moment that are played as a player would see them
 
 export class App {
-  constructor(game, { env = globalThis, root = null } = {}) {
+  constructor(game, { env = globalThis, root = null, stamp = null } = {}) {
     this.game = game; this.env = env;
     const doc = env.document;
     this.root = root ?? doc.getElementById('game') ?? doc.body;
@@ -32,7 +33,7 @@ export class App {
     this.errors = []; this.plain = new Set(); this.notice = null;
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
-    this.sharp = 1; this.eyes = new Sharp(); this.hush = false;
+    this.sharp = 1; this.eyes = new Sharp(); this.hush = false; this.keeper = new Keeper(this, stamp);
     this.cold = !!env.__cold;                                // the tools that look at one moment build nothing ahead: they have no graphics card, and time to wait
   }
 
@@ -107,6 +108,7 @@ export class App {
     this.ui.leave(); this.screen = screen; this.data = data; this.still = 0;
     this.behind = screen === 'title' && !!this.game.behind && !!this.show;
     if (this.behind) this.playBehind();
+    if (screen === 'title') this.keeper.look();
     if (screen !== 'play') { this.devices.freeMouse(); for (const s of this.devices.seats) s.menusCaughtUp(); }
     this.game.onScreen?.(screen, this);
   }
@@ -114,17 +116,36 @@ export class App {
   playBehind() { const clip = this.game.clips?.[this.game.behind]; if (!clip) { this.behind = false; return; } const match = new Match(this.game, this.clipSetup(clip)); clip.set?.(match.world, match.ctx); this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); }
   /** Starts a new play. */
   play({ seed = this.newSeed(), options = {}, seats = null } = {}) {
-    this.demo = null; this.notice = null;
+    this.demo = null; this.notice = null; this.keeper.drop();
     this.devices.joining = this.devices.shared && !!this.game.seats?.dropIn;   // nobody joins half way unless the game says so
     const count = seats ?? (this.devices.shared ? this.devices.seats.length : 1);
     this.begun = { seed, options, seats: count }; this.stand = null;
     this.begin(new Match(this.game, { seed, options: { ...this.game.optionsFor?.(this), ...options }, seats: count, numbers: this.numbers }));
     this.go('play'); this.enter();
   }
+  /** What was kept of a play that stopped in the middle: { seconds, when, people, options, ...game.keptAs(world) }, or null. base/keep.js says when. */
+  get kept() { return (this.keeper.shown ?? this.keeper).about; }
+  /**
+   * Takes the kept play up again, where it was. It opens paused, on the game's own pause screen: someone who comes back after a minute or
+   * a week has to see where they were before anything moves, for as long as that takes them, and the buttons they forgot are on that screen.
+   * A count to three would be a look the base may not have, and too short for one of the two. A game in which nothing can go wrong
+   * meanwhile may say goOn({ paused: false }). False when there was nothing that could go on: then the title stays, without it.
+   */
+  goOn({ paused = true } = {}) {
+    const got = this.keeper.ready(), { devices } = this;
+    if (!got) { this.keeper.drop(); return false; }
+    const { match, robots, begun, offers } = got;
+    this.demo = this.stand = this.notice = null; this.begun = begun;
+    if (match.people > 1) devices.shareAgain(match.people, devices.seats[0].device); else if (devices.shared) devices.share(false);
+    this.begin(match, robots); this.real = true;
+    offers.forEach((list, i) => { for (const [action, words] of list) devices.seats[i]?.offer(action, words); });
+    if (paused) { devices.wantsMouse = false; this.ui.owner = null; this.go('pause'); } else this.resume();
+    return true;
+  }
   /** Several players on one screen: opens the lobby, where a press on any free device joins. */
   lobby() { this.devices.share(true, this.devices.seats[0].device); this.go('lobby'); }
   newSeed() { return this.search.get('seed') ?? String(Math.floor(this.env.performance.now() * 1000) % 1e9 + (this.plays = (this.plays ?? 0) + 1)); }
-  begin(match, robots = null) { this.match = match; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
+  begin(match, robots = null) { this.match = match; this.real = !robots; this.over = 0; this.eyes.rest(); this.rivals = robots ?? rivalsFor(this.game, match, match.seed); for (const s of this.devices.seats) s.offers.clear(); this.clock.rest(); this.clock.scale = 1; this.show?.begin?.(match.world, this); this.show?.stepped?.(match.world, true); }
   /** Another play with the same people and options. again(true) is the very same one: the same seed. */
   again(same = false) { this.play({ ...(same ? { seed: this.begun?.seed } : {}), options: this.begun?.options, seats: this.begun?.seats }); }
   /** Back into play: what closed the menu does nothing in the game, and the clock forgets the wait. */
@@ -136,10 +157,10 @@ export class App {
     if (mouse && kindOf(this.devices.seats[0].device) === 'keys') this.devices.takeMouse();
   }
   resume() { this.go('play'); this.enter(); }
-  pause(seat = null) { if (this.screen !== 'play' || this.demo) return; this.ui.owner = this.devices.shared ? seat : null; this.devices.wantsMouse = false; this.go('pause'); }
-  quit() { this.match = null; this.demo = null; this.devices.wantsMouse = false; this.ui.owner = null; if (this.devices.shared) this.devices.share(false); this.go('title'); }
+  pause(seat = null) { if (this.screen !== 'play' || this.demo) return; this.ui.owner = this.devices.shared ? seat : null; this.devices.wantsMouse = false; this.keeper.keep(); this.go('pause'); }
+  quit() { this.keeper.keep(); this.match = null; this.demo = null; this.devices.wantsMouse = false; this.ui.owner = null; if (this.devices.shared) this.devices.share(false); this.go('title'); }
   away(why, seat) {
-    if (why === 'hidden') this.sound.sleep(true);
+    if (why === 'hidden') { this.sound.sleep(true); if (this.screen !== 'play') this.keeper.keep(); }     // out of play, pausing does it
     if (this.demo) return;
     if (this.screen === 'play') {
       this.notice = why === 'controller' ? 'The controller was switched off or lost. Press a button on it to go on.' : null;
@@ -198,6 +219,7 @@ export class App {
     this.pace.push(seconds * 1000); if (this.pace.length > 120) this.pace.shift();
     this.devices.poll();
     const seat = this.devices.seats[0], playing = this.screen === 'play', touch = this.devices.touch;
+    this.keeper.tick(playing ? dt : 0);
     if (this.sound.asleep && !this.env.document.hidden) this.sound.sleep(false);
     const stirs = this.devices.seats.reduce((n, s) => n + s.stirs, 0);
     if (stirs !== this.stirs) { this.stirs = stirs; this.still = 0; if (this.demo && !this.demo.asked) this.endDemo(); } else this.still += dt;
@@ -318,7 +340,7 @@ export class App {
     const bare = ['title', 'settings', 'controls', 'lobby', 'play', 'pause', 'over', 'dev'].includes(name) || this.game.screens?.[name] ? { screen: name, match: ['play', 'pause', 'over', 'dev'].includes(name) } : null;
     const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
     if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys({ ...this.game.views, ...this.game.screens }).join(', ')}`);
-    this.demo = null; this.stand = null; this.errors.length = 0;
+    this.demo = null; this.stand = null; this.errors.length = 0; this.keeper.show(v.kept);
     const screen = v.screen ?? 'play', data = v.data ?? null;
     if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; this.go(screen, data); }
     else {
@@ -358,5 +380,5 @@ export class App {
   fullscreen() { const d = this.env.document; try { (d.fullscreenElement ? d.exitFullscreen() : this.root.requestFullscreen({ navigationUI: 'hide' }))?.catch?.(() => {}); } catch { /* the browser said no */ } }
 }
 
-/** Opens a game on the page. @returns {Promise<App>} */
+/** Opens a game on the page. `stamp` is the build's own, for the play it keeps. @returns {Promise<App>} */
 export const start = (game, where) => new App(game, where).open();

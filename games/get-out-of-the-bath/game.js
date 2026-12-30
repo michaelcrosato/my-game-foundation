@@ -10,7 +10,7 @@ const put = (s, u = 0) => (w) => { const q = at(s, u); Object.assign(w.me, { x: 
 export default {
   id: 'get-out-of-the-bath', title: 'Get Out of the Bath',
   stage: 'three', seats: { most: 1 }, lasts: 900, linger: 6.5, goesOn: true,
-  options: { from: 0, boiling: false },
+  options: { from: 0, boiling: false }, keptAs: (world) => ({ area: world.area }),
   actions: {
     move: { kind: 'stick', keys: 'WASD+Arrows', pad: 'left', touch: 'stick', say: 'Run' },
     look: { kind: 'look', mouse: true, pad: 'right', touch: 'drag', say: 'Look' },
@@ -22,7 +22,7 @@ export default {
   dev: AREAS.map((a, i) => ({ say: `Start at ${a.name}`, do: (app) => app.play({ options: { from: i } }) })),
   begin, step, bots, score: (r, play) => r.score ?? Math.round(play?.match?.world?.far ?? 0),
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seconds: 60, bot: 'able', seed: 2 } },
     start: { seconds: 1.2, seed: 3 },
     bowl: { seconds: 60, bot: 'able', seed: 3, until: (w) => w.fights[0].st === 1 && w.foes.some((f) => f.st === 'ball' && f.k === 'm'), set: put(40) },
     spring: { seconds: 60, bot: 'able', seed: 3, set: put(40), until: (w) => w.fights[0].st === 2 && w.fights[0].t > 0 && w.me.z < -62 },

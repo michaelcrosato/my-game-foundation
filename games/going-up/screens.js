@@ -73,8 +73,9 @@ export const screens = {
     // the list of floors
     const list = [], start = (d) => () => { app.play({ options: { start: d } }); }; const top = up || side ? p.reach : 7;
     for (let d = top; d >= 1; d--) list.push({ id: `f${d}`, say: d <= p.reach ? (d === 7 ? 'Above the roof' : DEPTS[d].name) : d === 7 ? 'The roof' : '. . .', n: d === 7 ? 'R' : d + 1, off: d > p.reach, d, do: start(d) });
+    const K = app.kept; if (K) list.push({ id: 'goon', say: 'Back aboard', sub: K.dept < 7 ? DEPTS[K.dept].name : 'Above the roof', n: K.floor, d: Math.min(7, K.dept), do: () => app.goOn(), main: true });   // the lift waits at its floor
     list.push({ id: 'play', say: 'Start', sub: 'Furniture', n: 1, d: 0, do: start(0), main: true }, { id: 'settings', say: 'Settings', do: () => go(app, 'settings', 'title') }, { id: 'controls', say: 'Buttons', do: () => go(app, 'controls', 'title') });
-    const phone = P !== 'far', rowH = phone ? 46 : clamp(h * 0.066, 34, 74), gap = phone ? 2 : 3, full = list.length * (rowH + gap) - gap, bw = up ? I.w : side ? w * 0.3 : clamp(w * 0.2, 230, 420), bx = up ? I.x : I.r - bw, room = up ? h * 0.42 : I.h, bh = Math.min(full, room), by = I.b - bh; ui.begin('title', { first: 'play' });
+    const phone = P !== 'far', rowH = phone ? 46 : clamp(h * 0.066, 34, 74), gap = phone ? 2 : 3, full = list.length * (rowH + gap) - gap, bw = up ? I.w : side ? w * 0.3 : clamp(w * 0.2, 230, 420), bx = up ? I.x : I.r - bw, room = up ? h * 0.42 : I.h, bh = Math.min(full, room), by = I.b - bh; ui.begin('title', { first: K ? 'goon' : 'play' });
     if (!up) { rect(ctx, bx - 14, by - 14, bw + 28, bh + 28, INK); ctx.strokeStyle = BRASS; ctx.lineWidth = 2; ctx.strokeRect(bx - 9, by - 9, bw + 18, bh + 18); }
     const size = pane.size('body') * (phone ? 1.3 : 1.35);
     ui.list(list, { x: bx, y: by, w: bw, h: bh, tall: rowH, gap }, (r, it, at) => {

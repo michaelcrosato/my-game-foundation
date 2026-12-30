@@ -45,7 +45,7 @@ export async function make(app, stage, tell) {
     V, keep, INKS, get L() { return L; },
     inks(world = app.match?.world) { return app.settings.paper === 'dark' ? { ...INKS[2], name: INKS[world?.act ?? 0].name } : INKS[world?.act ?? 0]; },
     lay() { return (L = layout(stage.w, stage.h, app.pane, app.settings.flipped && app.touching)); },
-    begin(world) { V.cityId++; cityOf = world.blocks; V.sky = { from: windAt(world, 0), to: windAt(world, 0), f: 1, run: 0 }; V.marks = []; V.angle.v = V.angle.to = world.way * Math.PI / 4; V.key.v = V.key.to = world.turns * 0.9; V.coins.v = V.coins.to = 0; V.grow = 1; },
+    begin(world) { V.cityId++; cityOf = world.blocks; V.sky = { from: windAt(world, world.beat), to: windAt(world, world.beat), f: 1, run: 0 }; V.marks = []; V.angle.v = V.angle.to = world.way * Math.PI / 4; V.key.v = V.key.to = world.turns * 0.9; V.coins.v = V.coins.to = world.earned; V.grow = 1; },
     /** The tools jump into the middle of a play. All that was still ringing from before has stopped by then. */
     settle() { const w = app.match?.world; V.marks = []; V.shake = 0; V.wipe = 0; V.grow = 1; for (const k of [V.angle, V.key, V.coins]) { k.v = k.to; k.s = 0; } if (w) { V.coins.v = V.coins.to = w.earned; V.angle.v = V.angle.to = w.way * Math.PI / 4; V.sky.from = V.sky.to = windAt(w, w.beat); V.sky.f = 1; } },
     on: {

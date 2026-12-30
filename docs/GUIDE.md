@@ -56,6 +56,7 @@ export default {
   tries: [{ size: 4 }, { size: 8 }],        // every other way to start that has to work: see Levels
   optionsFor: (app) => ({ tall: app.h > app.w }),   // what the screen or the settings decide, read once when a play begins
   losing: false,                            // a cosy game where nothing can be lost: a robot that hammers everything may get to the end
+  keptAs: (world) => ({ day: world.day }),  // your words for a play that was left in the middle; keeps: false when a play is a minute or two: see Stop and go on
   heap: { things: ['ice', 'bees'], add: (world, thing, ctx) => { ... } },   // what piles up in a play: see The heap
   hides: ['music', 'flashes'],              // settings of the base that would do nothing here
   actions, numbers, settings: [],           // settings: extra rows, like { id: 'names', say: 'Name tags', options: [...], start: true }
@@ -70,6 +71,14 @@ export default {
 **Levels** that are chosen by an option, `options: { level: 0 }`, need two more lines, or the tools only ever play the first. `tries: [{ level: 1 }, { level: 2 }]` names the others: the check has the able robot finish each, and `node tools/play.mjs <id> --with tries` plays them all with every robot (`--with level=0..5` for a run of them). And a view for each, `cave: { seconds: 20, bot: 'able', options: { level: 2 } }`: words and pictures are only checked where a view goes.
 
 **The heap** is everything that can come into play and stay: foes, gifts, rules, weathers. Give each a name in one list, keep what's in play in the world as names or `{ kind }`, and let the rules ask for them. `add` puts one into a world that has just begun; the tools use it to try each alone (which change nothing?) and dozens of piles at once (what breaks beside what?): `node tools/play.mjs <id> --heap`. How often something new turns up is read from the kinds in your events and your world, so name them: `say('hit', { kind: 'toothbrush' })`, `{ type: 'ghost' }`.
+
+**Stop and go on.** A phone locks, a tab is thrown away, a laptop is shut: the base keeps the running play and the next visit can take it up again, two people's play for two, computer players with what they remember. It is written down when the page is hidden or left, on pause, on leaving for the title, and every ten seconds unless that costs a frame; it goes when the play ends or a new one starts.
+
+- **You must:** offer it on your own title, first and with the focus on it: `app.kept` is null or `{ seconds, when, people, options, ...keptAs(world) }`, and `app.goOn()` takes it up, paused, so that they see where they were before anything moves (`goOn({ paused: false })` where nothing can go wrong meanwhile). The blank game shows how. Name a view for it, `kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }`. Or say `keeps: false`.
+- **You must:** keep the world plain data, and one thing in one place: a foe that is also `w.target` comes back as two. Use its id. A key set to `undefined` is fine. The check plays on beside a saved play and fails when they part.
+- **You must:** let `show.begin(world)` start in the middle: whatever the show counts or lays down from events (a score that rolls, ground that was burnt) it has to find in the world. `node tools/shot.mjs <id> <view> --again` puts both pictures side by side.
+- **You needn't** think of old saves. The build stamps rules.js and all it imports, and a play from other rules is dropped, as is one that is broken, too big (a million letters), or throws in the half second it is tried in secret. A new picture or sound drops nothing.
+- Something of your own that outlives a play, like a finished village, goes in `app.store`, with `app.keeper.stamp` beside it if it is a world.
 
 **Actions.** One list for every device; see `docs/CONTROLS.md` for which buttons.
 
@@ -105,7 +114,7 @@ export async function make(app, stage, tell) {
   await app.pane.useFace(face, 'serif');                   // one typeface, on purpose: node tools/font.mjs <id> <name> [weight]
   app.sound.define('thud', (ac, out, t, { pitch }) => { ... });   // shelf/synth.js has pieces
   return {
-    begin(world) {}, stepped(world, first) {},             // stepped: after each step, to keep places for smooth drawing
+    begin(world) {}, stepped(world, first) {},             // begin: a new play, or one that has gone on for ten minutes. stepped: after each step, to keep places for smooth drawing
     on: { hit(e, app) { ... } },                           // events from say()
     draw(world, alpha, app, dt) {},                        // world is null on the title before any play
     settle(app) {},                                        // for pictures, seldom needed: see below
@@ -141,7 +150,7 @@ title(ui, pane, app) {
 - `ui.item(id, x, y, w, h, { value, min, max, step })` is a slider, `{ value, options }` a list to turn; then `.changed` and `.value`. Also `ui.back`, `ui.tab`, `ui.swiped`.
 - `ui.list(rows, { x, y, w, h, tall, gap }, (row, it, at) => { ...draw one... })` for rows that may not all fit: it scrolls by focus, finger and wheel. Rows are `{ id, do(value), value, options, ... }`; it returns `{ from, to, count }`.
 - `pane.text(words, x, y, { size, weight, color, align, base, max, lines, edge })` fits, wraps and shrinks. `pane.size('small' | 'body' | 'big' | 'huge')`. `pane.place` is `far`, `phone-up` or `phone-side`: lay out for each.
-- `app.settingRows()` with `app.set(id, value)`; `app.controlRows()` with `app.rebind(name)`; `app.play()`, `.again()`, `.resume()`, `.quit()`, `.lobby()`, `.go(name, { from })`, `.fullscreen()`; `app.data` is what `go` passed, and the result on `over`; `app.notice` is a line to show on the pause screen.
+- `app.settingRows()` with `app.set(id, value)`; `app.controlRows()` with `app.rebind(name)`; `app.play()`, `.again()`, `.goOn()`, `.resume()`, `.quit()`, `.lobby()`, `.go(name, { from })`, `.fullscreen()`; `app.data` is what `go` passed, and the result on `over`; `app.notice` is a line to show on the pause screen.
 - Touch controls: set `drawsTouch: true` and draw `app.devices.touch.layout`: `sticks`, `buttons` `{ name, say, x, y, r, held }` and `pause`. Hits are already handled.
 - Prompts: `app.devices.seats[0].prompt('throw').text`.
 
@@ -155,7 +164,7 @@ title(ui, pane, app) {
 | `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
 | `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked. `--news`: when each new thing turned up. `--heap`: what piles up, tried alone and in piles |
 | `node tools/feel.mjs <id> [action] [--no-pictures] [--set speed=5]` | what a press does, measured: how soon the world, the screen and a sound answer, how it grows, overshoots and stops, what gets no answer. Curves in `out/<id>/feel.png`. In 3D it watches the camera too, and if show.js returns `hero: () => ({ x, y, z })`, whether it loses the player |
-| `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view |
+| `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view. `--again`: each moment beside the same one saved and taken up again |
 | `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known. In 3D also `built:`, what three.js still had to build in the first minute of play |
 | `node tools/hear.mjs <id> [--mix [clip or view or seconds]]` | the real sound with no speakers: each sound's shape and spectrogram, or all of it as a player hears it, .wav files, and what ears would complain about |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |

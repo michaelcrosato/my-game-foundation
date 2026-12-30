@@ -41,8 +41,8 @@ export const screens = {
   cannot(ui, pane, app) { const { ctx: c, w, h } = pane, I = pane.inner; c.fillStyle = '#8d8474'; c.fillRect(0, 0, w, h); pane.text(app.data?.why ?? 'It could not start.', I.x, h / 2, { color: INK, max: I.w, lines: 5 }); },
 
   title(ui, pane, app) {
-    ui.begin('title', { first: 'play' });
-    const list = [{ id: 'play', say: 'Play the computer', do: () => app.play({ options: { rivals: 3, skill: app.settings.skill } }) }];
+    const K = app.kept; ui.begin('title', { first: K ? 'goon' : 'play' });
+    const list = [...(K ? [{ id: 'goon', say: `Pick up the ${K.people > 1 ? 'needles' : 'needle'}: round ${K.round}`, do: () => app.goOn() }] : []), { id: 'play', say: 'Play the computer', do: () => app.play({ options: { rivals: 3, skill: app.settings.skill } }) }];
     if (!pane.touch) list.push({ id: 'together', say: 'Two to four people', do: () => app.lobby() });
     list.push({ id: 'skill', say: 'Computer', longest: 'gentle', value: app.settings.skill, options: LEVELS, show: (v) => LEVELS.find((l) => l.value === v)?.say, do: (v) => app.set('skill', v) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) });
     const top = hem(ui, pane, app, list), I = pane.inner, size = pane.size('small');

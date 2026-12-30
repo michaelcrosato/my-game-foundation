@@ -75,21 +75,22 @@ export const screens = {
   loading(ui, pane, app) { const { ctx: c, w, h } = pane, I = pane.inner; c.fillStyle = PINK; c.fillRect(0, 0, w, h); fog(pane, app); pane.text(app.loading.say, I.x, I.b - pane.size('body') * 2, { color: IRON, max: I.w }); wipe(c, I.x, I.b - pane.size('body') * 1.2, Math.max(8, I.w * app.loading.part), pane.size('body') * 0.7, IRON, 2); },
   title(ui, pane, app) {
     const { w, h, ctx: c } = pane, I = pane.inner, up = pane.place === 'phone-up' || h > w, t = (app.env.performance.now() / 1000) % 1000, night = nightOf(app), best = bestOf(app, night);
-    fog(pane, app, 0.76); ui.begin('title', { first: 'play' });
+    fog(pane, app, 0.76); const K = app.kept, about = K ? `Still warm: ${K.open} of ${K.of} valves open.` : best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.'; ui.begin('title', { first: K ? 'goon' : 'play' });
     const rows = [
-      { id: 'play', say: 'Run', big: true, do: () => { app.sound.play('press'); app.play({ options: { cold: night } }); } },
+      ...(K ? [{ id: 'goon', say: 'Run on', big: true, do: () => app.goOn() }] : []),
+      { id: 'play', say: K ? 'New run' : 'Run', big: !K, do: () => { app.sound.play('press'); app.play({ options: { cold: night } }); } },
       { id: 'night', say: 'How cold', value: night, options: NIGHTS, show: (v) => NIGHTS[v].say, do: (v) => { app.sound.play('press'); app.store.save('night', 1, v); } },
       { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) },
     ];
     const line = pane.size('small') * 1.35;
     if (up) {
       const s = Math.min(w * 0.405, h * 0.24); cut(pane, 'Hot', I.x, I.y + s * 0.95, s, t); cut(pane, 'Lap', I.x + s * 0.28, I.y + s * 1.83, s, t);
-      pane.text(best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.', I.x + 4, I.y + s * 2.35 + line, { size: 'body', color: IRON, max: I.w - 8, lines: 2 });
-      const tall = Math.max(50, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.x + I.w * 0.24, w: I.w * 0.76, y: I.b - tall * 4 - line * 1.6, h: tall * 4, right: true });
+      pane.text(about, I.x + 4, I.y + s * 2.35 + line, { size: 'body', color: IRON, max: I.w - 8, lines: 2 });
+      const tall = Math.max(50, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.x + I.w * 0.24, w: I.w * 0.76, y: I.b - tall * rows.length - line * 1.6, h: tall * rows.length, right: true });
     } else {
       const s = Math.min(h * 0.44, w * 0.27); cut(pane, 'Hot', I.x, I.b - s * 1.08, s, t); cut(pane, 'Lap', I.x + s * 0.34, I.b - s * 0.24, s, t);
-      const wide = Math.min(I.w * 0.36, pane.size('body') * 15), tall = Math.max(pane.touch ? 50 : 40, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.r - wide, w: wide, y: I.y + (pane.place === 'phone-side' ? 0 : I.h * 0.06), h: tall * 4 + 2, right: true });
-      pane.text(best ? `Warmest run: ${clock(best)}` : 'This lap’s steam is next lap’s road.', I.r, I.b - line * 1.35, { size: 'body', align: 'right', color: IRON, max: I.w * 0.42, lines: 2 });
+      const wide = Math.min(I.w * 0.36, pane.size('body') * 15), tall = Math.max(pane.touch ? 50 : 40, pane.size('body') * 2.05) + 6; choices(ui, pane, app, rows, { x: I.r - wide, w: wide, y: I.y + (pane.place === 'phone-side' ? 0 : I.h * 0.06), h: tall * rows.length + 2, right: true });
+      pane.text(about, I.r, I.b - line * 1.35, { size: 'body', align: 'right', color: IRON, max: I.w * 0.42, lines: 2 });
     }
     if (app.wantsKey && !pane.touch) pane.text('Press any key for sound: a controller can’t start it', up ? I.x : I.r, I.b, { size: 'small', align: up ? 'left' : 'right', color: WARN, max: I.w * (up ? 1 : 0.45) });
   },

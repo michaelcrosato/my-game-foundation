@@ -8,7 +8,7 @@ export default {
   stage: 'flat',
   seats: { most: 1 },
   lasts: 300, linger: 2.6, goesOn: true,
-  options: { cold: 0 },
+  options: { cold: 0 }, keptAs: (world) => ({ open: world.opened, of: world.valves.length }),
   actions: {
     steam: { keys: ['Space', 'Mouse0', 'KeyW', 'ArrowUp'], pad: ['Pad0', 'Pad7', 'Pad5', 'Pad2'], touch: { hold: true }, say: 'Whistle' },
   },
@@ -23,7 +23,7 @@ export default {
   begin, step, bots, score: (r) => r.score ?? 0,
   hides: ['lookSpeed', 'assists', 'flipped', 'flashes'],
   views: {
-    title: { screen: 'title', match: false },
+    title: { screen: 'title', match: false }, kept: { screen: 'title', kept: { seed: 3, bot: 'able', seconds: 80 } },
     start: { seed: 1, bot: 'able', seconds: 1.4 },
     ride: { seed: 1, bot: 'able', seconds: 60, until: (w) => w.k.on === 2 && w.rode > 14 && w.k.y > 3 },
     thaw: { seed: 3, bot: 'able', seconds: 200, until: (w) => w.storey === 1 },

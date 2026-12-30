@@ -38,19 +38,19 @@ export const screens = {
   },
 
   title(ui, pane, app) {
-    const S = app.look, p = app.card.p, F = foot(pane), trip = app.store.load('trip', 1), r = row(pane), g = 10, c = pane.ctx; ui.begin('title', { first: 'play' });
+    const S = app.look, p = app.card.p, F = foot(pane), trip = app.kept?.trip, r = row(pane), g = 10, c = pane.ctx; ui.begin('title', { first: 'play' });
     const carts = app.card.carts, day = p.day?.day === today() ? `Best ${num(p.day.best)}` : 'Same for everyone';
     const y2 = F.b - r, y1 = y2 - g - r, sq = r + 2;
     if (!F.up && pane.place === 'far') { pane.text('Pull back, let go, crash through the lot.', F.x, pane.inner.y + 40, { size: 'big', weight: 900, color: '#dfeee9', max: F.w, lines: 3 }); }
     const half = (F.w - g) / 2, small = pane.size('body') * 1.15;
-    if (trip) { if (block(ui, pane, 'fresh', F.x, y1, half, r, { words: 'New trip', more: 'Instead of this one', size: small }).pick) { app.store.erase('trip'); S.newTitle(); app.play({ seed: S.titleSeed }); return; } daily(F.x + half + g, half); }
+    if (trip) { if (block(ui, pane, 'fresh', F.x, y1, half, r, { words: 'New trip', more: 'Instead of this one', size: small }).pick) { S.newTitle(); app.play({ seed: S.titleSeed }); return; } daily(F.x + half + g, half); }
     else if (app.card.has('rush', true)) { const third = F.up ? (F.w - g * 2) / 3 : half; daily(F.x, third); wheels(F.x + third + g, third); if (block(ui, pane, 'rush', F.up ? F.x + (third + g) * 2 : F.x, F.up ? y1 : y1 - g - r, third, r, { words: 'Rush hour', more: p.rush ? 'On' : 'Off', size: small }).pick) { p.rush = !p.rush; app.card.save(); S.title = null; } }
     else { daily(F.x, half); wheels(F.x + half + g, half); }
-    function daily(x, w) { if (block(ui, pane, 'daily', x, y1, w, r, { words: 'Today\'s shop', more: trip ? 'Instead of this one' : day, size: small }).pick) { app.store.erase('trip'); app.play({ seed: `day ${today()}`, options: { daily: true, day: today(), keep: 'cola', rush: false, cart: 'wonky', pool: null } }); } }
+    function daily(x, w) { if (block(ui, pane, 'daily', x, y1, w, r, { words: 'Today\'s shop', more: trip ? 'Instead of this one' : day, size: small }).pick) { app.play({ seed: `day ${today()}`, options: { daily: true, day: today(), keep: 'cola', rush: false, cart: 'wonky', pool: null } }); } }
     function wheels(x, w) { const k = app.card.options.cart, it = block(ui, pane, 'cart', x, y1, w, r, { words: 'Trolley', more: CARTS[k].name, size: small }); if (it.pick && carts.length < 2) app.go('card', { from: 'title' }); else if (it.pick) { p.cart = carts[(carts.indexOf(k) + 1) % carts.length]; app.card.save(); S.title = null; app.sound.play('click'); } }
     const wide = F.w - (sq + g) * 2;
-    const go = trip ? block(ui, pane, 'play', F.x, y2, wide, r, { words: 'Carry on', more: `${DEPTS[trip.plan[trip.room]].name}, ${trip.pushes} pushes left`, col: GREEN, ink: WHITE, size: pane.size('big') }) : block(ui, pane, 'play', F.x, y2, wide, r, { words: 'Start', col: GREEN, ink: WHITE, size: pane.size('big') * 1.35 });
-    if (go.pick) { if (trip) app.play({ options: { saved: trip } }); else { app.fromTitle = true; app.play({ seed: S.titleSeed }); } }
+    const go = trip ? block(ui, pane, 'play', F.x, y2, wide, r, { words: 'Carry on', more: `${DEPTS[trip.plan[trip.room]].name}, ${trip.pushes} pushes left`, col: GREEN, ink: WHITE, size: Math.min(pane.size('big'), r * 0.42) }) : block(ui, pane, 'play', F.x, y2, wide, r, { words: 'Start', col: GREEN, ink: WHITE, size: pane.size('big') * 1.35 });
+    if (go.pick) { if (trip) app.goOn({ paused: false }); else { app.fromTitle = true; app.play({ seed: S.titleSeed }); } }
     if (block(ui, pane, 'card', F.x + wide + g, y2, sq, r, { art: cardArt }).pick) app.go('card', { from: 'title' });
     if (block(ui, pane, 'settings', F.x + wide + g + sq + g, y2, sq, r, { art: cog }).pick) app.go('settings', { from: 'title' });
     if (app.wantsKey) { rect(c, 0, 0, pane.w, 34, NIGHT); pane.text('Press any key once for sound', pane.w / 2, 23, { size: 'small', weight: 700, align: 'center', color: WHITE, max: pane.w * 0.9 }); }

@@ -7,8 +7,8 @@ export { heard } from './sounds.js';
 const INK = '#073f55', WHITE = '#ffffff', PINK = '#ff2f86', TEAL = '#12c4c0', YELLOW = '#ffd91a', TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3, spring = (t) => (t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * 2.094));
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-export const saved = (app) => (app.kept ??= { reached: 0, time: 0, ducks: 0, dry: false, won: 0, boiled: 0, chain: 0, ...(app.store.load('best', 1) ?? {}) });
-const keep = (app, more) => { Object.assign(saved(app), more); app.store.save('best', 1, app.kept); };
+export const saved = (app) => (app.bests ??= { reached: 0, time: 0, ducks: 0, dry: false, won: 0, boiled: 0, chain: 0, ...(app.store.load('best', 1) ?? {}) });
+const keep = (app, more) => { Object.assign(saved(app), more); app.store.save('best', 1, app.bests); };
 const want = { from: 0, boiling: false };
 
 export function onScreen(screen, app) {
@@ -103,14 +103,14 @@ export const screens = {
   cannot(ui, pane, app) { const I = pane.inner; veil(pane, '#0fa9c9', '#0a6b86'); words(pane, app.game.title, I.x, I.y + pane.size('big') * 1.2, { size: 'big', max: I.w, lines: 2 }); words(pane, app.data?.why ?? 'It could not start.', I.x, pane.h * 0.5, { max: I.w, lines: 5 }); },
   title(ui, pane, app) {
     const { ctx, w, h } = pane, I = pane.inner, up = pane.place === 'phone-up', side = pane.place === 'phone-side', t = app.show?.t ?? 0, k = saved(app), since = app.since ?? 0;
-    const lines = up ? ['GET OUT', 'OF THE', 'BATH'] : ['GET OUT', 'OF THE BATH']; let px = up ? h * 0.12 : h * (side ? 0.21 : 0.2); const room = up ? I.w : I.w * 0.58; while (widest(pane, lines, px) > room) px *= 0.97;
-    name(pane, lines, up ? I.x + (I.w - widest(pane, lines, px)) / 2 : I.x, up ? I.y + h * 0.11 : h * (side ? 0.28 : 0.34), px, t, since);
-    ui.begin('title', { first: 'play' });
-    const list = [{ id: 'play', say: k.won ? 'Start' : 'Start', do: () => app.play({ options: { ...want } }) }];
+    const lines = up ? ['GET OUT', 'OF THE', 'BATH'] : ['GET OUT', 'OF THE BATH']; let px = up ? h * 0.12 : h * (side ? (app.kept ? 0.17 : 0.21) : 0.2); const room = up ? I.w : I.w * 0.58; while (widest(pane, lines, px) > room) px *= 0.97;
+    name(pane, lines, up ? I.x + (I.w - widest(pane, lines, px)) / 2 : I.x, up ? I.y + h * 0.11 : h * (side ? (app.kept ? 0.2 : 0.28) : 0.34), px, t, since);
+    const K = app.kept; ui.begin('title', { first: K ? 'goon' : 'play' });
+    const list = [...(K ? [{ id: 'goon', say: `Back to ${AREAS[K.area].name.replace('The', 'the')}`, do: () => app.goOn() }] : []), { id: 'play', say: K ? 'Start again' : 'Start', do: () => app.play({ options: { ...want } }) }];
     if (k.reached > 0) list.push({ id: 'from', say: 'From', wide: true, options: AREAS.slice(0, k.reached + 1).map((a, i) => ({ value: i, say: a.name })), value: want.from, show: (v) => AREAS[v].name, do: (v) => { want.from = v; } });
     if (k.won) list.push({ id: 'boil', say: 'Water', wide: true, options: [{ value: false, say: 'Hot' }, { value: true, say: 'Boiling' }], value: want.boiling, show: (v) => (v ? 'Boiling' : 'Hot'), do: (v) => { want.boiling = v; } });
     list.push({ id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }, { id: 'controls', say: 'Controls', do: () => app.go('controls', { from: 'title' }) });
-    const tall = Math.max(pane.size('body') * 2.24, up || side ? 46 : 38) + 6, H = list.length * tall, y = up ? Math.min(h * 0.66, I.b - H - 8) : Math.min(h * (side ? 0.5 : 0.6), I.b - H); rows(ui, pane, app, list, { x: up ? I.x + I.w * 0.06 : I.x, y, w: up ? I.w * 0.88 : Math.min(I.w * 0.5, 560), h: H + 4 });
+    const tall = Math.max(pane.size('body') * 2.24, up || side ? 46 : 38) + 6, H = list.length * tall, y = up ? Math.min(h * 0.66, I.b - H - 8) : side ? Math.max(h * 0.4, Math.min(h * 0.5, I.b - H)) : Math.min(h * 0.6, I.b - H); rows(ui, pane, app, list, { x: up ? I.x + I.w * 0.06 : I.x, y, w: up ? I.w * 0.88 : Math.min(I.w * 0.5, 560), h: Math.min(H, I.b - y) + 4 });
     const note = app.wantsKey ? (pane.touch || pane.place !== 'far' ? 'Tap once for sound' : 'Press a key or click once for sound') : k.won ? `Best ${k.time ? clock(k.time) : '–'}    Ducks ${k.ducks} of 12` : null;
     if (note && !up) words(pane, note, I.r, I.b, { size: 'small', align: 'right', max: I.w * 0.44 }); void ctx; void w;
   },

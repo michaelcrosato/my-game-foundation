@@ -36,17 +36,21 @@ export class Devices {
     for (const s of this.seats) { s.letGo(); s.rumbler = this.rumbler; }
     if (on && first) this.owner.set(first, this.seats[0]);
   }
-  /** An unclaimed device's press takes a seat while joining is open. */
+  /** A play for several is taken up again: all their places are there, and the next devices that are pressed take them. Nobody has to come. */
+  shareAgain(count, first = null) { this.share(true, first); this.joining = false; while (this.seats.length < count) this.addSeat(); }
+  addSeat() {
+    const seat = new Seat(this.seats.length, this.actions, this.settings), [one] = this.seats;
+    seat.rumbler = this.rumbler; seat.onDevice = one.onDevice; seat.shape = one.shape;
+    this.seats.push(seat); return seat;
+  }
+  /** An unclaimed device's press takes a place that is empty, or a new one while joining is open. */
   claim(device) {
     if (this.owner.has(device)) return this.owner.get(device);
-    if (!this.joining) return null;
     const taken = new Set(this.owner.values());
     let seat = this.seats.find((s) => !taken.has(s));
     if (!seat) {
-      if (this.seats.length >= this.most) return null;
-      seat = new Seat(this.seats.length, this.actions, this.settings);
-      seat.rumbler = this.rumbler; seat.onDevice = this.seats[0].onDevice;
-      this.seats.push(seat);
+      if (!this.joining || this.seats.length >= this.most) return null;
+      seat = this.addSeat();
     }
     this.owner.set(device, seat);
     seat.device = device; seat.joined = true;

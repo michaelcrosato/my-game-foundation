@@ -11,7 +11,7 @@ import { land } from './art/land.js';
 import { village } from './village.js';
 import { sounds } from './sounds.js';
 import { hudHit } from './screens.js';
-import { keep, saved } from './game.js';
+import { saved } from './game.js';
 import { picture } from './picture.js';
 
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -113,11 +113,11 @@ export async function make(app, stage, tell) {
     stepped() {},
     on: {
       floor(e) { V.kick(e.x, e.z, 0.12); if (!app.hurrying && e.fresh) for (let i = 0; i < 5; i++) puff(e.x + Math.cos(i * 1.3) * 0.8, topAt(e.x, e.z) + 0.1, e.z + Math.sin(i * 1.3) * 0.8, 0.13, 0.4, false, Math.cos(i * 1.3), 0.3, Math.sin(i * 1.3)); seat.rumble(0.08, 0.2 + e.size * 0.08, 50); say.built = true; if (e.size >= 3) say.held = true; },
-      roof() { keep(app); }, takedown() { keep(app); }, movein(e) { keep(app); say.moved = { id: e.guest, at: now_() }; },
+      movein(e) { say.moved = { id: e.guest, at: now_() }; },
       found(e) { say.found = { what: e.what, at: now_() }; }, no(e) { say.no = { why: e.why, at: now_() }; }, tool() { say.tool = st.t; },
-      newtool(e) { say.note = { tool: e.tool, at: now_() }; keep(app); }, stretch(e) { st.heaveV += 4; shake.hit(0.35); say.stretch = st.t; seat.rumble(0.5, 0.3, 700); }, wake() { keep(app); shake.hit(0.2); }, walk() { keep(app); },
+      newtool(e) { say.note = { tool: e.tool, at: now_() }; }, stretch(e) { st.heaveV += 4; shake.hit(0.35); say.stretch = st.t; seat.rumble(0.5, 0.3, 700); }, wake() { shake.hit(0.2); },
     },
-    draw(w, alpha, a, dt) { if (!w) { if (!st.pic) { V.clear(); st.pic = saved(app) ?? picture(coat); st.pic.hold = null; st.settled = 3; st.cut = true; } w = st.pic; w.clock += dt; if (st.settled-- > 0) V.calm(); } frame(w, Math.min(dt, 0.05)); },
+    draw(w, alpha, a, dt) { if (!w) { const own = saved(app); if (!st.pic || st.own !== own) { V.clear(); st.own = own; st.pic = own ? { ...own, hold: null } : picture(coat); st.settled = 3; st.cut = true; } w = st.pic; w.clock += dt; if (st.settled-- > 0) V.calm(); } frame(w, Math.min(dt, 0.05)); },
     settle() { V.calm(); },
     get t() { return st.t; },
     hero: () => { const w = app.match?.world, r = w?.ring; return r ? { x: r.x, y: topAt(r.x, r.z), z: r.z } : null; },

@@ -10,18 +10,20 @@ export const KINDS = {
   hedge: { hp: 13, sp: 1.8, r: 1.1, pts: 45, many: 'THE HEDGES', cost: 3.6, heavy: true },
   sprig: { hp: 1.5, sp: 3.9, r: 0.45, pts: 8, many: 'THE SMALL HEDGES', cost: 0.8 },
   cupid: { hp: 6, sp: 2.4, r: 0.55, pts: 35, many: 'THE CUPIDS', cost: 2.8, flies: true },
-  raptor: { hp: 6, sp: 6.2, r: 0.62, pts: 30, many: 'THE DINOSAURS', cost: 2 },
+  raptor: { hp: 3.4, sp: 6.2, r: 0.62, pts: 30, many: 'THE DINOSAURS', cost: 2 },
   tier: { hp: 16, sp: 5.2, r: 0.95, pts: 60, many: 'THE REST OF THE CAKE', cost: 5, heavy: true },
-  mower: { hp: 130, sp: 7, r: 1.45, pts: 500, many: 'THE GARDENER', boss: true, heavy: true },
-  cake: { hp: 330, sp: 3, r: 1.9, pts: 900, many: 'THE CAKE', boss: true, heavy: true },
-  ufo: { hp: 800, sp: 4.4, r: 2.1, pts: 1400, many: 'THE NEIGHBOURS', boss: true, heavy: true, flies: true },
-  you: { hp: 270, sp: 7, r: 0.6, pts: 900, many: 'YOU', boss: true },
-  moon: { hp: 2600, sp: 0, r: 5.4, pts: 5000, many: 'THE MOON', boss: true, heavy: true, flies: true },
+  mower: { hp: 210, sp: 7, r: 1.45, pts: 500, many: 'THE GARDENER', boss: true, heavy: true },
+  cake: { hp: 540, sp: 3, r: 1.9, pts: 900, many: 'THE CAKE', boss: true, heavy: true },
+  ufo: { hp: 1250, sp: 4.4, r: 2.1, pts: 1400, many: 'THE NEIGHBOURS', boss: true, heavy: true, flies: true },
+  you: { hp: 460, sp: 7, r: 0.6, pts: 900, many: 'YOU', boss: true },
+  moon: { hp: 3700, sp: 0, r: 5.4, pts: 5000, many: 'THE MOON', boss: true, heavy: true, flies: true },
 };
 
 /** What can object. `rule` stays in force for the rest of the wedding, `spawn` joins the crowd for good. */
 export const OBJECTIONS = {
   geese: { say: 'THE GEESE OBJECT', spawn: 'goose' },
+  dinosaurs: { say: 'THE DINOSAURS OBJECT', spawn: 'raptor' },
+  rocks: { say: 'THE MOON OBJECTS', then: 'FROM OVER THERE', rule: 'rocks', book: 'the moon, from over there' },
   wasps: { say: 'THE WASPS OBJECT', spawn: 'wasp' },
   exes: { say: 'YOUR EX OBJECTS', then: 'ALL OF THEM', spawn: 'ex' },
   goats: { say: 'THE GOATS OBJECT', spawn: 'goat' },
@@ -37,9 +39,8 @@ export const OBJECTIONS = {
   cupids: { say: 'THE CUPIDS OBJECT', spawn: 'cupid' },
   neighbours: { say: 'THE NEIGHBOURS OBJECT', boss: 'ufo' },
   gravity: { say: 'GRAVITY OBJECTS', rule: 'gravity' },
-  dinosaurs: { say: 'THE DINOSAURS OBJECT', spawn: 'raptor' },
   you: { say: 'YOU OBJECT', boss: 'you' },
-  moon: { say: 'THE MOON OBJECTS', boss: 'moon' },
+  moon: { say: 'THE MOON OBJECTS', then: 'IN PERSON', boss: 'moon', book: 'the moon, in person' },
 };
 
 /** What happens to things that object a second time. */
@@ -52,29 +53,33 @@ export const AGAIN = {
   boom: { say: 'HOLDING FIREWORKS', count: 0.8 },
 };
 
-/** The four parts of the day. first: always opens it. news: some of these, shuffled. last: always ends it. */
+/** Two of these come straight after the first objection; the one that's left turns up in the storm. */
+export const STRANGE = ['dinosaurs', 'rocks', 'hedges'];
+/** The four parts of the day. first: always opens it. news: some of these, shuffled. last: always ends it. knows: who is about already, if you start later. */
 export const ACTS = [
-  { name: 'The garden', from: 'the garden', first: null, news: ['geese', 'wasps', 'exes', 'goats', 'lawn'], take: 4, again: 0, last: 'gardener' },
-  { name: 'The storm', from: 'the storm', first: 'weather', news: ['band', 'hedges'], take: 2, again: 1, last: 'cake' },
-  { name: 'The evening do', from: 'the evening do', first: 'dj', news: ['fireworks', 'ghosts', 'cupids'], take: 3, again: 0, last: 'neighbours' },
-  { name: 'Up', from: 'space', first: 'gravity', news: ['dinosaurs', 'you'], take: 2, again: 1, last: 'moon' },
+  { name: 'The garden', from: 'the garden', first: null, news: ['wasps', 'exes', 'goats', 'lawn'], take: 1, again: 0, last: 'gardener', knows: ['geese', 'dinosaurs', 'rocks', 'wasps', 'exes'] },
+  { name: 'The storm', from: 'the storm', first: 'weather', news: ['band', 'hedges', 'dinosaurs', 'rocks'], take: 2, again: 1, last: 'cake', knows: ['band', 'hedges', 'goats'] },
+  { name: 'The evening do', from: 'the evening do', first: 'dj', news: ['fireworks', 'ghosts', 'cupids'], take: 3, again: 0, last: 'neighbours', knows: ['fireworks', 'cupids'] },
+  { name: 'Up', from: 'space', first: 'gravity', news: ['you'], take: 1, again: 2, last: 'moon', knows: [] },
 ];
 export const COUNT = 20;
 
+/** The gifts that change what comes out of the bottle. */
+export const GUNS = ['forks', 'magnum', 'toaster', 'bowling', 'trampoline', 'poppers', 'lights', 'espresso'];
 /** Wedding gifts. Each one stacks. */
 export const GIFTS = {
   toaster: { say: 'A toaster', does: 'Hot toast that hunts' },
-  forks: { say: 'Cutlery for twelve', does: 'Forks either side of every cork' },
-  espresso: { say: 'An espresso machine', does: 'Everything you do, faster' },
+  forks: { say: 'Cutlery for twelve', does: 'Forks fan out beside every cork' },
+  espresso: { say: 'An espresso machine', does: 'You fire and run a lot faster' },
   fondue: { say: 'A fondue set', does: 'What falls leaves hot cheese' },
   doves: { say: 'A pair of doves', does: 'They dive at whatever comes near' },
   trampoline: { say: 'A trampoline', does: 'Corks bounce on to the next' },
   disco: { say: 'A disco ball', does: 'A twirl throws light all round' },
   blender: { say: 'A blender', does: 'Your twirl is wider and grinds' },
   lights: { say: 'Fairy lights', does: 'Hits spark across to others' },
-  magnum: { say: 'A magnum', does: 'Fat corks that go through' },
-  siphon: { say: 'A soda siphon', does: 'More fizz, and it fills faster' },
-  bowling: { say: 'A bowling set', does: 'Now and then, a bowling ball' },
+  magnum: { say: 'A magnum', does: 'Huge corks that go right through' },
+  siphon: { say: 'A soda siphon', does: 'Longer fizz, and it fills faster' },
+  bowling: { say: 'A bowling set', does: 'Every few corks, a bowling ball' },
   gnome: { say: 'A garden gnome', does: 'He has a slingshot' },
   casserole: { say: 'A casserole dish', does: 'Two more flowers' },
   vacuum: { say: 'A vacuum cleaner', does: 'Swallows what is thrown at you' },

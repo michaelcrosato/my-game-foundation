@@ -8,7 +8,7 @@ You're the bride. Each time the vicar asks "Any objections?" something worse tha
 
 ## The toy
 
-A champagne bottle and a very long train. The bottle fires corks wherever you point. Twirl, and you dash while the train flares out round you like a hammer thrower's hammer: geese, tables, bullets, whatever it touches goes flying the way you were going and knocks down what it hits. Hit something with it and you can twirl again at once, so a good run is twirl, twirl, twirl through a crowd. Shots shake the bottle up; let the fizz go and it's a hose that shoves everything in front of you one way and you, on your heels, the other. So fizz is also how you fly. Tables slide like curling stones, even with nobody to hit.
+A champagne bottle and a very long train. The bottle fires corks wherever you point. Twirl, and you dash while the train flares out round you like a hammer thrower's hammer: geese, tables, bullets, whatever it touches goes flying the way you were going and knocks down what it hits. Hit something with it and you can twirl again at once, so a good run is twirl, twirl, twirl through a crowd. Four strikes, and you catch a flower back. Every one you send home shakes the bottle up. When it's full, one press lets all of it go: a cork the size of a goose, then two seconds of foam half a lawn long, and nobody can touch you. Twirl while it pours and it goes all the way round. Tables slide like curling stones, even with nobody to hit.
 
 ## The first ten seconds
 
@@ -25,20 +25,20 @@ A sunny lawn, guests on white chairs, an arch of flowers with your intended wait
 
 Objections: geese (run at you) | wasps (swarm, mad for sweet foam) | exes (throw roses) | goats (charge, butt tables, eat gifts) | the lawn (sprinklers that push) | the gardener, on his mower | the weather (wind that carries everything, lightning) | the band (pipers: rings of noise) | the hedges (topiary that falls into small hedges) | the cake (loses its tiers, which roll) | the DJ (lanes of light on the beat) | the fireworks | everyone you shot (their ghosts) | the cupids (whatever they hit falls in love) | the neighbours, from above | gravity | the dinosaurs | you (cold feet) | the moon.
 And again: on fire, giant, tiny, drunk, with their children, holding fireworks.
-Gifts, one of three each time, all stack: toaster, cutlery for twelve, espresso machine, fondue set, pair of doves, trampoline, disco ball, blender, fairy lights, magnum, soda siphon, bowling set, garden gnome, casserole, vacuum cleaner, cuckoo clock, party poppers, a goose.
+Gifts, one of three each time, by running to it, with nobody left on the lawn and the bottle quiet. All stack, and the first two always change what the bottle fires: toaster, cutlery for twelve, espresso machine, fondue set, pair of doves, trampoline, disco ball, blender, fairy lights, magnum, soda siphon, bowling set, garden gnome, casserole, vacuum cleaner, cuckoo clock, party poppers, a goose.
 
 Meetings nobody announces: a rose sent back at an ex makes him happy for you and he leaves | wasps forget you for foam | foam conducts: fairy lights and lightning run through everybody who is wet | foam puts out fire | toast lights the fondue | a goat that gets to a gift eats it and comes back bigger | the mower mows the geese | a twirled table bowls the lot | a cupid's arrow makes a goose fight for you | lightning that hits you in mid-twirl charges your corks | in space what you fling goes off the edge.
 
 ## What's new, and when
 
-- The garden, three in the afternoon: striped lawn, white chairs, a striped marquee | geese, wasps, exes, goats
-- The storm: slate light, rain, the marquee gone | wind, lightning, pipers, hedges, the cake
+- The garden, three in the afternoon: striped lawn, white chairs, a striped marquee | geese, then at once the dinosaurs, the moon throwing rocks from behind the hedge or the hedges, then wasps, exes, goats or the lawn
+- The storm: slate light, rain, the marquee gone | wind, lightning, pipers, the strange one that's left, the cake
 - The evening do: deep blue night, strings of bulbs, a floor that lights up | DJ, fireworks, ghosts, cupids, the neighbours
-- Up: the lawn torn out by its roots, stars all round, the Earth below | gravity, dinosaurs, you, the moon
+- Up: the lawn torn out by its roots, stars all round, the Earth below | gravity, you, two old friends made worse, the moon in person
 
 ## The look
 
-A summer garden seen from high up, clean solid shapes with real sun and long shadows. You are the only big white thing: a wide dress and four metres of train that never stops moving. Lawn mid green, foes dark or strong-coloured, everything that hurts is red. The vicar's end is up the screen. Words lie on the grass in petals and part round your feet. The top of the screen is a string of flags, one for each objection. The title is letters on flags over the garden, with the moon looking over the hedge.
+A summer garden, all of it in one picture from hedge to hedge: a wide lawn, or a long one on an upright phone. The guests sit round it, the vicar stands at the top, and the moon looks over the hedge the whole time. The gap in the hedge that the next ones come through shakes before they do. Clean solid shapes with real sun and long shadows. An awning across the top has the flowers, the bottle, the flags and the score. You are the only big white thing: a wide dress and four metres of train that never stops moving. Lawn mid green, foes dark or strong-coloured, everything that hurts is red. The vicar's end is up the screen. Words lie on the grass in petals and part round your feet. The string of flags has one for each objection. The title is letters on flags over the garden, with the moon looking over the hedge.
 
 ## What a mistake costs, what a good go earns
 
@@ -50,7 +50,7 @@ Fat round letters, hot pink, the menu as a stack of words.
 
 ## The controls
 
-- Pad: left stick runs, right stick aims and fires, L2 twirls (✕ too), R2 lets the fizz go
+- Pad: left stick runs, right stick aims and fires, L2 twirls (✕ too), R2 lets the fizz go when the bottle's full (□ too)
 - Keys and mouse: WASD, mouse aims, left click fires, Space or Shift twirls, right click lets the fizz go
 - Touch, both ways of holding: left thumb runs, right thumb aims and fires, buttons for twirl and fizz
 - By itself on touch: fires at the nearest thing while the right thumb is away
@@ -76,7 +76,7 @@ pressure: everything that objects, and none of it goes away
 matter: satin, clipped grass, champagne foam, petals
 light: high summer sun, then slate storm light, then bulbs at night, then starlight and Earthshine
 mood: deadpan, faster and faster
-camera: high and steady from the south, follows a little
+camera: steady from the south, the whole lawn always in it, close only for the vicar's first question of each part
 hero: a bride in white with a champagne bottle and a four metre train
 colours: #6fa544 #fffaf0 #e8432e #17324a #c9a24b
 typeface: Yeseva One, a wedding serif with a wink

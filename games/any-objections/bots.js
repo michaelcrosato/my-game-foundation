@@ -1,5 +1,5 @@
 // Players made of code. They press what a person presses.
-import { W, H, near, turn } from './rules.js';
+import { near, turn } from './rules.js';
 import { KINDS } from './heap.js';
 const { hypot, atan2, cos, sin, abs, PI } = Math;
 
@@ -10,13 +10,14 @@ function brain(w, { twirls = true, sprays = true, wobble = 0, dull = 0, memory, 
   for (const b of w.bad) { const ax = b.x + b.vx * 0.22, ay = b.y + b.vy * 0.22; flee(ax, ay, 2.4 + b.r, 2.2 * (1 - dull)); }
   for (const z of w.zones) if (['bolt', 'rocket', 'fire'].includes(z.k)) flee(z.x, z.y, z.r + 1.4, 4 * (1 - dull));
   for (const l of w.lanes ?? []) { const d = (l.v ? m.x : m.y) - l.at; if (abs(d) < l.w / 2 + 0.3) { if (l.v) mx += (d < 0 ? -1 : 1) * 3 * (1 - dull); else my += (d < 0 ? -1 : 1) * 3 * (1 - dull); } }
-  flee(-W - 1, m.y, 5, 3); flee(W + 1, m.y, 5, 3); flee(m.x, -H - 1, 4.5, 3); flee(m.x, H + 1, 4.5, 3);
+  flee(-w.W - 1, m.y, 5, 3); flee(w.W + 1, m.y, 5, 3); flee(m.x, -w.H - 1, 4.5, 3); flee(m.x, w.H + 1, 4.5, 3);
   mx += -m.x * 0.03 + cos(t * 0.6) * 0.4; my += -m.y * 0.04 + sin(t * 0.6) * 0.4;
   let at = near(foes, m.x, m.y, 40, (f) => !(f.k === 'moon' && f.y < -20)), g = w.phase === 'gift' || !at ? near(w.gifts, m.x, m.y, 40, (q) => q.t > 0.5) : null;
-  const boss = foes.find((f) => KINDS[f.k].boss); if (boss && at !== boss && hypot(at.x - m.x, at.y - m.y) > 4.5) at = boss;
+  const boss = foes.find((f) => KINDS[f.k].boss); if (boss && at && at !== boss && hypot(at.x - m.x, at.y - m.y) > 4.5) at = boss;
   if (g && (!at || hypot(at.x - m.x, at.y - m.y) > 3.5)) at = g;
   if (at) { const d = hypot(at.x - m.x, at.y - m.y), lead = at.vx !== undefined ? d / 24 : 0, a = atan2(at.y + (at.vy ?? 0) * lead - m.y, at.x + (at.vx ?? 0) * lead - m.x) + wobble; want.aim = { x: cos(a), y: sin(a) }; want.fire = 1; if (d > 9) { mx += (cos(a) * 0.8); my += sin(a) * 0.8; }
-    if (sprays) { const inFront = foes.filter((f) => hypot(f.x - m.x, f.y - m.y) < 7 && abs(turn(a, atan2(f.y - m.y, f.x - m.x))) < 0.5).length; if (memory.spray ? m.fizz > 0.05 && inFront : m.fizz > 0.55 && (inFront >= 4 || (m.fizz > 0.95 && inFront >= 1))) memory.spray = true; else memory.spray = false; if (memory.spray) want.fizz = 1; } }
+    if (sprays) { const inFront = foes.filter((f) => hypot(f.x - m.x, f.y - m.y) < 11 && abs(turn(a, atan2(f.y - m.y, f.x - m.x))) < 0.5).length; if (m.fizz >= 1 && !(m.gush > 0) && (inFront >= 4 || (boss && at === boss))) want.fizz = 1; } }
+  if (w.phase === 'gift' && g && !foes.length) { const d = hypot(g.x - m.x, g.y - m.y) || 1; mx = (g.x - m.x) / d; my = (g.y - m.y) / d; }
   const l = hypot(mx, my); if (l > 0.12) want.move = [mx / Math.max(1, l), my / Math.max(1, l)];
   if (twirls && m.cool <= 0 && !memory.held) {
     const close = foes.filter((f) => hypot(f.x - m.x, f.y - m.y) < 2.3 + f.r), hot = w.bad.some((b) => hypot(b.x + b.vx * 0.08 - m.x, b.y + b.vy * 0.08 - m.y) < 1.3 + b.r);

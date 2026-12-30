@@ -1,5 +1,4 @@
 // Words laid on the grass in petals. They blow in, lie there, part round whoever runs through, and blow off again.
-import { W, H } from './rules.js';
 const { sin, cos, min, max, hypot, random, PI, ceil } = Math;
 export class Petals {
   constructor(app, flock) { this.app = app; this.flock = flock; this.p = []; this.cache = new Map(); this.until = 0; this.next = null; }
@@ -15,9 +14,9 @@ export class Petals {
     this.cache.set(key, { at, size: min(1.25, max(0.6, gap * scale * 5.6)) }); return this.cache.get(key);
   }
   say(app, words, then = null, S = {}, stay = false) {
-    const tall = app.w / app.h, up = tall < 1, wide = up ? 13.2 : 23; let lines = [words]; const split = (s, n) => { const out = []; let row = ''; for (const w of s.split(' ')) { if (row && (row + ' ' + w).length > n) { out.push(row); row = w; } else row = row ? row + ' ' + w : w; } out.push(row); return out; };
-    lines = split(words, up ? 10 : 15); if (then) lines.push(...split(then, up ? 11 : 18)); const { at, size } = this.points(lines, wide, up ? 13 : lines.length > 1 ? 10.5 : 5);
-    const cx = stay ? 0 : max(-W + wide / 2, min(W - wide / 2, (S.cx ?? 0) * (up ? 1 : 0.6))), cz = stay ? -H + 3.4 : (S.cz ?? 0) * 0.5 + (up ? -1 : 0.2); this.size = size; this.until = stay ? 1e9 : 2.5 + lines.length * 0.35; this.t = 0; this.p.length = 0;
+    const { W, H } = app.match?.world ?? { W: 14.6, H: 8.6 }, long = H > W, wide = 2 * W - 3; let lines = [words]; const split = (s, n) => { const out = []; let row = ''; for (const w of s.split(' ')) { if (row && (row + ' ' + w).length > n) { out.push(row); row = w; } else row = row ? row + ' ' + w : w; } out.push(row); return out; };
+    lines = split(words, long ? 10 : 15); if (then) lines.push(...split(then, long ? 11 : 18)); const { at, size } = this.points(lines, wide, long ? 14 : lines.length > 1 ? 10 : 5);
+    const cx = 0, cz = stay ? -H + 3.4 : long ? -1 : 0.2; this.size = size; this.until = stay ? 1e9 : 2.5 + lines.length * 0.35; this.t = 0; this.p.length = 0;
     for (const [x, y, k] of at) { if (this.p.length >= this.flock.most) break; const a = random() * PI * 2, side = random() < 0.5 ? -1 : 1; this.p.push({ tx: cx + x, tz: cz + y, x: cx + x + side * (16 + random() * 9), y: 2 + random() * 5, z: cz + y + (random() - 0.5) * 9, vx: 0, vz: 0, a, w: k * 0.26 + random() * 0.14, in: 0, c: random(), off: 0 }); }
   }
   draw(w, x, z, dt, t, twirl) {
@@ -31,5 +30,5 @@ export class Petals {
       this.put(p, p.x, p.y + lift * 0.15, p.z, t, lift);
     }
   }
-  put(p, x, y, z, t, loose) { const s = this.size * (p.off > 1.4 ? (2 - p.off) / 0.6 : 1), c = p.c; this.flock.put(x, y + c * 0.03, z, p.a + loose * t * 3, s, s, s, 0.12 * sin(p.a * 3) + loose * sin(t * 9 + p.a), 0.1 * cos(p.a * 5) + loose * cos(t * 7 + p.a), 1, 0.93 + c * 0.07, 0.86 + c * 0.13); }
+  put(p, x, y, z, t, loose) { const s = this.size * (p.off > 1.4 ? (2 - p.off) / 0.6 : 1), c = p.c; this.flock.put(x, y + c * 0.03, z, p.a + loose * t * 3, s, s, s, 0.12 * sin(p.a * 3) + loose * sin(t * 9 + p.a), 0.1 * cos(p.a * 5) + loose * cos(t * 7 + p.a), 1, 0.85 + c * 0.11, 0.8 + c * 0.14); }
 }

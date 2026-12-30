@@ -9,7 +9,7 @@ import { makeFx } from './fx.js';
 import { makeSounds } from './sounds.js';
 import { ground, floorAt, SOLIDS, VENTS, ARENAS, WASHES, JETS, LAKE, TOP, BOSS, at, pathH } from './place.js';
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const eyesOn = { x: 0, y: 0, z: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export async function make(app, stage, tell) {
   const { THREE, renderer } = stage, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.2, 3000);
   await app.pane.useFace(face, 'sans-serif');
@@ -72,12 +72,12 @@ export async function make(app, stage, tell) {
       const dist = Math.hypot(camera.position.x, camera.position.z - LAKE.z);
       tubb.draw(w, hx, hy, hz, t, dt, dist, !w?.boss);
       const pose = w ? me : { st: 'free', ground: true, vx: 0, vy: 0, vz: 0, face: 0.25, inv: 0, stun: 0, swing: 0, level: 0 };
-      hero.draw(pose, hx, w ? hy : floorAt(hx, hz), hz, t, dt, 0, !!w?.won); muck.flash = app.settings.flashes; if (w) muck.draw(w, (f) => b.at(f.id, alpha) ?? [f.x, f.y, f.z], t, dt); else for (const k in muck.inst) muck.inst[k].count = 0;
+      hero.draw(pose, hx, w ? hy : floorAt(hx, hz), hz, t, dt, w ? sees(w, hx, hy, hz) : null, !!w?.won, w && SOLIDS[me.on]?.vx ? { x: SOLIDS[me.on].vx, z: 0 } : null); muck.flash = app.settings.flashes; if (w) muck.draw(w, (f) => b.at(f.id, alpha) ?? [f.x, f.y, f.z], t, dt); else for (const k in muck.inst) muck.inst[k].count = 0;
       let tip = null; if (w && (me.swing || me.st === 'slam')) { hero.end(v3); a3.set(hx, hy + 1, hz).lerp(v3, 0.5); tip = { a: [v3.x, v3.y, v3.z], b: [a3.x, a3.y, a3.z], c: [hx, hy + 1, hz] }; }
       if (w && !held && (me.st === 'dash' || (me.swing && me.swingT < 0.26)) && me.ground) { hero.end(v3); paint.scrub(v3.x, v3.z, me.st === 'dash' ? 1.5 : 1.35); if (me.st === 'dash') paint.scrub(hx, hz, 1.2); }
       if (w && !held && !app.hurrying) for (const f of w.foes) if (f.st === 'ball' && !(w.stop > 0) && Math.random() < dt * 45) { const p = b.at(f.id, alpha); if (p) fx.foam(p[0], p[1] + 0.5, p[2], 1, 1.1, f.k === 'c' ? 0.6 : 0.3, Math.random() < 0.65 ? '#ffffff' : '#4a2f62'); }
       fx.draw(w, camera, dt, t, tip, !!tip, hx, hy, hz); fx.rings(w, t); paint.eye.value.copy(camera.position); if (w && !title) paint.you.value.set(hx, hy + 1, hz); else paint.you.value.copy(camera.position);
-      if (w && me.st === 'dash' && Math.random() < 0.8) fx.foam(hx, hy + 0.1, hz, 3, 2.4, 0.2); if (w && me.ground && Math.hypot(me.vx, me.vz) > 7 && Math.random() < dt * 9) fx.foam(hx, hy + 0.05, hz, 1, 1.4, 0.1);
+      if (w && me.st === 'dash' && Math.random() < 0.8) fx.foam(hx, hy + 0.1, hz, 3, 2.4, 0.2); if (w && !app.hurrying && Math.hypot(me.vx, me.vz) > 6) for (const l of hero.body.landed) fx.foam(l.x, l.y + 0.05, l.z, 2, 1.3, 0.1);
       shadowBox(title ? 60 : w?.boss ? 46 : 34); const tx = title ? 0 : hx, tz = title ? -20 : hz - 8; sun.target.position.set(tx, hy, tz); sun.position.copy(sun.target.position).addScaledVector(U.sun.value, 150); sun.color.copy(now.light); sun.intensity = now.power; sky.color.copy(now.sky); sky.groundColor.copy(now.land); sky.intensity = now.fill;
       land.sky.position.copy(camera.position);
       for (const q of show.words) q.t += dt; show.words = show.words.filter((q) => q.t < q.T); if (show.area) show.area.t += dt; if (show.big) { show.big.t += dt; if (show.big.t > (show.big.long ? 2.4 : 1.3)) show.big = null; } show.flash = Math.max(0, show.flash - dt * 3); show.healed = Math.max(0, (show.healed ?? 0) - dt * 1.5); show.wipe = Math.max(0, show.wipe - dt * 1.35);
@@ -93,6 +93,8 @@ export async function make(app, stage, tell) {
     const tall = app.h > app.w, k = Math.sin(t * 0.1) * 1.2; camera.fov = tall ? 50 : 33;
     if (tall) { camera.position.set(-9 + k * 0.3, 3, 10); camera.lookAt(-6, 13, -52); } else { camera.position.set(-9 + k * 0.3, 2.9, 8); camera.lookAt(-9 + k * 0.3 - 9.4, 12.6, -52); } if (!tall) camera.setViewOffset(app.w, app.h, 0, 0, app.w, app.h); camera.updateProjectionMatrix();
   }
+  /** What you look at: the nearest of them in front of you, or his face. */
+  function sees(w, x, y, z) { let best = 11, p = null; for (const f of w.foes) { if (f.k === 'b' || f.st === 'ball') continue; const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz); if (d < best && dx * Math.sin(w.me.face) - dz * Math.cos(w.me.face) > -0.2 * d) { best = d; p = eyesOn; p.x = f.x; p.y = f.y + (f.k === 'c' ? 2.4 : 0.7); p.z = f.z; } } if (!p && w.boss) { p = eyesOn; p.x = 0; p.y = TOP + 14; p.z = LAKE.z; } return p; }
   /** Is something big between you and the camera? Then it looks over the top of it. */
   function blocked(w, x, z, yaw) { const bx = -Math.sin(yaw), bz = Math.cos(yaw), hit = (X, Z, r) => { const k = (X - x) * bx + (Z - z) * bz, s = Math.abs((X - x) * bz - (Z - z) * bx); return k > 0.8 && k < 10.5 && s < r; }; const b = w.boss; return w.foes.some((f) => f.k === 'c' && hit(f.x, f.z, 2.4)) || (b && ['aim', 'fall', 'down', 'spent'].includes(b.st) && b.st !== 'aim' && hit(b.hx, b.hz, 5)); }
   function follow(w, alpha, dt, hx, hy, hz) {

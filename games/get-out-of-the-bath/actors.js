@@ -2,7 +2,9 @@
 import { mold, ball, pill, slab, cut, hex } from './clay.js';
 import { TOP, LAKE, BOSS, floorAt, noise } from './place.js';
 import { TUBB } from './tubb-rules.js';
+import { Body, BIPED } from '../../shelf/body.js';
 
+const footing = (x, z, y) => floorAt(x, z, y + 0.35);     // the floor under one foot: steps and rafts too, but not a roof overhead
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, near = (a, b, half, dt) => b + (a - b) * 2 ** (-dt / half);
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, out = (t) => 1 - (1 - clamp(t, 0, 1)) ** 3;
 export function merge(THREE, list) { // one mesh out of several, each with its own colour
@@ -11,61 +13,71 @@ export function merge(THREE, list) { // one mesh out of several, each with its o
 }
 
 // ================================================================ you
+// How you move comes from shelf/body.js; how you look, the brush and the towel are here. Short legs, a big head: 1.84 m with the turban's knot left out.
+const BUILD = { ...BIPED, tall: 1.84, leg: 0.337, hips: 0.152, foot: 0.144, ankle: 0.049, stance: 1.05, arm: 0.359, shoulders: 0.283, girth: 0.152, head: 0.326, neck: 0, quick: 3.4 }, WAIST = 0.58, NECK = 1.2;
 export function makeHero({ THREE, TSL }, scene, paint) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), skin = '#ffc7a0', white = '#fbfeff', pink = '#ff2f86', dark = '#241433', teal = '#12b5b5';
   const mat = paint.plain('#ffffff', { vertex: true, rough: 0.55, grit: 0.05, muck: false }); mat.emissiveNode = TSL.vertexColor().mul(0.1).add(paint.U.sky ?? TSL.vec3(0.8, 0.95, 1).mul(paint.rim(3)).mul(0.28));
-  const root = new THREE.Group(), body = new THREE.Group(); scene.add(root); root.add(body);
-  const mesh = (g, parent = body, m = mat) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
-  const torso = mesh(mold(THREE, [pill(white, 0, 0.72, 0, 0, 1.18, 0, 0.29, 0.22, 0.1), ball(white, 0, 0.6, 0, 0.37, 0.12, 1, 0.55, 0.95), ball(pink, 0, 0.87, 0, 0.335, 0.03, 1, 0.24, 1), ball(pink, 0, 0.84, 0.32, 0.12, 0.04, 1.2, 0.8, 0.6), pill(teal, -0.12, 1.24, -0.16, 0.0, 0.98, -0.27, 0.035, 0.035, 0.02), pill(teal, 0.12, 1.24, -0.16, 0.0, 0.98, -0.27, 0.035, 0.035, 0.02)], 0.042));
-  const head = new THREE.Group(); body.add(head);
+  const root = new THREE.Group(); scene.add(root); const b = new Body(BUILD, { seed: 7, bounce: 1, weight: 0.35, swagger: 0.25 });
+  const mesh = (g, parent = root, m = mat) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  // the robe is two pieces, so that the hips can go one way and the shoulders the other; the belt hides the join
+  const skirt = mesh(mold(THREE, [ball(white, 0, 0.6, 0, 0.37, 0.12, 1, 0.55, 0.95), pill(white, 0, 0.72, 0, 0, 0.92, 0, 0.29, 0.27, 0.1), ball(pink, 0, 0.87, 0, 0.335, 0.03, 1, 0.24, 1), ball(pink, 0, 0.84, 0.32, 0.12, 0.04, 1.2, 0.8, 0.6)], 0.042).translate(0, -WAIST, 0));
+  const chest = mesh(mold(THREE, [pill(white, 0, 0.74, 0, 0, 1.18, 0, 0.285, 0.22, 0.1), pill(teal, -0.12, 1.24, -0.16, 0.0, 0.98, -0.27, 0.035, 0.035, 0.02), pill(teal, 0.12, 1.24, -0.16, 0.0, 0.98, -0.27, 0.035, 0.035, 0.02)], 0.042).translate(0, -NECK, 0));
+  const head = new THREE.Group(); root.add(head);
   mesh(mold(THREE, [ball(skin, 0, 0, 0, 0.3, 0.08, 1.05, 0.95, 1), ball(skin, 0.3, -0.02, 0.02, 0.08, 0.04), ball(skin, -0.3, -0.02, 0.02, 0.08, 0.04), ball('#ff9d86', 0, -0.05, -0.31, 0.06, 0.04), ball('#ffa58d', 0.17, -0.1, -0.23, 0.07, 0.05), ball('#ffa58d', -0.17, -0.1, -0.23, 0.07, 0.05), ball(pink, 0, 0.22, 0.03, 0.355, 0.03, 1.02, 0.72, 1.02), pill(pink, -0.24, 0.16, -0.2, 0.26, 0.36, -0.16, 0.1, 0.12, 0.06), pill('#ff5fa2', 0.26, 0.14, -0.18, -0.2, 0.4, -0.12, 0.09, 0.11, 0.05), ball(pink, 0, 0.47, 0.08, 0.18, 0.12), ball('#ff5fa2', 0.02, 0.34, 0.34, 0.12, 0.05)], 0.038), head);
-  const eye = new THREE.SphereGeometry(0.055, 12, 10), black = paint.plain(dark, { rough: 0.2, muck: false }); for (const x of [-0.12, 0.12]) { const e = mesh(eye, head, black); e.position.set(x, 0.0, -0.28); e.scale.set(1, 1.5, 0.6); }
+  const eye = new THREE.SphereGeometry(0.055, 12, 10), black = paint.plain(dark, { rough: 0.2, muck: false }), eyes = [-0.12, 0.12].map((x) => { const e = mesh(eye, head, black); e.position.set(x, 0.0, -0.28); e.scale.set(1, 1.5, 0.6); return e; });
   const limb = (c, r1, r2) => { const g = mold(THREE, [pill(c, 0, 0, 0, 0, 1, 0, r1, r2, 0.02)], 0.05); return mesh(g); };
-  const arms = [0, 1].map(() => ({ a: limb(white, 0.115, 0.1), b: limb(skin, 0.075, 0.07), h: mesh(new THREE.SphereGeometry(0.1, 12, 10), body, paint.plain(skin, { muck: false, rough: 0.6 })) }));
-  const legs = [0, 1].map(() => ({ a: limb(skin, 0.11, 0.09), b: limb(skin, 0.085, 0.07), f: mesh(mold(THREE, [slab(teal, 0, -0.03, -0.05, 0.05, 0.005, 0.12, 0.05, 0.03), pill(skin, 0, 0.05, 0.02, 0, 0.03, -0.13, 0.065, 0.06, 0.03), pill(pink, -0.08, 0.04, -0.07, 0.08, 0.04, -0.07, 0.035, 0.035, 0.02)], 0.03)) }));
-  const brush = new THREE.Group(); body.add(brush);
+  const arms = [0, 1].map(() => ({ a: limb(white, 0.115, 0.1), b: limb(skin, 0.075, 0.07), h: mesh(new THREE.SphereGeometry(0.1, 12, 10), root, paint.plain(skin, { muck: false, rough: 0.6 })) }));
+  const legs = [0, 1].map(() => ({ a: mesh(mold(THREE, [pill(white, 0, 0, 0, 0, 0.4, 0, 0.125, 0.125, 0.02), pill(skin, 0, 0.3, 0, 0, 1, 0, 0.1, 0.09, 0.02)], 0.05)), b: limb(skin, 0.085, 0.07), f: mesh(mold(THREE, [slab(teal, 0, -0.03, -0.05, 0.05, 0.005, 0.12, 0.05, 0.03), pill(skin, 0, 0.05, 0.02, 0, 0.03, -0.13, 0.065, 0.06, 0.03), pill(pink, -0.08, 0.04, -0.07, 0.08, 0.04, -0.07, 0.035, 0.035, 0.02)], 0.03)) }));
+  const brush = new THREE.Group(); root.add(brush);
   mesh(mold(THREE, [pill('#f0c987', 0, 0.62, 0, 0, -1.02, 0, 0.055, 0.06, 0.02), ball(pink, 0, 0.66, 0, 0.09, 0.03), pill(teal, 0, -0.92, 0, 0, -1.08, 0, 0.1, 0.13, 0.05), slab(teal, 0, -1.16, 0, 0.42, 0.05, 0.13, 0.07, 0.04)], 0.045), brush);
   const bristle = mesh(mold(THREE, Array.from({ length: 12 }, (_, i) => { const x = ((i % 6) - 2.5) * 0.155, z = i < 6 ? 0.09 : -0.09; return pill(i % 2 ? '#ffffff' : '#ffe98a', x, 0, z, x * 1.14, -0.32, z * 1.35, 0.075, 0.07, 0.03); }), 0.045), brush); bristle.position.y = -1.22;
   // the end of the towel, which trails
   const N = 9, cloth = new THREE.BufferGeometry(), cp = new Float32Array(N * 2 * 3), cc = [], ci = []; for (let i = 0; i < N; i++) { const c = hex(i >= N - 2 ? '#8ff7ef' : i % 2 ? pink : '#ff4a95'); cc.push(...c, ...c); if (i) ci.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); }
   cloth.setAttribute('position', new THREE.BufferAttribute(cp, 3)); cloth.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); cloth.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3)); cloth.setIndex(ci);
   const tail = mesh(cloth, scene, paint.plain('#ffffff', { vertex: true, rough: 0.8, muck: false, side: THREE.DoubleSide, glow: 0.12 })); tail.frustumCulled = false; const chain = Array.from({ length: N }, () => V(0, 0, 0)), old = chain.map((p) => p.clone());
-  const up = V(0, 1, 0), t1 = V(0, 0, 0), t2 = V(0, 0, 0), t3 = V(0, 0, 0), q1 = new THREE.Quaternion(), M = new THREE.Matrix4();
-  const bone = (m, a, b) => { t1.subVectors(b, a); const l = t1.length() || 0.001; m.position.copy(a); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(up, t1.multiplyScalar(1 / l)); };
-  const joint = (a, b, la, lb, hint, to) => { t2.subVectors(b, a); let d = t2.length(); const most = (la + lb) * 0.999; if (d > most) { b.copy(a).addScaledVector(t2, most / d); d = most; } t2.normalize(); const x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x)); t3.copy(hint).addScaledVector(t2, -hint.dot(t2)).normalize(); return to.copy(a).addScaledVector(t2, x).addScaledVector(t3, h); };
-  const S = { grip: V(0.3, 1, -0.1), tip: V(0.2, 0.7, 0.6), wide: V(1, 0, 0), step: 0, sq: 1, sqv: 0, lean: 0, roll: 0, spin: 0, face: 0, br: 1, brv: 0, seen: false, tuck: 0 };
-  const G = V(0, 0, 0), T = V(0, 0, 0), W = V(0, 0, 0), shoulder = V(0, 0, 0), hand = V(0, 0, 0), elbow = V(0, 0, 0), hip = V(0, 0, 0), foot = V(0, 0, 0), knee = V(0, 0, 0), hint = V(0, 0, 0);
+  const t1 = V(0, 0, 0), t2 = V(0, 0, 0), q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), UP = V(0, 1, 0);
+  const S = { grip: V(0.3, 1, -0.1), tip: V(0.2, 0.7, 0.6), wide: V(1, 0, 0), sq: 1, sqv: 0, face: 0, br: 1, brv: 0, seen: false, twist: 0, follow: 1, along: [0.3, -0.12], stun: false, rest: 0 };
+  const G = V(0, 0, 0), T = V(0, 0, 0), W = V(0, 0, 0), grip = V(0, 0, 0), tip = V(0, 0, 0), wide = V(0, 0, 0), yy = V(0, 0, 0), zz = V(0, 0, 0), X = V(0, 0, 0);
+  const on = (o, p) => { o.position.set(p.x - X.x, p.y - X.y, p.z - X.z); if (p.q) o.quaternion.copy(p.q); }, bone = (o, p, c, d) => { on(o, p); o.scale.y = Math.hypot(d.x - c.x, d.y - c.y, d.z - c.z); };
+  // the brush hangs on the shoulders, and the hands hang on the brush: this is worked out in the middle of the body's own frame, once the shoulders are there
+  const place = () => { q1.setFromAxisAngle(UP, -S.face).slerp(t3.copy(b.chest.q), S.follow); grip.copy(S.grip).applyQuaternion(q1); grip.x += b.chest.x; grip.y += b.chest.y; grip.z += b.chest.z; tip.copy(S.tip).applyQuaternion(q1); wide.copy(S.wide).applyQuaternion(q1); }, t3 = new THREE.Quaternion();
+  const onHip = { x: 0, y: 0, z: 0, hold() { V1.set(-0.37, 0.2, -0.02).applyQuaternion(b.hips.q); this.x = b.hips.x + V1.x; this.y = b.hips.y + V1.y; this.z = b.hips.z + V1.z; } }, V1 = V(0, 0, 0);     // standing about, the free hand goes to the hip
+  const hands = [0, 1].map((i) => ({ x: 0, y: 0, z: 0, hold() { place(); this.x = grip.x - tip.x * S.along[i]; this.y = grip.y - tip.y * S.along[i]; this.z = grip.z - tip.z * S.along[i]; } })), want = { x: 0, y: 0, z: 0, face: 0, ground: true, reach: [null, null], bend: { f: 0, r: 0, turn: 0 } };
   const h = {
-    root, S, kick(v) { S.sqv += v; }, bristles(v) { S.brv += v; }, settle() { S.sq = 1; S.sqv = 0; S.br = 1; S.brv = 0; S.seen = false; },
-    draw(me, x, y, z, t, dt, high, won) {
-      root.visible = tail.visible = me.st !== 'gone' && !(me.inv > 0 && me.stun <= 0 && me.st !== 'dash' && me.inv < 1.3 && Math.sin(t * 38) > 0.55); if (me.st === 'gone') { S.seen = false; return; }
-      const sp = Math.hypot(me.vx, me.vz), f = Math.min(1, sp / 9), quick = !S.seen;
-      S.sqv += ((1 - S.sq) * 420 - S.sqv * 22) * Math.min(dt, 0.033); S.sq = clamp(S.sq + S.sqv * Math.min(dt, 0.033), 0.55, 1.5); S.brv += ((1 - S.br) * 700 - S.brv * 20) * Math.min(dt, 0.033); S.br = clamp(S.br + S.brv * Math.min(dt, 0.033), 0.3, 1.7);
-      let df = Math.atan2(Math.sin(me.face - S.face), Math.cos(me.face - S.face)); if (quick) { S.face = me.face; df = 0; } S.face += df * (1 - 2 ** (-dt / 0.035));
-      S.roll = near(S.roll, clamp(-df * 0.9 * f, -0.35, 0.35), 0.07, dt); S.lean = near(S.lean, me.st === 'dash' ? 0.75 : me.ground ? f * 0.26 : clamp(-me.vy * 0.012, -0.2, 0.2) + f * 0.12, 0.06, dt); S.step += sp * dt * 1.25; S.tuck = near(S.tuck, me.ground ? 0 : 1, 0.05, dt);
-      // where the brush is
-      let snap = 0.045, turn = 0; const run = me.ground ? Math.sin(S.step * 2) * 0.06 * f : 0;
+    root, S, body: b, kick(v) { S.sqv += v; }, bristles(v) { S.brv += v; }, settle() { S.sq = 1; S.sqv = 0; S.br = 1; S.brv = 0; S.seen = false; },
+    /** `see` is what your eyes go to, `ride` how fast the raft under you goes. */
+    draw(me, x, y, z, t, dt, see, won, ride) {
+      root.visible = tail.visible = me.st !== 'gone' && !(me.inv > 0 && me.stun <= 0 && me.st !== 'dash' && me.inv < 1.3 && Math.sin(t * 38) > 0.55); b.landed.length = 0; if (me.st === 'gone') { S.seen = false; return; }
+      const sp = Math.hypot(me.vx, me.vz), f = Math.min(1, sp / 9), quick = !S.seen, ds = Math.min(dt, 0.033);
+      S.sqv += ((1 - S.sq) * 420 - S.sqv * 22) * ds; S.sq = clamp(S.sq + S.sqv * ds, 0.7, 1.35); S.brv += ((1 - S.br) * 700 - S.brv * 20) * ds; S.br = clamp(S.br + S.brv * ds, 0.3, 1.7);
+      if (quick) S.face = me.face; S.face += Math.atan2(Math.sin(me.face - S.face), Math.cos(me.face - S.face)) * (1 - 2 ** (-dt / 0.035));
+      // where the brush is, from the shoulders
+      let snap = 0.045, turn = 0, follow = 0.6, two = true, lean = 0, crouch = 0, twist = 0;
       if (me.swing) {
         const k = me.swing, p = clamp(me.swingT / (k === 3 ? 0.4 : 0.24), 0, 1), e = out(p * 1.15); let a = k === 1 ? lerp(2.3, -1.9, e) : k === 2 ? lerp(-2.3, 1.9, e) : lerp(1.2, 1.2 - 12.56, smooth(p * 1.05)); if (k === 3) turn = a; const low = -0.18 - 0.25 * Math.sin(p * Math.PI);
-        G.set(Math.sin(a) * 0.42, 0.98, -Math.cos(a) * 0.42 - 0.05); T.set(Math.sin(a), low, -Math.cos(a)); W.set(0, 1, 0.12); snap = 0.004;
-        if (k === 3) { G.set(0, 1, -0.45); T.set(0, -0.12, -1); }
-      } else if (me.st === 'leap') { G.set(0.05, 1.5, -0.35); T.set(0, 0.75, -0.65); W.set(1, 0, 0); snap = 0.012; }
-      else if (me.st === 'slam') { G.set(0, 1.42, -0.12); T.set(0, -1, 0); W.set(1, 0, 0); snap = 0.012; }
-      else if (me.st === 'dash') { G.set(0.05, 0.75, -0.55); T.set(0, -0.42, -0.9); W.set(1, 0, 0); snap = 0.02; }
-      else if (me.stun > 0) { G.set(0.35, 1.2, 0.1); T.set(0.7, 0.8, 0.5); W.set(0, 0, 1); }
-      else if (won) { const j = Math.abs(Math.sin(t * 6)); G.set(0.1, 1.75 + j * 0.1, -0.1); T.set(Math.sin(t * 6) * 0.3, 1, 0); W.set(1, 0, 0); }
-      else if (!me.ground) { if (me.level > 0 && me.vy > 6) { G.set(0, 1.25, -0.2); T.set(0, -1, 0.15); W.set(1, 0, 0); } else { G.set(0.34, 1.35, -0.12); T.set(0.45, 0.75, 0.7); W.set(1, 0, 0.3); } }
-      else { G.set(0.3, 1.02 + run, -0.16); T.set(0.2 + run, 0.72, 0.72); W.set(1, 0, 0); }
-      if (quick) { S.grip.copy(G); S.tip.copy(T); S.wide.copy(W); } const m = 1 - 2 ** (-dt / snap); S.grip.lerp(G, m); S.tip.lerp(T, m).normalize(); S.wide.lerp(W, m).normalize(); S.seen = true;
-      root.position.set(x, y, z); root.rotation.set(0, -S.face - (me.swing === 3 ? turn : 0), 0); const wd = 1 / Math.sqrt(S.sq);
-      body.scale.set(wd, S.sq, wd); body.rotation.set(-S.lean, 0, S.roll); const bob = me.ground ? Math.abs(Math.sin(S.step)) * 0.09 * f : 0; body.position.y = bob;
-      const down = S.tip, wide = t1.copy(S.wide).addScaledVector(down, -S.wide.dot(down)).normalize().clone(), yy = down.clone().negate(), zz = V(0, 0, 0).crossVectors(wide, yy); M.makeBasis(wide, yy, zz); brush.quaternion.setFromRotationMatrix(M); brush.position.copy(S.grip); bristle.scale.set(1 + (1 - S.br) * 0.5, S.br, 1 + (1 - S.br) * 0.7);
-      torso.rotation.y = me.swing && me.swing < 3 ? clamp(Math.atan2(S.tip.x, -S.tip.z), -0.7, 0.7) * -0.7 : Math.sin(S.step) * 0.14 * f * S.tuck; head.position.set(0, 1.5 + (me.st === 'slam' ? 0.05 : 0), -0.03 - S.lean * 0.12); head.rotation.set(S.lean * 0.7 + (me.st === 'slam' ? -0.35 : 0) + Math.sin(t * 1.6) * 0.03, me.ground && f < 0.1 ? Math.sin(t * 0.7) * 0.25 : 0, 0);
-      arms.forEach((a, i) => { const sd = i ? -1 : 1, along = me.st === 'slam' || !me.ground ? (i ? 0.32 : 0.05) : i ? 0.3 : -0.12; shoulder.set(sd * 0.26, 1.2, -0.02); hand.copy(S.grip).addScaledVector(S.tip, -along); const free = me.ground && !me.swing && me.st === 'free' && !me.stun && !won && i === 1; if (free) hand.set(-0.4, 0.82, -Math.sin(S.step) * 0.34 * f - 0.04); hint.set(sd, -0.7, 0.6); joint(shoulder, hand, 0.33, 0.33, hint, elbow); bone(a.a, shoulder, elbow); bone(a.b, elbow, hand); a.h.position.copy(hand); });
-      legs.forEach((l, i) => { const sd = i ? -1 : 1, ph = S.step + (i ? Math.PI : 0); hip.set(sd * 0.14, 0.58, 0); const st = 0.5 * f; foot.set(sd * 0.15, 0.09 + Math.max(0, Math.cos(ph)) * 0.36 * f, -Math.sin(ph) * st); if (f < 0.05) foot.z = 0; const k = S.tuck; if (k > 0.01) { if (me.st === 'slam') t3.set(sd * 0.3, 0.5, -0.22); else if (me.vy > 0) t3.set(sd * 0.17, i ? 0.42 : 0.16, i ? -0.26 : 0.24); else t3.set(sd * 0.22, i ? 0.24 : 0.14, i ? -0.2 : 0.2); foot.lerp(t3, k); } if (me.st === 'dash') foot.set(sd * 0.16, 0.16, 0.42 + sd * 0.14); hint.set(sd * 0.25, 0, -1); joint(hip, foot, 0.29, 0.29, hint, knee); bone(l.a, hip, knee); bone(l.b, knee, foot); l.f.position.copy(foot); l.f.rotation.set(me.ground ? Math.min(0, Math.cos(ph)) * -0.0 + Math.max(0, Math.cos(ph)) * 0.5 * f : 0.5, 0, 0); });
+        G.set(Math.sin(a) * 0.42, -0.24, -Math.cos(a) * 0.42 - 0.05); T.set(Math.sin(a), low, -Math.cos(a)); W.set(0, 1, 0.12); snap = 0.004; follow = 0; twist = clamp(a * 0.6, -1.1, 1.1); lean = 0.22; crouch = 0.45;
+        if (k === 3) { G.set(0, -0.2, -0.45); T.set(0, -0.12, -1); twist = 0; lean = -0.12; crouch = 0.6; }
+      } else if (me.st === 'leap') { G.set(0.05, 0.3, -0.35); T.set(0, 0.75, -0.65); W.set(1, 0, 0); snap = 0.012; follow = 0.3; lean = 0.25; }
+      else if (me.st === 'slam') { G.set(0, 0.22, -0.16); T.set(0, -1, 0); W.set(1, 0, 0); snap = 0.012; follow = 0; lean = 0.15; }
+      else if (me.st === 'dash') { G.set(0.05, -0.36, -0.42); T.set(0, -0.42, -0.9); W.set(1, 0, 0); snap = 0.02; follow = 0; lean = 0.72; crouch = 0.35; }
+      else if (me.stun > 0) { G.set(0.35, 0, 0.1); T.set(0.7, 0.8, 0.5); W.set(0, 0, 1); }
+      else if (won) { const j = Math.abs(Math.sin(t * 6)); G.set(0.1, 0.55 + j * 0.1, -0.1); T.set(Math.sin(t * 6) * 0.3, 1, 0); W.set(1, 0, 0); follow = 0.4; lean = -0.1; crouch = 0.35 * (1 - j); }
+      else if (!me.ground) { if (me.level > 0 && me.vy > 6) { G.set(0, 0.05, -0.2); T.set(0, -1, 0.15); W.set(1, 0, 0); } else { G.set(0.34, 0.15, -0.12); T.set(0.45, 0.75, 0.7); W.set(1, 0, 0.3); } }
+      else { G.set(0.3, -0.18, -0.16); T.set(0.2, 0.72, 0.72); W.set(1, 0, 0); two = false; }
+      if (quick) { S.grip.copy(G); S.tip.copy(T); S.wide.copy(W); S.follow = follow; } const m = 1 - 2 ** (-dt / snap); S.grip.lerp(G, m); S.tip.lerp(T, m).normalize(); S.wide.lerp(W, m).normalize(); S.follow = lerp(S.follow, follow, m); S.twist = near(S.twist, twist, me.swing ? 0.012 : 0.07, dt);
+      S.along[0] = near(S.along[0], me.st === 'slam' || !me.ground ? 0.32 : 0.3, 0.05, dt); S.along[1] = near(S.along[1], me.st === 'slam' || !me.ground ? 0.05 : -0.12, 0.05, dt);
+      // the body
+      if (quick) b.place(x, y, z, S.face, footing); S.seen = true; if (me.stun > 0 && !S.stun) b.hit(me.vx, me.vz, 1.4); S.stun = me.stun > 0;
+      Object.assign(want, { x, y, z, face: S.face, ground: !!me.ground, vy: me.vy, look: see, ride, crouch, stance: me.swing ? 1.9 : 1, tuck: me.st === 'slam' ? 1 : 0, glide: me.st === 'dash' ? -0.75 : null }); S.rest = me.ground && sp < 0.4 ? S.rest + dt : 0; want.reach[0] = two ? hands[0] : S.rest > 0.35 ? onHip : null; want.reach[1] = hands[1]; want.bend.f = lean; want.bend.turn = S.twist;
+      b.step(dt, want, footing); X.set(x, y, z); if (!(dt > 0) || quick) place();
+      root.position.copy(X); root.rotation.set(0, -(me.swing === 3 ? turn : 0), 0); const sq = 1 + (S.sq - 1) * 0.75, wd = 1 / Math.sqrt(sq); root.scale.set(wd, sq, wd);
+      on(skirt, b.hips); on(chest, b.chest); on(head, b.head); if (b.eyes) eyes.forEach((e, i) => { e.position.x = (i ? 0.12 : -0.12) + b.eyes.x * 0.035; e.position.y = b.eyes.y * 0.05; e.scale.y = 1.5 * Math.max(0.12, b.eyes.open); });
+      wide.addScaledVector(tip, -wide.dot(tip)).normalize(); yy.copy(tip).negate(); zz.crossVectors(wide, yy); M.makeBasis(wide, yy, zz); brush.quaternion.setFromRotationMatrix(M); on(brush, grip); bristle.scale.set(1 + (1 - S.br) * 0.5, S.br, 1 + (1 - S.br) * 0.7);
+      arms.forEach((a, i) => { const p = b.arms[i]; bone(a.a, p.upper, p.shoulder, p.elbow); bone(a.b, p.fore, p.elbow, p.hand); on(a.h, p.hand); }); legs.forEach((l, i) => { const p = b.legs[i]; bone(l.a, p.thigh, p.hip, p.knee); bone(l.b, p.shin, p.knee, p.ankle); on(l.f, p.foot); });
       // the towel
       head.updateWorldMatrix(true, false); t1.set(0.02, 0.33, 0.4).applyMatrix4(head.matrixWorld); if (quick) chain.forEach((p, i) => { p.copy(t1); p.y -= i * 0.1; p.z += Math.cos(S.face) * i * 0.05; old[i].copy(p); });
-      const ds = Math.min(dt, 0.033); for (let i = 1; i < N; i++) { const p = chain[i], o = old[i]; t2.subVectors(p, o).multiplyScalar(0.9); o.copy(p); p.add(t2); p.y -= 5.5 * ds * ds * 2; p.x += Math.sin(t * 7 + i * 0.9) * 0.0022 * (1 + f * 2) * i * 0.4; } chain[0].copy(t1);
+      for (let i = 1; i < N; i++) { const p = chain[i], o = old[i]; t2.subVectors(p, o).multiplyScalar(0.9); o.copy(p); p.add(t2); p.y -= 5.5 * ds * ds * 2; p.x += Math.sin(t * 7 + i * 0.9) * 0.0022 * (1 + f * 2) * i * 0.4; } chain[0].copy(t1);
       for (let r = 0; r < 4; r++) for (let i = 1; i < N; i++) { t2.subVectors(chain[i], chain[i - 1]); const l = t2.length() || 1; chain[i].copy(chain[i - 1]).addScaledVector(t2, 0.165 / l); }
       const c = Math.cos(S.face), s = Math.sin(S.face), nn = cloth.attributes.normal.array; chain.forEach((p, i) => { const w = 0.06 + Math.min(1, i / 3) * 0.13, o = i * 6; cp[o] = p.x - c * w; cp[o + 1] = p.y; cp[o + 2] = p.z - s * w; cp[o + 3] = p.x + c * w; cp[o + 4] = p.y; cp[o + 5] = p.z + s * w; for (let k = 0; k < 2; k++) { nn[o + k * 3] = -s * 0.7; nn[o + k * 3 + 1] = 0.7; nn[o + k * 3 + 2] = c * 0.7; } }); cloth.attributes.position.needsUpdate = true; cloth.attributes.normal.needsUpdate = true;
     },

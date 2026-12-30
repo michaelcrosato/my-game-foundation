@@ -51,5 +51,5 @@ Nothing in them was changed, and no code was copied from them.
 - The 52in1 hub's sessions, challenges, online play and languages.
 - The DualSense's extras: triggers, gyro, light, speaker.
 - Playing online, VR, and a WebGL fallback: 3D needs WebGPU, as your matrix asks.
-- Characters. None of the games needed a person who walks and talks up close, and that is where generated games look worst.
+- Characters. `shelf/body.js` moves a body and hangs nothing on it. Faces, hands with fingers, cloth and talking up close are still yours to make, and that is where generated games look worst.
 - Ears. The tools find a sound that is lost, too loud or repeated, not one that is ugly.

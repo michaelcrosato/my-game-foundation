@@ -94,7 +94,7 @@ export const screens = {
     const fh = up ? pane.h * 0.085 : phone ? pane.h * 0.2 : pane.h * 0.2, fl = String(Math.floor(w.floor) + 1), shiftY = w.ph === 'express' ? Math.sin(t * 40) * 2 : 0, fw = tall(pane, fl, I.x, I.y + fh + shiftY, fh * 0.42 * fl.length, fh, ink, { most: 0.62 });
     sign(pane, d < 7 ? DEPTS[d].name : 'Above the roof', I.x + body * 0.5, I.y + fh + body * 1.05, { size: pane.size('body') * 0.9, align: 'left', max: up ? I.w * 0.4 : I.w * 0.2 });
     // the building
-    const tx = I.r - (phone ? 12 : 16), th = up ? pane.h * 0.2 : phone ? I.h * 0.42 : I.h * 0.52, ty = I.y + (phone ? 82 : pane.h * 0.13); tower(pane, tx, ty + 14, phone ? 9 : 13, th, w.floor, show.bestWas ?? 0);
+    const tx = I.r - (phone ? 12 : 16), th = up ? pane.h * 0.165 : phone ? I.h * 0.42 : I.h * 0.52, ty = I.y + (up ? 56 : phone ? 82 : pane.h * 0.13); tower(pane, tx, ty + 14, phone ? 9 : 13, th, w.floor, show.bestWas ?? 0);
     // hearts
     const hs = phone ? 21 : pane.h * 0.036, hx = I.r - hs * 0.6 - (phone ? 46 : 0), n = w.me.most; for (let i = 0; i < n; i++) { const k = i < w.me.hearts, beat = w.me.hearts === 1 && k ? 1 + Math.max(0, Math.sin(t * 9)) * 0.25 : i === w.me.hearts - 1 && fx.heal > 0 ? 1 + fx.heal * 0.7 : i === w.me.hearts && fx.hurt > 0 ? 1 + fx.hurt : 1, row = Math.floor(i / 5), x = hx - (i % 5) * hs * 1.12, y = I.y + hs * 0.6 + row * hs * 1.05; heart(ctx, x, y, hs * beat, INK, true); heart(ctx, x, y - 1.5, hs * 0.84 * beat, k ? RED : light ? '#8fa9bd' : '#454452', true); }
     // the lever

@@ -47,6 +47,8 @@ export default {
     over: { screen: 'over', seconds: 900, bot: 'clumsy' },
   },
   clips: { behind: { seed: 3, bot: 'clumsy', seconds: 26, set: aboard, numbers: { rate: 3.4, climb: 0.02, limit: 60 } }, music: { seed: 3, bot: 'able', seconds: 10, options: { start: 3 } }, toys: { seed: 1, bot: 'able', seconds: 10, options: { start: 2 } }, sky: { seed: 5, bot: 'able', seconds: 10, options: { start: 7 } } },
+  // the plate is round, so what hangs in the corners takes nothing; upright, only what is written over it does, and it may go nearly to the edge of the glass
+  takes: ({ h, place }, app) => (place === 'phone-up' ? { words: { top: h * (app.match?.world.ph === 'big' ? 0.17 : 0.15) }, sides: { left: -6, right: -6 } } : {}),
   heard, screens,
   page: { ground: '#17201d', ink: '#f1e3c6', first: 'Winding up the lift', about: 'A twin-stick shooter on an open lift in a department store that is far too tall. The lighter it is, the faster it goes up.' },
   onScreen(screen, app) { app.show?.screen?.(screen); if (app.root?.style) app.root.style.cursor = screen === 'play' ? 'crosshair' : 'default'; },

@@ -5,6 +5,7 @@ import { lookOf, CHIPS } from './look.js';
 import { shapes } from './shapes.js';
 import { sounds } from './sounds.js';
 import { progress, reached } from './progress.js';
+import { Frame, onPlane } from '../../shelf/frame.js';
 
 const PI2 = Math.PI * 2, LEVEL = 6, LOW = -54, HIGH = 14, WELL = 15.2, BULBS = 56;
 const lerp = (a, b, k) => a + (b - a) * k, half = (h, dt) => 1 - 2 ** (-dt / h), hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -69,7 +70,7 @@ export async function make(app, stage, tell) {
   const well = {}; {
     const N = Math.ceil((HIGH - LOW) / LEVEL) + 2, lathe = (pts, n = 72) => { const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n); return g; };
     const flat = (o = {}) => new THREE.MeshStandardNodeMaterial({ roughness: 0.55, side: THREE.DoubleSide, ...o });
-    well.slab = new Flock(lathe([[WELL, -0.55], [WELL - 0.25, -0.4], [WELL - 0.25, -0.05], [WELL, 0], [21, 0]]), flat({ roughness: 0.4 }), N, { shadow: false });
+    well.slab = new Flock(lathe([[WELL, -0.55], [WELL - 0.25, -0.4], [WELL - 0.25, -0.05], [WELL, 0], [64, 0]]), flat({ roughness: 0.4 }), N, { shadow: false });
     well.wall = new Flock(lathe([[20.6, 0], [20.6, LEVEL]]), flat(), N, { shadow: false });
     const t = mk(); for (let i = 0; i < 20; i++) { const a = i / 20 * PI2; t.cyl(0.3, 0.36, LEVEL - 0.7, '#ffffff', Math.cos(a) * 19.6, LEVEL / 2 - 0.3, Math.sin(a) * 19.6, 0, 0, 0, 10).box(1.1, 0.4, 1.1, '#d79a35', Math.cos(a) * 19.6, LEVEL - 0.75, Math.sin(a) * 19.6, 0, -a, 0, 0.06); } well.post = new Flock(t.done(), enamel(), N, { shadow: false });
     const b = mk(); for (let i = 0; i < 64; i++) { const a = i / 64 * PI2; b.cyl(0.05, 0.08, 1.05, '#c98f35', Math.cos(a) * WELL, 0.5, Math.sin(a) * WELL, 0, 0, 0, 6); } b.ring(WELL, 0.13, '#e8b654', 0, 1.08, 0, Math.PI / 2, 0, 0, 96).ring(WELL - 0.05, 0.07, '#c98f35', 0, 0.12, 0, Math.PI / 2, 0, 0, 96); well.rail = new Flock(b.done(), enamel({ roughness: 0.25 }), N, { shadow: false });
@@ -111,7 +112,7 @@ export async function make(app, stage, tell) {
   const puff = (x, y, z, vx, vy, vz, size, color = '#ffffff', long = 0.45) => { if (app.hurrying) return; if (fx.puffs.length > 250) fx.puffs.shift(); fx.puffs.push({ x, y, z, vx, vy, vz, size, c: C(color), t: 0, long }); };
   const wave = (x, y, z, from, to, color, long = 0.4, alpha = 0.9) => { if (!app.hurrying) fx.waves.push({ x, y, z, from, to, c: C(color), t: 0, long, alpha }); };
   const say = (words, x, y, z, size = 1, color = null) => { if (app.hurrying) return; fx.floats.push({ words, x, y, z, size, color, t: 0 }); if (fx.floats.length > 14) fx.floats.shift(); };
-  const cam = { x: 0, z: 0, shake: 0, drop: 0, dropV: 0, kick: 0, roll: 0, t: 0, near: 1 }, look = {}, now = {};
+  const cam = { shake: 0, drop: 0, dropV: 0, kick: 0, roll: 0, t: 0, near: 1 }, look = {}, now = {};
   const shake = (s) => { cam.shake = Math.min(1, Math.max(cam.shake, s)); }, hold = (s, k) => { if (app.hurrying || app.byHand && app.quiet) return; stop.t = s; stop.k = k; }, stop = { t: 0, k: 1 };
   const old = new Map(); let mode = 'title', heavyT = 0, muzzle = 0;
   const spray = (x, y, z, n, colors, speed, size, up = 5, g = 22, long = 0.9) => { for (let i = 0; i < n; i++) { const a = Math.random() * PI2, v = speed * (0.4 + Math.random() * 0.8); chip(x, y, z, Math.cos(a) * v, up * (0.4 + Math.random()), Math.sin(a) * v, colors[i % colors.length], size * (0.6 + Math.random() * 0.8), long, g); } };
@@ -188,36 +189,38 @@ export async function make(app, stage, tell) {
   };
 
   function theWell(w, t) {
-    for (const k in well) well[k].clear(); const rise = w?.rise ?? t * 1.4, coming = w ? (w.ph === 'express' ? w.d + 1 : w.d) : 0, from = Math.ceil((rise + LOW) / LEVEL), to = Math.floor((rise + HIGH) / LEVEL);
+    for (const k in well) well[k].clear(); const rise = w?.rise ?? t * 1.4, coming = w ? (w.ph === 'express' ? w.d + 1 : w.d) : 0, from = Math.ceil((rise + LOW) / LEVEL), to = Math.floor((rise + HIGH) / LEVEL), above = mode !== 'title' && app.pane.place !== 'far';
     for (const L of levels.keys()) if (L < from - 2 || L > to + 2) levels.delete(L);
     for (let L = from; L <= to; L++) {
       if (!levels.has(L)) levels.set(L, coming); const d = levels.get(L), K = lookOf(d), y = L * LEVEL - rise; tmp.m.makeRotationY(L * 0.31).setPosition(0, y, 0);
       if (d >= 7) { if ((levels.get(L - 1) ?? 7) < 7) well.roof.push(tmp.m, WHITE); for (let i = 0; i < 5; i++) { const a = hash(L, i) * PI2, r = 17 + hash(i, L) * 14, s = 0.8 + hash(L + 3, i) * 1.4; place(well.cloud, Math.cos(a) * r, y + hash(i + 9, L) * 5, Math.sin(a) * r, a, { size: s }); } continue; }
-      well.slab.push(tmp.m, tmp.c.set(K.slab)); well.wall.push(tmp.m, tmp.c.set(K.wall)); well.post.push(tmp.m, tmp.c.set(K.wall)); well.rail.push(tmp.m, tmp.c.set(d === 6 ? '#9fb4ff' : d === 5 ? '#e8f2f8' : '#ffffff')); well.shop.push(tmp.m, tmp.c.set(K.glow));
+      well.slab.push(tmp.m, tmp.c.set(K.slab)); well.rail.push(tmp.m, tmp.c.set(d === 6 ? '#9fb4ff' : d === 5 ? '#e8f2f8' : '#ffffff'));
+      if (L < to || !above) { well.wall.push(tmp.m, tmp.c.set(K.wall)); well.post.push(tmp.m, tmp.c.set(K.wall)); well.shop.push(tmp.m, tmp.c.set(K.glow)); }      // on a phone one sees over the top storey's near side, and its shops from behind
       if (y > -20 && y < 7) { const kinds = [...new Set(DEPTS[d].packs.map((p) => p[0]))]; for (let i = 0; i < 26; i++) { if (hash(L, i + 40) < 0.22) continue; const a = i / 26 * PI2 + hash(L, i) * 0.12 + L, k = kinds[(hash(L * 3, i) * kinds.length) | 0], j = Math.max(0, Math.sin(t * 7 + i * 2.1 + L)) * (hash(i, L * 2) > 0.5 ? 0.5 : 0.1); place(goods[k], Math.cos(a) * (WELL + 1.4), y + j + (GOODS[k].does === 'fly' ? 1.4 : 0), Math.sin(a) * (WELL + 1.4), Math.atan2(-Math.cos(a), -Math.sin(a)), { sq: 1 + j * 0.15, tilt: 0.2 }); } }
     }
     for (const k in well) well[k].done();
   }
 
+  const frame = new Frame(), RIM = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * PI2; return [Math.cos(a) * (R + 0.7), 0, Math.sin(a) * (R + 0.7)]; });
   function cameraTo(w, dt) {
-    const P = app.pane.place, tall = stage.h > stage.w, phone = P !== 'far', me = w?.me, am = app.settings.shake ?? 1; cam.t += dt;
+    const P = app.pane.place, tall = stage.h > stage.w, me = w?.me, am = app.settings.shake ?? 1; cam.t += dt;
     cam.dropV += (-cam.drop * 170 - cam.dropV * 15) * Math.min(dt, 0.03); cam.drop += cam.dropV * Math.min(dt, 0.03); cam.shake = Math.max(0, cam.shake - dt * 2.4); cam.kick *= 2 ** (-dt / 0.12);
-    const follow = phone ? 0.62 : 0.2, k = half(0.12, dt); cam.x = lerp(cam.x, (me?.x ?? 0) * follow, k); const bz = w?.big?.y ?? 0; cam.bz = lerp(cam.bz ?? 0, bz < 0 ? bz * 0.16 - 0.4 : bz * 0.08, half(0.3, dt)); cam.z = lerp(cam.z, (me?.y ?? 0) * follow, k);
     const s = cam.shake ** 2 * am * 0.75, sx = Math.sin(cam.t * 61) * s, sy = Math.sin(cam.t * 73 + 1) * s, title = mode === 'title' || mode === 'settings' && !w?.t;
     if (title) {
-      const a = Math.sin(cam.t * 0.13) * 0.12; camera.fov = tall ? 66 : 56; if (tall) { camera.position.set(Math.sin(a) * 6, 17, 13); camera.lookAt(0, -3, 0.5); } else { camera.position.set(-1 + Math.sin(a) * 5, 12.5, 13.4); camera.lookAt(-1.9 + Math.sin(a) * 2, -2.6, -1.2); } camera.position.y += cam.drop; camera.updateProjectionMatrix(); return;
+      const a = Math.sin(cam.t * 0.13) * 0.12; camera.fov = tall ? 66 : 56; if (tall) { camera.position.set(Math.sin(a) * 6, 17, 13); camera.lookAt(0, -3, 0.5); } else { camera.position.set(-1 + Math.sin(a) * 5, 12.5, 13.4); camera.lookAt(-1.9 + Math.sin(a) * 2, -2.6, -1.2); } camera.position.y += cam.drop; camera.clearViewOffset(); camera.updateProjectionMatrix(); frame.cut(); return;
     }
-    camera.fov = 40; const aspect = stage.w / stage.h, tan = Math.tan(20 * Math.PI / 180), pitch = 66 * Math.PI / 180; let D = Math.max(10.4 / tan / 0.985 * (phone ? 0.84 : 1), 10.9 / (tan * aspect) * (tall ? 0.66 : 1)); D = Math.min(D, 46) + cam.kick * 0.9 + Math.max(0, (w?.speed ?? 0) - 1) * 0.35;
-    const cz = cam.z + (cam.bz ?? 0) + (tall ? 0.8 : 0.75); camera.position.set(cam.x + sx, Math.sin(pitch) * D + sy + cam.drop * 1.0, cz + Math.cos(pitch) * D); camera.lookAt(cam.x + sx * 0.6, 0, cz + sy * 0.5); camera.rotateZ(sx * 0.012 + (w?.twists?.includes('float') ? Math.sin(cam.t * 0.5) * 0.035 : 0)); camera.updateProjectionMatrix();
+    // all of the plate, and the Big One's head, in what the thumbs and the signs leave: takes in game.js. Upright the lens is wider, or it would hang above its own cables
+    const big = w?.big?.st === 'up' ? w.big : null; camera.fov = P === 'phone-up' ? 62 : 40;
+    frame.look(camera, app.pane, { place: big ? [...RIM, [big.x, big.h + 2.3, big.y, 2.5]] : RIM, down: 66 * Math.PI / 180, margin: 0, hero: me && !w.over ? { x: me.x, y: 1, z: me.y, r: 0.6 } : null, half: 0.4, dt });
+    camera.translateZ(cam.kick * 0.9 + Math.max(0, (w?.speed ?? 0) - 1) * 0.35); camera.position.x += sx; camera.position.y += sy + cam.drop; camera.rotateZ(sx * 0.012 + (w?.twists?.includes('float') ? Math.sin(cam.t * 0.5) * 0.035 : 0));
   }
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const project = (x, y) => { ndc.set(x * 2 - 1, 1 - y * 2); camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera); const d = ray.ray.direction, o = ray.ray.origin, k = (0.9 - o.y) / (d.y || -1e-3); return { x: o.x + d.x * k, y: o.z + d.z * k }; };
+  const project = (u, v) => { const { x, z } = onPlane(camera, u, v, { y: 0.9 }); return { x, y: z }; };
 
   const show = {
     fx, on, cam, look: () => lookOf(app.match?.world?.d ?? 0), hero: () => { const m = app.match?.world?.me; return m ? { x: m.x, y: 1.4, z: m.y } : null; },
     toScreen(x, y, z) { tmp.v.set(x, y, z).project(camera); return { x: (tmp.v.x + 1) / 2 * stage.w, y: (1 - tmp.v.y) / 2 * stage.h }; },
     screen(s) { if (s === 'demo') mode = 'play'; else if (!['settings', 'controls', 'pause'].includes(s)) mode = s; if (s === 'title') { fx.arrive = null; fx.big = null; } },
-    begin(w) { old.clear(); show.bestWas = progress(app).best; levels.clear(); for (const k of ['chips', 'puffs', 'waves', 'bolts', 'floats']) fx[k].length = 0; for (const k of ['chain', 'chainEnd', 'big', 'gift']) fx[k] = null; fx.arrive = { d: w.d, t: 0 }; fx.hurt = fx.lurch = fx.roof = fx.heal = 0; cam.shake = cam.drop = cam.dropV = cam.kick = 0; cam.x = cam.z = 0; stop.t = 0; app.clock.scale = 1; u.spin.value = 0; lookNow(w.d, 0, true); const Lo = Math.floor((w.rise + LOW) / LEVEL) - 1, Hi = Math.ceil((w.rise + HIGH) / LEVEL) + 1; for (let L = Lo; L <= Hi; L++) levels.set(L, Math.max(0, L < -3 ? w.d - 1 : w.d)); app.devices.seats[0].project = project; heroes.forEach((H) => { H.was = [0, 0]; H.lean = [0, 0]; }); audio.begin?.(w); },
+    begin(w) { frame.cut(); old.clear(); show.bestWas = progress(app).best; levels.clear(); for (const k of ['chips', 'puffs', 'waves', 'bolts', 'floats']) fx[k].length = 0; for (const k of ['chain', 'chainEnd', 'big', 'gift']) fx[k] = null; fx.arrive = { d: w.d, t: 0 }; fx.hurt = fx.lurch = fx.roof = fx.heal = 0; cam.shake = cam.drop = cam.dropV = cam.kick = 0; stop.t = 0; app.clock.scale = 1; u.spin.value = 0; lookNow(w.d, 0, true); const Lo = Math.floor((w.rise + LOW) / LEVEL) - 1, Hi = Math.ceil((w.rise + HIGH) / LEVEL) + 1; for (let L = Lo; L <= Hi; L++) levels.set(L, Math.max(0, L < -3 ? w.d - 1 : w.d)); app.devices.seats[0].project = project; heroes.forEach((H) => { H.was = [0, 0]; H.lean = [0, 0]; }); audio.begin?.(w); },
     stepped(w, first) {
       for (const e of w.goods) { const o = old.get(e.id); if (o) { o.px = o.x; o.py = o.y; o.ph = o.h; o.x = e.x; o.y = e.y; o.h = e.h; o.s = w.t; } else old.set(e.id, { px: e.x, py: e.y, ph: e.h, x: e.x, y: e.y, h: e.h, s: w.t }); } if (old.size > 400) for (const [k, o] of old) if (w.t - o.s > 1) old.delete(k);
       now.px = first ? w.me.x : now.x; now.py = first ? w.me.y : now.y; now.x = w.me.x; now.y = w.me.y; now.pr = first ? w.rise : now.r; now.r = w.rise; u.spin.value -= w.spin / 60;

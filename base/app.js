@@ -155,7 +155,7 @@ export class App {
   pause(seat = null) { if (this.screen !== 'play' || this.demo) return; this.ui.owner = this.devices.shared ? seat : null; this.devices.wantsMouse = false; this.keeper.keep(); this.go('pause'); }
   quit() { this.keeper.keep(); this.match = null; this.demo = null; this.devices.wantsMouse = false; this.ui.owner = null; if (this.devices.shared) this.devices.share(false); this.go('title'); }
   away(why, seat) {
-    if (why === 'hidden') { this.sound.sleep(true); this.keeper.keep(); }
+    if (why === 'hidden') { this.sound.sleep(true); if (this.screen !== 'play') this.keeper.keep(); }     // out of play, pausing does it
     if (this.demo) return;
     if (this.screen === 'play') {
       this.notice = why === 'controller' ? 'The controller was switched off or lost. Press a button on it to go on.' : null;

@@ -24,7 +24,7 @@ export class Keeper {
     this.app = app; this.stamp = stamp ?? hashOf([String(game.begin), String(game.step)]);
     this.about = null;                                     // what app.kept says
     this.shown = null;                                     // a view's own kept play: only to look at, never written down
-    this.since = 0; this.slow = 0;
+    this.since = 0; this.slow = 0; this.fresh = false;     // fresh: the title hasn't shown this one yet
   }
   /** The play that is worth keeping, or null: a person's, and not over. The demo, a view and a robot at the controls are nobody's. */
   get play() { const { app } = this, m = app.match; return m && app.real && !app.stand && !m.result && app.game.keeps !== false ? m : null; }
@@ -42,7 +42,7 @@ export class Keeper {
     const data = { stamp: this.stamp, when, begun: app.begun, play: m.plain(), offers: people.map((s) => [...s.offers]) };
     const text = write({ v: FORM, data: { ...data, minds: app.rivals.map((r) => r?.plain() ?? null) } }) ?? write({ v: FORM, data });   // a mind may hold what can't be written down: then it thinks afresh
     if (!text || text.length > MOST || !app.store.put(NAME, text)) return;
-    this.about = this.tell(m, when);
+    this.about = this.tell(m, when); this.fresh = true;
     this.slow = now() - from > DEAR ? this.slow + 1 : 0;
   }
   /** The play is over, or another one takes its place. */
@@ -56,8 +56,8 @@ export class Keeper {
   /** The title opens. The first time, it looks for what an earlier visit left. */
   look() {
     const { app } = this;
-    if (!this.looked) { this.looked = true; const got = this.ready(); if (got) this.about = this.tell(got.match, got.when); else app.store.erase(NAME); }
-    if (app.kept) app.ui.memory.delete('title');           // the focus isn't left on Start, where it was last: that would lose the play
+    if (!this.looked) { this.looked = true; const got = this.ready(); if (got) { this.about = this.tell(got.match, got.when); this.fresh = true; } else app.store.erase(NAME); }
+    if (app.kept && this.fresh) { app.ui.memory.delete('title'); this.fresh = false; }                    // the focus isn't left on Start, where it was last: that would lose the play
   }
   /** The kept play, ready to go on: { match, robots, begun, offers, when }. Null when there is none that can. */
   ready() {
@@ -78,7 +78,7 @@ export class Keeper {
    * what a person left stays where it is, out of the picture, and is back when a play begins. Null shows a title with nothing kept.
    */
   show(view) {
-    this.shown = { about: null, text: null }; if (!view) return;
+    this.shown = { about: null, text: null }; if (!view) return; this.fresh = true;
     const { app } = this, m = new Match(app.game, app.clipSetup(view)); view.set?.(m.world, m.ctx);
     const robots = app.allRobots(m, view.bot ?? 'able', view.seed), go = (seconds, until) => { for (let left = Math.round(seconds / m.ctx.dt); left > 0 && !m.result; left--) { m.step(robots.map((r) => r.intent(m))); if (until?.(m.world)) break; } };
     go(view.seconds ?? 60, view.until); go(view.later ?? 0);

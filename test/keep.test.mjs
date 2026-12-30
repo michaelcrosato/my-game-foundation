@@ -103,6 +103,7 @@ test('the stand-in title offers it first, and picking it goes on; a button the r
   const game = { ...bare, step(w, c) { bare.step(w, c); if (c.tick === 20) c.offer(0, 'talk', 'Knock'); } }, { env, app } = await visit(game); env.run(app, 2); const ids = () => app.ui.items.map((i) => i.id); assert.equal(ids()[0], 'play');
   env.key('Enter'); env.run(app, 2); env.key('Enter', false); assert.equal(app.screen, 'play'); play(env, app, 60); const at = app.match.tick; app.quit(); env.run(app, 2); assert.equal(ids()[0], 'goon'); assert.equal(app.ui.focus, 'goon', 'not on Play, where they were last: that would lose it');
   env.key('Enter'); env.run(app); env.key('Enter', false); env.run(app, 2); assert.equal(app.screen, 'pause'); assert.equal(app.devices.seats[0].offers.get('talk'), 'Knock'); assert.equal(app.match.tick, at);
+  app.quit(); env.run(app, 2); app.ui.focus = 'settings'; app.go('settings', { from: 'title' }); env.run(app, 2); app.go('title'); env.run(app, 2); assert.equal(app.ui.focus, 'settings', 'and it stays where they put it');
 });
 test('a view can show a title with something kept, without touching what a person has', async () => {
   const { env, app, box } = await visit({ ...bare, views: { ...bare.views, kept: { screen: 'title', kept: { seconds: 3, bot: 'able' } } } }); app.play({ seed: 1 }); play(env, app, 60); app.quit(); const was = kept(box);

@@ -11,6 +11,10 @@ test('every fault put into a game is said once, with every place it shows', () =
   has(/^FAIL  phone-up, view broken: Error: a picture that breaks/m); has(/^FAIL  laptop: "Words that leave" runs off the screen\.  \[view first\]/m); has(/in more places than said above:[^]*laptop: "Words that leave" runs off the screen\.  \[view first; view second/);
   const lines = said.split('\n').filter((l) => /^(FAIL|LOOK)/.test(l) && !/;/.test(l.match(/\[.*\]$/)?.[0] ?? '')); assert.equal(new Set(lines).size, lines.length, 'nothing is said twice'); has(/\n\d+ to fix, \d+ to look at\.\n$/);
 });
+test('a play that is taken up again: a show that counted events is found out, and a title whose first choice would lose it', () => {
+  const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/tally', '--quick', '--at', 'laptop'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
+  has(/^LOOK  Taken up again, the play in view play says "0 coins" where it said "12 coins"/m); has(/^LOOK  The title offers the kept play, but its first choice is "play"/m); assert.doesNotMatch(said, /never offers|No view shows|saved in the middle/);
+});
 test('plays in other processes are the plays they would be here, and a play that breaks says so', async () => {
   const all = playsOf('test/fixtures/posts', { many: 2 }), o = { seed: 'c1', bot: 'idle', seconds: 30, score: true }, [a, b, c] = await Promise.all([all.play(o), all.play({ ...o, seed: 'c2' }), all.play(o)]);
   assert.deepEqual({ ...a, ms: 0 }, { ...c, ms: 0 }); assert.equal(a.steps, 1800); assert.equal(b.over, false);

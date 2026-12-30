@@ -263,7 +263,7 @@ async function onePlace(at) {
     if (!app.kept) { fail("A play that is left in the middle can't be kept: its world can't be written down as JSON, is over a million letters long, or breaks when it goes on. Or say keeps: false."); return; }
     if (game.screens?.title) {
       // picks each thing on the title, with nothing behind it, and sees what that asks for. A game's own view of it is a play that got somewhere
-      const view = Object.values(game.views ?? {}).find((v) => v.kept); if (view) { app.keeper.show(view.kept); app.ui.memory.clear(); app.go('title'); env.run(app, 3); }
+      const view = Object.values(game.views ?? {}).find((v) => v.kept); if (view) { app.keeper.show(view.kept); app.go('title'); env.run(app, 3); }
       const first = app.ui.focus, seat = app.devices.seats[0]; let asked = null; for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) app[k] = () => { asked ??= k; return true; };
       const picks = (id) => { asked = null; if (app.screen !== 'title') app.go('title'); env.run(app, 3); app.ui.focus = id; seat.set('do:menu.ok', 1, null, true); env.run(app); seat.set('do:menu.ok', 0, null, true); app.blind = true; env.run(app, 45); app.blind = false; return asked; };
       const now = ids(), by = picks(first), offered = by === 'goOn' || now.some((id) => !without.includes(id)) || now.some((id) => picks(id) === 'goOn');

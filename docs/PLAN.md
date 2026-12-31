@@ -22,7 +22,7 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 | | What | Why it's here | Judged by |
 |---|---|---|---|
 | 1 | **A person picks.** The six fresh pairs, blind, by the owner | ten rounds rest on AI strangers with slow, scripted hands | his six picks against the strangers' twelve |
-| 2 | **Looks.** Start from what the rivals' winning pictures share: things with weight and stuff (felt, paper, wood) in one light, close enough to touch, and quiet ground | 4 of 12, and never better than 2 of 6 with fresh games since round 3 | the looks line, on three fresh pairs |
+| 2 | **Looks.** Start from what the rivals' winning pictures share: things with weight and stuff (felt, paper, wood) in one light, close enough to touch, and quiet ground | 4 of 12, and never better than 2 of 6 since round 4 | the looks line, on three fresh pairs |
 | 3 | **The game answers for itself.** Nothing wins or loses while the player sits still; what a press will change shows before it's pressed; a miss costs a second | the three things said against round 10's games | the check leaves the idle robot alone in every chapter and names a game that goes on winning |
 | 4 | **Phones:** thumbs over the corners, words over the hero, upright titles cut off | 1 of 6, then 3 of 6 | the phone line; a real phone |
 | 5 | **The newest builds on a real card** | freezes and blur are mended only in the stand-in page | no freeze over 50 ms, sharpness back at 100% |

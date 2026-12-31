@@ -4,9 +4,9 @@ A small base for browser games, and a way of working that keeps them from lookin
 
 ![Games made on it](docs/pictures/seven-games.jpg)
 
-Sixteen games stand on it so far, each made by a fresh agent from a sentence or two.
+Twenty-five games stand on it so far, each made by a fresh agent from a sentence or two.
 
-**Does it help?** Measured, not hoped: strangers (AI players, not people) got a game made with it and one made without it for the same ask, didn't know which was which, and kept one. It went 0 of 6, 4 of 6, 8 of 8 (three of those games had an extra pass), then 1 of 6. It makes games that steer better every time. It doesn't by itself make them better games. [The whole record](docs/experiments/with-and-without.md), losses included.
+**Does it help?** Measured, not hoped: strangers (AI players, not people) got a game made with it and one made without it for the same ask, didn't know which was which, and kept one. With its older guides it was kept 3 times out of 14 when both games were built anew; with this one 8 times out of 12, nearly always "barely". So it's about level, better finished and still the plainer to look at. [The whole record](docs/experiments/with-and-without.md), losses included.
 
 ## Start
 
@@ -24,11 +24,11 @@ Then, in Claude Code: *"Make me a game where ..."*
 
 | | |
 |---|---|
-| [base/](base) | what every game needs and nobody sees: steps, controls on every device, menus' behaviour, saves, sound, robots. About 1,900 lines |
-| [shelf/](shelf) | optional parts: driving, walking, jumping, roads, paths, cameras, music in time |
+| [base/](base) | what every game needs and nobody sees: steps, controls on every device, menus' behaviour, saves, sound, robots. About 2,900 lines |
+| [shelf/](shelf) | optional parts: driving, walking, jumping, bodies, piles, crowds, talk, roads, paths, cameras, music in time |
 | [workflow/](workflow) | the decks that start each game somewhere else, a blank game, prompts to paste |
 | [tools/](tools) | play it with robots, take pictures, listen to it, check it, compare it, build it |
-| [games/](games) | sixteen games |
+| [games/](games) | twenty-five games |
 | [showcase/](showcase) | one page that opens seven of them: `node tools/showcase.mjs` |
 
 ## Read
@@ -37,10 +37,10 @@ Then, in Claude Code: *"Make me a game where ..."*
 - [Why it is built like this](docs/WHY.md): general or specific, and how it sits beside the other engines
 - [The controls](docs/CONTROLS.md): the owner's rules, and what the base does about each
 - [The guide](docs/GUIDE.md): everything an agent needs to write a game, and [more of it](docs/GUIDE-MORE.md), by topic
-- [With it and without it](docs/experiments/with-and-without.md): five rounds of blind picks
-- [The plan](docs/PLAN.md): where the rounds ended and what is left
+- [With it and without it](docs/experiments/with-and-without.md): ten rounds of blind picks
+- [The plan](docs/PLAN.md): what the rounds showed and what's next, ranked
 - [The first six games](docs/experiments/games.md) and [ideas on paper](docs/experiments/ideas.md)
 
 ## Not known yet
 
-Nobody has played these in a real browser, on a real controller, phone or TV, or heard them. No licence has been chosen, so for now this is for its owner only. Typefaces in `games/*/type` keep their own free licences.
+Five older 3D games were played by their robots in a real Chrome on a real card: 57 to 60 pictures a second, no errors. No person has played or picked, and no real controller, phone, TV or ears have been near them. No licence has been chosen, so for now this is for its owner only. Typefaces in `games/*/type` keep their own free licences.

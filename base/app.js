@@ -38,6 +38,8 @@ export class App {
     this.screen = 'loading'; this.loading = { say: 'Starting', part: 0 };
     this.match = null; this.demo = null; this.data = null; this.still = 0; this.frames = 0; this.meter = false; this.pace = [];
     this.sharp = 1; this.eyes = new Sharp(); this.hush = false; this.keeper = new Keeper(this, stamp); this.tape = this.ghost = null; this.ledger = new Again(this);
+    // three more that only tools set: `coarse`, the way to a view's moment in frames of a twentieth of a second; `taping`, plays are being taken down; `runs`, who remembers views' first runs
+    this.coarse = this.taping = false; this.runs = null;
     this.cold = !!env.__cold;                                // the tools that look at one moment build nothing ahead: they have no graphics card, and time to wait
   }
 

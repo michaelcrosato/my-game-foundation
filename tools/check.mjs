@@ -28,7 +28,7 @@ import { watch, LOST, SIGHT } from './lib/eyes.mjs';
 import { groundOf, meanGround, groundLine, LARGE, LOUD } from './lib/ground.mjs';
 
 const args = readArgs(), id = args._[0];
-if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
+if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick] [--fresh]'); process.exit(1); }
 const dir = gameDir(id), MID = 'the middle of play', QUIET = 15;   // seconds without a word, and it says what it is still at
 
 // ---- how it talks ----

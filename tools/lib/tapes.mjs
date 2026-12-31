@@ -44,8 +44,6 @@ export function takeDown(app, { at = null } = {}) {
   };
   return {
     plays,
-    /** Every play that can be kept, in words. The newest is 0. */
-    list: () => plays.map((p, i) => `${plays.length - 1 - i}: ${clock(p.match.ctx.t)}, ${endOf(p.match.result)}`),
     /** The play before the newest is 1, and so on. */
     give(back = 0) {
       const p = plays.at(-1 - back); if (!p) throw new Error(plays.length ? `There is no play ${back} before the newest. There are: ${plays.map((q, i) => plays.length - 1 - i).join(', ')}.` : 'No play has begun yet: start one, play it, then keep it.');
@@ -68,15 +66,15 @@ export function followed(game, word, seen = null) {
     sum = tally(sum, m.step(robots.map((r) => r.intent(m)))); const k = m.tick / MARK; if (along === null && Number.isInteger(k) && k <= tape.marks.length && tape.marks[k - 1] !== sum % 256) along = (k - 1) * MARK * m.ctx.dt;
   }
   const hash = m.hash(), same = m.tick === tape.steps && hash === kept.hash; seen?.(m);
-  return { word, kept, same, hash, acts: m.tick === tape.steps && along === null && sum === kept.said, along: along ?? Math.min(m.ctx.t, tape.steps * m.ctx.dt), end: few(plain(m.result)), over: !!m.result, seconds: m.ctx.t };
+  return { word, kept, same, hash, acts: m.tick === tape.steps && along === null && sum === kept.said, along: along ?? Math.min(m.ctx.t, tape.steps * m.ctx.dt), end: few(plain(m.result)), over: !!m.result, seconds: m.ctx.t, rivals: m.count > m.people };
 }
 
 /** What became of a tape, in one line, or null when it is the play it was and the rules are too. */
-export function lineOf({ word, kept, same, along, end, over, seconds }, fresh) {
+export function lineOf({ word, kept, same, along, end, over, seconds, rivals }, fresh) {
   const was = `${endOf(kept.end)} at ${clock(kept.seconds)}`, now = over ? `${endOf(end)} at ${clock(seconds)}` : `not over by ${clock(seconds)}`, less = short({ kept, end, over, seconds });
   if (same) return fresh ? null : `tape ${word}: the rules have changed since it was kept, and it is still the same play.`;
   const until = `the same play for ${along < 1 ? 'less than 5' : Math.floor(along)} s, then another`;
-  if (fresh) return `tape ${word}: the rules are the same, but it is ${until}. Something besides the seed, the options and the presses changes the world: a setting, a number in dev mode, the show, or something the rules keep outside it.`;
+  if (fresh) return `tape ${word}: the rules are the same, but it is ${until}. Something besides the seed, the options and the presses changes the world: ${kept.view ? `the set() of the view "${kept.view}" is another now, ` : ''}${rivals ? 'the computer players think another way now, ' : ''}a setting, a number in dev mode, the show, or something the rules keep outside it.`;
   return `tape ${word}: the rules have changed since it was kept. It is ${until}${less ? `, and it no longer gets as far: it was ${was}, now it is ${now}. Play it again and keep it.` : `. It gets as far as it did: ${was} then, ${now} now.`}`;
 }
 /** Does it get less far than it did? An end that was reached and isn't now, a win that is none, or a play that is over before the tape is. */

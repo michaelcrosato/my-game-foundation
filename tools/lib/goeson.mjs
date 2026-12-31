@@ -1,6 +1,7 @@
 // Does a play that was saved in the middle, written down as text and taken up again go on the same as one that never stopped?
 //   differs(game, { options, seats, ends }) is null when it does, and otherwise says when it was saved and what came out different.
-import { Match, Robot, mindOf, rivalsFor, startOf } from '../../base/match.js';
+//   differing(game, ...) is the same a second at a time, for whoever has only so long.
+import { Match, Robot, mindOf, rivalsFor, startOf, toEnd } from '../../base/match.js';
 
 /** The first thing two worlds don't have in common, as a path. By value, as JSON has it: -0 is 0, undefined is null or no key at all. If the rules can tell those apart, the plays part a moment later. */
 export function apart(a, b, path = 'world', seen = new Map()) {
@@ -14,7 +15,8 @@ export function apart(a, b, path = 'world', seen = new Map()) {
 }
 
 /** Saves a play, the able robot's or one that was kept by hand ('tape:first'), at a few moments and plays each on beside it for `steps`, with the same presses. Computer players think for themselves on both sides. */
-export function differs(game, { at = [2, 12, 40, 90, 200], ends = 100, steps = 300, bot = 'able', ...how } = {}) {
+export const differs = (game, o) => toEnd(differing(game, o));
+export function* differing(game, { at = [2, 12, 40, 90, 200], ends = 100, steps = 300, bot = 'able', ...how } = {}) {
   const { set, seed, ...start } = startOf(game, { seed: 'save', options: {}, seats: 1, ...how, bot }), m = new Match(game, { ...start, seed }); set?.(m.world, m.ctx); const rivals = rivalsFor(game, m, seed), people = rivals.map((r, i) => (r ? null : new Robot(game, mindOf(game, bot), i, seed)));
   const seen = game.hash ?? ((w) => w), beside = [], secs = (t) => `${Math.round(t)} s`;
   while (!m.result && m.ctx.t < ends) {
@@ -31,6 +33,7 @@ export function differs(game, { at = [2, 12, 40, 90, 200], ends = 100, steps = 3
       const d = apart(seen(m.world), seen(b.back.world)); if (d) return `Saved after ${secs(b.from * m.ctx.dt)}, ${d} ${((m.tick - b.from) * m.ctx.dt).toFixed(1)} s later`;
     }
     for (let i = beside.length; i--;) if (m.tick - beside[i].from >= steps) beside.splice(i, 1);
+    if (m.tick % 60 === 0) yield m.ctx.t;
   }
   return null;
 }

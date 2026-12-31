@@ -25,6 +25,8 @@ const cardOf = (n) => path.join(dir, `${n}.json`);
 
 if (what === 'serve') {                                    // the process that keeps the page open
   const { openPage, act } = await import('./lib/any-page.mjs'), { savePng } = await import('./lib/stand-in.mjs'), { sheetOf } = await import('./lib/sheet.mjs');
+  // what the base has to say of a view (its "until" never came true, a robot without a seat) is for whoever asked for it, not only for the log
+  const notes = [], { warn } = console; console.warn = (...a) => { warn(...a); if (/^View "/.test(a[0])) notes.push(String(a[0])); };
   const name = args.as, page = await openPage(who, { at: args.at, near: args.near ?? ROOT }), app = globalThis.__game?.app ?? null; let shots = 0, touched = process.hrtime()[0];
   const look = async () => { const file = path.join(dir, `${name}-${String(++shots).padStart(3, '0')}.png`); await savePng(await page.picture(), file); return file; };
   // every play from here on is taken down as it is played, so that keep can write it beside the game
@@ -54,7 +56,7 @@ if (what === 'serve') {                                    // the process that k
         const file = path.join(dir, `${name}-${String(++shots).padStart(3, '0')}-film.png`); await savePng(sheetOf([pics]), file); out = said(file);
       } else { if (o.words) await act(page, o.words); out = said(await look()); }
     } catch (e) { out = { errors: [String(e.stack ?? e), ...page.errors.splice(0)] }; }
-    if (o.words && !out.said) out.said = older(o.words); a.end(JSON.stringify(out));
+    if (o.words && !out.said) out.said = [older(o.words), ...new Set(notes)].filter(Boolean).join('\n'); notes.length = 0; a.end(JSON.stringify(out));
   }); });
   // the page's timers are ours, so node's own watch the clock: nobody played for 20 minutes, so it goes
   (await import('node:timers')).setInterval(() => { if (process.hrtime()[0] - touched > 1200) process.exit(0); }, 30000);

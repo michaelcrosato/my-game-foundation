@@ -58,3 +58,9 @@ test('the picture tool says which view is not there, and takes the others', () =
   const r = spawnSync(process.execPath, ['tools/shot.mjs', 'test/fixtures/noisy', 'nowhere', 'pause', '--at', 'laptop'], { encoding: 'utf8' });
   assert.equal(r.status, 1); assert.match(r.stderr, /No view called "nowhere"/); assert.doesNotMatch(r.stderr, /CRASHED/); assert.match(r.stdout, /1 pictures/);
 });
+test('a view that names two robots is a play for two, one with only an until has time to come true, and what can\'t be is said', async () => {
+  const { app, env } = await open({ seats: { most: 2 }, bots: { able: () => ({ move: [1, 0] }), idle: () => ({}) }, lasts: 9, step(w, { seats, dt }) { w.x += seats[0].stick('move').x * dt; w.t += dt; w.both = (w.both ?? 0) + (seats[1]?.stick('move').x ?? 0) * dt; }, views: { two: { seconds: 2, bot: ['idle', 'able'] }, there: { bot: 'able', until: (w) => w.x > 4 }, never: { bot: 'idle', until: (w) => w.x > 4 }, three: { seconds: 1, bot: ['able', 'able', 'idle'] }, one: { seconds: 1, seats: 1, bot: ['able', 'idle'] } } }), warned = []; env.console = { warn: (t) => warned.push(t) };
+  await app.openView('two'); assert.equal(app.match.people, 2); assert.ok(app.match.world.both > 1.9 && app.match.world.x === 0); await app.openView('there'); assert.ok(app.match.world.x > 4 && app.match.world.x < 4.03); assert.deepEqual(warned, []);
+  await app.openView('never'); assert.equal(Math.round(app.match.ctx.t), 9); assert.match(warned.pop(), /^View "never": its "until" never came true in 9 s/);
+  await app.openView('three'); assert.match(warned.pop(), /^View "three": it names 3 robots and is a play for 2, so nobody sees idle\. The game seats 2 at most/); await app.openView('one'); assert.match(warned.pop(), /nobody sees idle\. Say seats: 2 in it, or leave seats out/); assert.deepEqual(warned, []);
+});

@@ -8,7 +8,7 @@ import { playsOf } from '../tools/lib/plays.mjs';
 import { ROOT } from '../tools/lib/open.mjs';
 
 test('every fault put into a game is said once, with every place it shows', () => {
-  const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/faulty', '--at', 'laptop,phone-up'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
+  const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/faulty', '--at', 'laptop,phone-up', '--all'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
   assert.equal(r.status, 1); has(/^FAIL  There is no GAME\.md/m); has(/^FAIL  Started with \{"level":1\}, a number breaks at world\.x\./m); has(/^FAIL  Started with \{"level":2\}, the able robot never reaches an end/m);
   has(/^FAIL  A robot that just holds everything down wins 8 of 8/m); has(/^FAIL  A robot that ignores the main idea does as well/m); has(/^FAIL  A play saved in the middle doesn't go on the same\. Saved after 2 s, world\.posts\[0\]\.n is 120, not 13\d /m); has(/^LOOK  The game's own title never offers the play that was kept/m); has(/^LOOK  No view shows the title with a play kept/m); has(/^robots: able 8\/8 won, 8\/8 ended; idle 0\/8 won/m);
   has(/^FAIL  phone-up, view broken: Error: a picture that breaks/m); has(/^FAIL  laptop: "Words that leave" runs off the screen\.  \[view first\]/m); has(/in more places than said above:[^]*laptop: "Words that leave" runs off the screen\.  \[view first; view second/);
@@ -25,7 +25,7 @@ test('plays in other processes are the plays they would be here, and a play that
   const bad = playsOf('test/fixtures/faulty', { many: 1 }), go = { seed: 1, bot: 'able', seconds: 10 }; await assert.rejects(bad.play({ ...go, options: { level: 3 } }), /a rule that breaks/); assert.equal((await bad.play(go)).won, true, 'and the next goes on'); bad.close();
 });
 test('late says which level is the wall, and a game played together is not asked who won', () => {
-  const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/posts', '--at', 'laptop'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
+  const r = spawnSync(process.execPath, ['tools/check.mjs', 'test/fixtures/posts', '--at', 'laptop', '--all'], { encoding: 'utf8' }), said = r.stdout, has = (word) => assert.match(said, word, said + r.stderr);
   has(/^late, .*: the first 8\/8 won in 1\d s \(1\d\); level 1 \d\/5 won in \d+ s \(1\d\)\. In brackets, able\. Hardest for it is level 1: it .*\.$/m); has(/^LOOK  level 1 is the wall: it may be too hard for new hands: late .* After practice: 5 of 5 in 1\d s\./m); assert.doesNotMatch(said, /The first start may/);
   has(/^2 together: 8 of 8 won, 8 ended$/m); assert.doesNotMatch(said, /who won|equal robots|kept|saved in the middle/);
 });
@@ -64,3 +64,21 @@ test('a play that was kept by hand and reaches an end stands in for bots.able; o
     fs.writeFileSync(path.join(dir, 'rules.js'), RULES); const kept = JSON.parse(fs.readFileSync(path.join(dir, 'tapes', 'first.json'), 'utf8')); fs.writeFileSync(path.join(dir, 'tapes', 'first.json'), JSON.stringify({ ...kept, hash: '00000000' })); has(check(), /^FAIL  tape first: the rules are the same, but .* Something besides the seed/m);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', path.basename(dir)), { recursive: true, force: true }); }
 });
+test('three.js is an import, not a word', async () => {
+  const { needs3D } = await import('../tools/lib/needs3d.mjs'), map = '<script type="importmap">{"imports":{"three":"https://cdn/three.js","three/webgpu":"https://cdn/three.webgpu.js"}}</script>', page = (js, more = '') => `<html>${more}<script type="module">${js}</script></html>`;
+  assert.deepEqual(needs3D(page("const when = 'Some time between two and three', n = [\"two\", \"three\"];")), { three: false, gpu: false });
+  assert.deepEqual(needs3D(page('a = await import("three/webgpu"); if (!navigator.gpu) no()')), { three: false, gpu: false }, 'without an import map it is never opened: a flat game on this base');
+  for (const js of ["import * as T from 'three'", 'import{Scene as a}from"three/webgpu"', 'await Promise.all([import("three/webgpu")])']) assert.deepEqual(needs3D(page(js, map)), { three: true, gpu: true }, js);
+  assert.equal(needs3D(page("import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js'")).three, true); assert.deepEqual(needs3D(page('new WebGPURenderer()')), { three: false, gpu: true });
+  inFolder({ 'game.js': small(ABLE), 'rules.js': `${RULES}export const HOUR = 'between two and three';\n`, 'show.js': SHOW }, (dir, check) => { const say = () => check('--quick', '--at', 'laptop').stdout; assert.doesNotMatch(say(), /three\.js/); fs.appendFileSync(path.join(dir, 'rules.js'), "import { Vector3 } from 'three';\n"); assert.match(say(), /^FAIL  rules\.js uses three\.js: rules hold plain numbers/m); });
+});
+test('when there is not time for every play, each has some of it: the first half to those that matter most, the rest a slice each', async () => {
+  // two of turn 0 and six of turn 1, none of which ever ends, on one process
+  const all = playsOf('test/fixtures/posts', { many: 1 }), o = { bot: 'idle', seconds: 1e6 }, long = [0, 0, 1, 1, 1, 1, 1, 1].map((turn, seed) => all.play({ ...o, seed }, turn)), never = all.play({ ...o, seed: 'z' }, 2), asked = all.ask('differs', { ends: 1e6 }, 3);
+  await new Promise((ok) => setTimeout(ok, 9000)); all.enough(); const rs = await Promise.all(long); assert.ok(rs.every((r) => r?.cut && !r.over && r.steps > 0), JSON.stringify(rs)); assert.ok(Math.min(rs[0].ms, rs[1].ms) > Math.max(...rs.slice(2).map((r) => r.ms)), JSON.stringify(rs.map((r) => r.ms)));
+  assert.equal(await never, null); assert.deepEqual(await asked, { cut: true, seconds: 0 }); assert.equal(await all.play({ ...o, seed: 'y' }), null); all.close();
+});
+test('the robots stop when their time is up, say what they left out, and play it all when asked', () => inFolder({ 'game.js': small(ABLE).replace("idle: () => ({})", "idle: () => ({}), slow: (w, me, { t }) => ({ hop: t > 20 ? Math.floor(t * 2) % 2 : 0 })"), 'rules.js': RULES.replace("(me.pressed('hop'))", "(work() && me.pressed('hop'))").replace('export const step', 'const work = () => { let x = 1; for (let i = 0; i < 100000; i++) x = (x * 16807) % 2147483647; return x; };\nexport const step'), 'show.js': SHOW }, (dir, check) => {
+  const said = check('--at', 'laptop', '--time', '6').stdout, has = (word) => assert.match(said, word, said);
+  has(/^LEFT OUT: the robots had 0:\d\d, and \d+ of \d+ plays were seen through in it\. .*All of them, however long it takes: node tools\/check\.mjs .* --all$/m); for (const bot of ['able', 'idle', 'slow', 'masher', 'leaner', 'late']) has(new RegExp(`^robots: .*\\b${bot} (\\d/\\d won|not over by 0:\\d\\d)`, 'm')); assert.doesNotMatch(said, /never reached an end|not played|never begun\), masher|NaN|undefined/); has(/^(Nothing broken in what there was time for|\d+ to fix)/m);
+}));

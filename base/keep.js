@@ -88,7 +88,7 @@ export class Keeper {
   playTo(m, view) {
     const { app } = this; startOf(app.game, view).set?.(m.world, m.ctx);
     const robots = app.allRobots(m, view.bot ?? 'able', m.seed), go = (seconds, until) => { for (let left = Math.round(seconds / m.ctx.dt); left > 0 && !m.result; left--) { m.step(robots.map((r) => r.intent(m))); if (until?.(m.world)) break; } };
-    go(view.seconds ?? keptOf(app.game, view.bot)?.seconds ?? 60, view.until); go(view.later ?? 0);
+    go(longestOf(app.game, view) || 60, view.until); go(view.later ?? 0);
   }
 }
 

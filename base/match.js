@@ -121,8 +121,9 @@ export const HANDS = {
  */
 const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
   const { ctx, rng, actions, game } = o, now = ctx.tick, steps = (s) => Math.round(s / ctx.dt), ahead = steps(thumb), none = () => {};
-  // seen: worlds on their way to its eyes. world, at: the one in its head, and the step it has got to. thumbs: what each will do, and at which step
-  const m = (o.memory.hands ??= { at: 0, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, again: {}, press: -99, stick: 0 });
+  // seen: worlds on their way to its eyes. world, at: the one in its head, and the step it has got to: this one, for whoever sits down in the middle of a play.
+  // thumbs: what each will do, and at which step
+  const m = (o.memory.hands ??= { at: now, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, again: {}, press: -99, stick: 0 });
   const thumbsAt = (step) => { const out = {}; for (const a in m.thumbs) { const list = m.thumbs[a]; let i = list.length - 1; while (i >= 0 && list[i][0] > step) i--; out[a] = list[i]?.[1]; } return out; };
   if (now) m.did[(now - 1) % 256] = ctx.seats;
   if (now % steps(change) === 0) m.seen.push([now, copyOf(world), ctx.seats]);
@@ -170,11 +171,13 @@ export function keptOf(game, bot) {
 }
 /** Who plays it where nobody was named: the able robot, or else a play that was kept by hand, one that reaches an end first. Null when there is neither. */
 export function playerOf(game) { const all = Object.entries(game.tapes ?? {}), [word] = all.find(([, t]) => t.end) ?? all[0] ?? []; return game.bots?.able ? 'able' : word ? `tape:${word}` : null; }
-/** How a view, a clip or a tool's play starts, { bot, seed, options, seats, numbers, set }. Presses are only a play from where they began, so a tape brings all of that itself, and the set() of the view it began in. */
+/** How a view, a clip or a tool's play starts, { bot, seed, options, seats, numbers, set }. Presses are only a play from where they began, so a tape brings all of that itself, and the set() of the view it began in. A list of robots without `seats` is a play for as many. */
 export function startOf(game, o) {
-  const t = keptOf(game, o.bot); if (!t) return o; const { seed, options, seats, numbers, view } = t;
+  const t = keptOf(game, o.bot); if (!t) return Array.isArray(o.bot) && o.bot.length > 1 && o.seats == null ? { ...o, seats: Math.min(o.bot.length, game.seats?.most ?? 1) } : o; const { seed, options, seats, numbers, view } = t;
   return { ...o, seed, options, seats, numbers: numbers || o.numbers ? { ...plainNumbers(game.numbers), ...o.numbers, ...numbers } : null, set: view ? game.views?.[view]?.set : undefined };
 }
+/** How long a view may take to come to its moment: its `seconds`, or as long as the play that was kept by hand, or with only an `until` as long as a play may last. */
+export const longestOf = (game, v) => v.seconds ?? keptOf(game, v.bot)?.seconds ?? (v.until ? game.lasts ?? 180 : 0);
 /** Which robot plays an empty place: seats.rivals is a name, a list of names, or (i, options) => name. */
 export function rivalsFor(game, match, seed = 1) {
   const r = game.seats?.rivals ?? 'able', name = (i) => (typeof r === 'function' ? r(i, match.ctx.options) : [r].flat()[(i - match.people) % [r].flat().length]);
@@ -182,17 +185,22 @@ export function rivalsFor(game, match, seed = 1) {
 }
 
 /** Plays a whole match with robots and no picture. @returns {{ match:Match, seconds:number, over:boolean, heard:Record<string,number>, bad:string|null }} */
-export function playOut(game, o = {}) {
+export const playOut = (game, o) => toEnd(playing(game, o));
+/** Something that stops for breath, gone through without a stop. */
+export function toEnd(it) { let r; do r = it.next(); while (!r.done); return r.value; }
+/** The same play a second at a time, for whoever has only so long: each time it stops for breath it gives what playOut would, as far as it has got. */
+export function* playing(game, o = {}) {
   const { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, set, watch = null, device = null, heap = [] } = startOf(game, o), match = new Match(game, { seed, options, seats, numbers }); set?.(match.world, match.ctx);
   for (const thing of heap) game.heap.add(match.world, thing, match.ctx);
-  const names = [bot].flat(), heard = {};
+  const names = [bot].flat(), heard = {}, second = Math.round(1 / match.ctx.dt);
   const robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, names[i % names.length]), i, seed, device));
   const last = Math.round(seconds / match.ctx.dt);
-  let bad = null;
+  let bad = null; const soFar = () => ({ match, seconds: match.ctx.t, over: !!match.result, heard, bad });
   for (let i = 0; i < last && !match.result; i++) {
     for (const e of match.step(robots.map((r) => r.intent(match)))) heard[e.name] = (heard[e.name] ?? 0) + 1;
     if (i % 60 === 0 && !bad) bad = badNumber(match.world);
     watch?.(match, i);
+    if (i % second === second - 1) yield soFar();
   }
-  return { match, seconds: match.ctx.t, over: !!match.result, heard, bad: bad ?? badNumber(match.world) };
+  bad ??= badNumber(match.world); return soFar();
 }

@@ -5,13 +5,14 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, PLACES } from './open.mjs';
 import { standIn, makeCanvas } from './stand-in.mjs';
+import { needs3D } from './needs3d.mjs';
 
 const real = { setTimeout: globalThis.setTimeout, setImmediate: globalThis.setImmediate, now: Date.now };
 export const breathe = (ms = 0) => new Promise((ok) => (ms ? real.setTimeout(ok, ms) : real.setImmediate(ok)));
 
 export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
-  const place = PLACES[at], html = fs.readFileSync(file, 'utf8');
-  const env = await standIn({ w: place.w, h: place.h, dpr: place.dpr, safe: place.safe, gpu: /three|webgpu/i.test(html) });
+  const place = PLACES[at], html = fs.readFileSync(file, 'utf8'), { three, gpu } = needs3D(html);
+  const env = await standIn({ w: place.w, h: place.h, dpr: place.dpr, safe: place.safe, gpu });
   const errors = [], put = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
   process.on('unhandledRejection', (e) => errors.push(String(e?.stack ?? e))); process.on('uncaughtException', (e) => errors.push(String(e?.stack ?? e)));
 
@@ -32,7 +33,7 @@ export async function openPage(file, { at = 'laptop', near = ROOT } = {}) {
 
   // pictures nobody will see aren't drawn: a second of play takes 60 frames, and software 3D is slow. Where things are is kept up all the same: a game may ask
   let skip = false;
-  if (/three/.test(html)) {
+  if (three) {
     const T = await import('three/webgpu');
     const quiet = (C, name) => { const was = C?.prototype?.[name]; if (was) C.prototype[name] = function (...a) { if (!skip) return was.apply(this, a); a[0]?.updateMatrixWorld?.(); a[1]?.updateMatrixWorld?.(); return undefined; }; };
     quiet(T.Renderer ?? Object.getPrototypeOf(T.WebGPURenderer), 'render'); quiet(T.RenderPipeline, 'render'); quiet(T.PostProcessing, 'render');
@@ -80,7 +81,9 @@ export async function act(page, words, each = async () => {}) {
     else if (verb === 'finger') { const id = n(0, 1), x = n(1, 0.5) * W(), y = n(2, 0.5) * H(), s = +(a.at(-1)); env.finger.down(id, x, y); await page.run(0.03); if (a.length > 4) env.finger.move(id, n(3) * W(), n(4) * H()); await page.run(a.length === 4 || a.length > 5 ? s : 0.05); env.finger.up(id); await page.run(0.03); }
     else if (verb === 'press') { const id = n(0, 1); env.finger.down(id, n(1, 0.5) * W(), n(2, 0.5) * H()); await page.run(0.03); } else if (verb === 'drag') env.finger.move(n(0, 1), n(1, 0.5) * W(), n(2, 0.5) * H()); else if (verb === 'lift') env.finger.up(n(0, 1));
     else if (verb === 'view') { const d = globalThis.__game; if (!d) throw new Error('Only a game made on this base has named views.'); await d.view(a[0], a.includes('on'), a.slice(1).map(Number).find((x) => x >= 0) ?? null); await page.run(0.3); }
-    else if (verb === 'robot') { const d = globalThis.__game; if (!d) throw new Error('Only a game made on this base has robots.'); d.robot(a[0]); await page.run(n(1, 3)); d.robot(null); }
+    else if (verb === 'robot') { const d = globalThis.__game; if (!d) throw new Error('Only a game made on this base has robots.');
+      if (d.robots && !d.robots.includes(a[0]) && !/^tape:/.test(a[0])) throw new Error(`No robot called "${a[0]}". There are: ${d.robots.join(', ')}.`); if (d.screen !== 'play') throw new Error(`Nobody is playing: this is the ${d.screen} screen. Start a play before "${step}": tap Enter, or view ${d.views?.find((v) => /start/.test(v)) ?? 'play'}.`);
+      d.robot(a[0]); await page.run(n(1, 3)); d.robot(null); }
     else throw new Error(`I don't know "${verb}". Use wait, tap, hold, down, up, stick, mouse, look, click, finger, press, drag, lift, view, robot.`);
     await each(step);
   }

@@ -6,7 +6,7 @@
 //   await tapeNews(game, dir, words)                    one line for each that no longer fits the rules, for any tool to say
 // The same rules and the same presses are the same play to the last number. Other rules, and it is played all the same: that is often good
 // enough for a picture, and the tools say so.
-import { Match, Robot, keptOf, mindOf, rivalsFor, startOf, plainNumbers } from '../../base/match.js';
+import { Match, Robot, keptOf, mindOf, rivalsFor, startOf, plainNumbers, toEnd } from '../../base/match.js';
 import { readActions } from '../../base/input/actions.js';
 import { Tape, MARK, tally, tapeIn } from '../../base/tape.js';
 import { markOf } from '../../base/again.js';
@@ -58,12 +58,14 @@ export function takeDown(app, { at = null } = {}) {
  * Plays a tape with the rules as they are now. `same`: to the last number what it was when it was kept. `along`: for how many seconds at least it was the
  * same play, by the marks on the tape. `end` and `seconds`: how and when it is over now, or null and how long it was given. `seen` is shown the play at its end.
  */
-export function followed(game, word, seen = null) {
+export const followed = (game, word, seen) => toEnd(following(game, word, seen));
+/** The same a second at a time. */
+export function* following(game, word, seen = null) {
   const kept = keptOf(game, `tape:${word}`), o = startOf(game, { bot: `tape:${word}` }), m = new Match(game, o); o.set?.(m.world, m.ctx);
   const actions = readActions(game.actions), tape = tapeIn(kept, actions, m.ctx.dt), robots = rivalsFor(game, m, m.seed).map((r, i) => r ?? new Robot(game, mindOf(game, o.bot), i, m.seed));
   let sum = 0, along = null; const last = tape.steps + (kept.end ? REST / m.ctx.dt : 0);
   while (!m.result && m.tick < last) {
-    sum = tally(sum, m.step(robots.map((r) => r.intent(m)))); const k = m.tick / MARK; if (along === null && Number.isInteger(k) && k <= tape.marks.length && tape.marks[k - 1] !== sum % 256) along = (k - 1) * MARK * m.ctx.dt;
+    sum = tally(sum, m.step(robots.map((r) => r.intent(m)))); const k = m.tick / MARK; if (along === null && Number.isInteger(k) && k <= tape.marks.length && tape.marks[k - 1] !== sum % 256) along = (k - 1) * MARK * m.ctx.dt; if (m.tick % 60 === 0) yield m.ctx.t;
   }
   const hash = m.hash(), same = m.tick === tape.steps && hash === kept.hash; seen?.(m);
   return { word, kept, same, hash, acts: m.tick === tape.steps && along === null && sum === kept.said, along: along ?? Math.min(m.ctx.t, tape.steps * m.ctx.dt), end: few(plain(m.result)), over: !!m.result, seconds: m.ctx.t, rivals: m.count > m.people };

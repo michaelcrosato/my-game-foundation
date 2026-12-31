@@ -6,7 +6,7 @@ import { Devices, kindOf } from './input/devices.js';
 import { nameOf } from './input/glyphs.js';
 import { Seat } from './input/seat.js';
 import { restOf } from './input/touch.js';
-import { Match, Robot, plainNumbers, mindOf, rivalsFor, startOf, keptOf, playerOf } from './match.js';
+import { Match, Robot, plainNumbers, mindOf, rivalsFor, startOf, keptOf, playerOf, longestOf, ANY_BOTS } from './match.js';
 import { Menu } from './menu.js';
 import { Pane } from './pane.js';
 import { Sharp } from './sharp.js';
@@ -350,7 +350,7 @@ export class App {
     const app = this, { env, game } = this;
     env.attract = { clips: Object.keys(game.clips ?? {}), play: (name) => new Promise((ok) => app.startDemo(name, ok)) };
     env.__game = {
-      app, id: game.id, title: game.title, views: Object.keys(game.views ?? {}),
+      app, id: game.id, title: game.title, views: Object.keys(game.views ?? {}), robots: Object.keys({ ...game.bots, ...ANY_BOTS }),
       get screen() { return app.screen; }, get world() { return app.match?.world ?? null; }, get result() { return app.match?.result ?? null; }, get errors() { return app.errors.map(String); },
       /** What three.js still had to build after loading, each a moment when a real card stands still: { t, screen, what, pipeline }. Without a pipeline only the shaders were written, which is quicker. */
       get late() { return app.stage?.late ?? []; },
@@ -395,6 +395,7 @@ export class App {
     const setup = this.clipSetup(v), { set } = startOf(this.game, v), fresh = () => { const m = new Match(this.game, setup); set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', m.seed)]; };
     // the check opens every view in four places, and this first run is the same in each: `runs` keeps it for all of them
     const { did, end } = this.runs ? this.runs(JSON.stringify([name, v.bot, v.seconds, v.later, setup]), () => this.learn(name, v, fresh)) : this.learn(name, v, fresh), [match, robots] = fresh(), runs = (m) => !m.result || (v.later && this.game.goesOn);
+    const left = Array.isArray(v.bot) ? v.bot.slice(match.people) : []; if (left.length) this.env.console?.warn?.(`View "${name}": it names ${v.bot.length} robots and is a play for ${match.people}, so nobody sees ${left.join(' and ')}. ${(this.game.seats?.most ?? 1) < v.bot.length ? `The game seats ${this.game.seats?.most ?? 1} at most (seats.most).` : `Say seats: ${v.bot.length} in it, or leave seats out.`}`);
     this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
     // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough
     this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })), { ghost: v.ghost ? this.ledger.shade(setup, v.ghost, v) : null });
@@ -416,7 +417,7 @@ export class App {
   }
   /** The first run: { did: what everybody pressed at each step, end: the world after the last of them }. */
   learn(name, v, fresh) {
-    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? keptOf(this.game, v.bot)?.seconds ?? 0) / first.ctx.dt), did = []; let there = !v.until;
+    const [first, minds] = fresh(), steps = Math.round(longestOf(this.game, v) / first.ctx.dt), did = []; let there = !v.until;
     const taped = this.taping ? new Tape(this.actions, first.people, first.ctx.dt) : null;       // a play that is being taken down reads its presses off the tape, so both runs have to
     const one = () => { did.push(minds.map((r, i) => (taped && i < first.people ? taped.hear(i, r.intent(first)) : r.intent(first)))); taped?.heard([]); first.step(did.at(-1)); };
     // it only asks. One that changes the world changes it in this run and not in the next, and the picture would be of another play: so now and then it is looked at

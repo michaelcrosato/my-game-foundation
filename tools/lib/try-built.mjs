@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { standIn } from './stand-in.mjs';
+import { needs3D } from './needs3d.mjs';
 import { ROOT } from './open.mjs';
 const html = fs.readFileSync(process.argv[2], 'utf8'), js = html.match(/<script type="module">\n([\s\S]*?)\n<\/script>\n<\/body>/)?.[1];
 if (!js) { console.log(JSON.stringify({ errors: ['no script in it'] })); process.exit(1); }
-const env = await standIn({ w: 640, h: 360, gpu: /"three"/.test(html) }), started = Date.now();
+const env = await standIn({ w: 640, h: 360, gpu: needs3D(html).gpu }), started = Date.now();
 setInterval(() => { env.time += 16; }, 16);
 for (const k of ['FontFace', 'AudioContext', 'matchMedia', 'focus', 'getComputedStyle']) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: env[k], configurable: true, writable: true });
 const file = path.join(ROOT, 'out', `.try-${process.pid}.mjs`); fs.writeFileSync(file, js.replaceAll('<\\/script', '</script').replaceAll('<\\!--', '<!--'));

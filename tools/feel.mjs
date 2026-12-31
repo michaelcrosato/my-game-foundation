@@ -12,7 +12,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { openGame, loadGame, gameDir, ROOT } from './lib/open.mjs';
 import { savePng } from './lib/stand-in.mjs';
 import { readArgs } from './lib/args.mjs';
-import { playAs } from './lib/eyes.mjs';
+import { playAs, heroOf } from './lib/eyes.mjs';
 import { momentsOf, handsFor, pressAt, readAction, nameOf, farOf, lockOf, turnOf, mid, LONG, SHORT, TAP } from './lib/feel.mjs';
 import { readActions } from '../base/input/actions.js';
 import { Intent } from '../base/input/seat.js';
@@ -155,19 +155,19 @@ async function drawAll(who) {
     // then this page plays the other page's half, and both rest a while, so that they come to the next one with the same past
     from(c[who === 'still' ? 'press' : 'still']); for (; k < c.lead + FRAMES; k++) env.run(app, 1); from(c.still); for (; k < 90; k++) env.run(app, 1);
   }
-  if (who === 'still' && !flat && (app.show.hero || !Object.values(actions).some((a) => a.kind === 'look'))) camera = watchCamera();
+  if (who === 'still' && !flat && (heroOf(app) || !Object.values(actions).some((a) => a.kind === 'look'))) camera = watchCamera();
   fs.writeFileSync(path.join(args.dir, `${who}.json`), JSON.stringify({ heard, camera }));
 
   /** Fifteen seconds of a robot's play from each of three seeds, seen only by the camera. A show that has hero() => ({ x, y, z }) is asked where the player's thing is. */
   function watchCamera() {
-    const { THREE } = stage, was = new THREE.Quaternion(), is = new THREE.Quaternion(), v = new THREE.Vector3(), c = { turn: 0, at: 0, seed: 0, cuts: 0, out: app.show.hero ? 0 : null, of: 0, lost: 0, seconds: 45, own: Object.values(actions).some((a) => a.kind === 'look') };
+    const { THREE } = stage, was = new THREE.Quaternion(), is = new THREE.Quaternion(), v = new THREE.Vector3(), c = { turn: 0, at: 0, seed: 0, cuts: 0, out: heroOf(app) ? 0 : null, of: 0, lost: 0, seconds: 45, own: Object.values(actions).some((a) => a.kind === 'look') };
     blind(true); log = null;
     for (const seed of [1, 2, 3]) {
       Object.assign(app.numbers, numbers); app.demo = null; const up = playAs(app, { bot, seed, options }), { match } = app, turns = [];      // in the player's own seat: to a robot in its own, some cameras do something else
       for (let i = 0; i < 900 && !match.result; i++) {
         env.run(app, 1); if (!eye) continue; eye.getWorldQuaternion(is); const by = i > 5 ? (was.angleTo(is) * 180) / Math.PI : 0; was.copy(is);
         if (by > 25) { c.cuts++; turns.length = 0; } else turns.push(by); if (turns.length > 15) turns.shift(); const fast = turns.length === 15 ? turns.reduce((s, x) => s + x, 0) * 4 : 0; if (fast > c.turn) Object.assign(c, { turn: fast, at: match.ctx.t, seed });
-        const h = i > 30 && app.show.hero?.(app); if (h) { c.of++; v.set(h.x, h.y, h.z).project(eye); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z > 1) { if (!c.out) c.lost = match.ctx.t; c.out++; } }
+        const h = i > 30 && heroOf(app)?.(); if (h) { c.of++; v.set(h.x, h.y, h.z).project(eye); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z > 1) { if (!c.out) c.lost = match.ctx.t; c.out++; } }
       }
       up();
     }

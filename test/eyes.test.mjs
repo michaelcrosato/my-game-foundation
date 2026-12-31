@@ -54,3 +54,14 @@ test('a pointer is taken round the edges as well, and a game that never says who
   const a = await open(game(true)), r = watch(a.env, a.app, { plays: [{ bot: 'able', seed: 1 }], seconds: 3 }); assert.equal(r.plays, 2); assert.equal(r.lost[0].bot, 'edges'); assert.equal(r.lost[0].way, 'off the top'); assert.ok(r.lost[0].long > 3, 'it hangs sixty pixels above the pointer');
   const b = await open(game(false)); assert.deepEqual(watch(b.env, b.app, { plays: [{ bot: 'late', seed: 1 }], seconds: 3 }), { hero: false, like: 'me' });
 });
+test('a game seen through the player\'s own eyes is known by its camera, or says so; one that follows or hangs overhead is not', async () => {
+  const THREE = await import('three'), walk = { kind: 'stick', keys: 'WASD', pad: 'left', touch: 'stick', say: 'Walk' };
+  const seen = async (put, more = {}) => {
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1280 / 720, 0.1, 100), stage = { kind: 'three', THREE, renderer: {}, quiet: false, shape() {}, size() {}, draw() {} };
+    const { env, app } = await open({ actions: { walk }, begin: () => ({ me: { x: 3, z: 9, yaw: 0 } }), step(w, { seats, dt, t }) { w.me.z -= seats[0].stick('walk').len * dt * 3; w.me.yaw = Math.sin(t) * 2; }, bots: { able: () => ({ walk: [0, -1] }) },
+      async show(app) { return { draw() { const m = app.match?.world.me; if (m) put(cam, m); stage.draw(scene, cam); }, ...more }; } }); app.stage = stage; return watch(env, app, { plays: [{ bot: 'able', seed: 1 }], seconds: 3 });
+  };
+  const eyes = (cam, m) => { cam.position.set(m.x + Math.sin(m.z * 4) * 0.05, 1.6, m.z); cam.rotation.set(-0.2, m.yaw, 0, 'YXZ'); };
+  assert.deepEqual(await seen(eyes), { hero: false, eyes: true }); assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 1.8, m.z + 4); }, { hero: 'eyes' }), { hero: false, eyes: true });
+  assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 1.8, m.z + 4); }), { hero: false, like: 'me' }, 'over the shoulder'); assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 2.9, m.z); cam.rotation.set(-Math.PI / 2, 0, 0); }), { hero: false, like: 'me' }, 'overhead'); assert.deepEqual(await seen((cam) => { cam.position.set(3, 1.6, 9); }), { hero: false, like: 'me' }, 'a camera that stays where the walk began');
+});

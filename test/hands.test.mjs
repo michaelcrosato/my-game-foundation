@@ -26,3 +26,7 @@ test('fast thumbs are slowed down, a stick lands near where it was meant, and tu
   assert.ok(Math.abs(play('late') - 2) < 0.1, 'it stops where it meant to, and does not swing past and back');
   assert.equal(typeof ANY_BOTS.late, 'function');
 });
+test('a new player\'s hands can take over in the middle of a play, and do what they would from the start', () => {
+  const half = (bot) => { const m = new Match(posts, { seed: 1 }), able = new Robot(posts, mindOf(posts, 'able'), 0, 1), next = new Robot(posts, mindOf(posts, bot), 0, 1); while (m.ctx.t < 5.4) m.step([able.intent(m)]); while (!m.result && m.ctx.t < 60) m.step([next.intent(m)]); return m; };
+  assert.ok(half('late').result?.won && half('late').world.falls < 3); assert.equal(half('practised').world.falls, 0);
+});

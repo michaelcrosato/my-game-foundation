@@ -1,7 +1,7 @@
 // What a player sees while they play: whether the picture keeps them in it, what lies over them, and how long they had to see what came at them.
 // A robot plays, and nothing is painted: only where things would be is written down. The show has to say where the player's own thing is:
 //   hero: () => ({ x, y, z, r })       in 3D the middle of it in the world; in a flat game { x, y, r } on the screen in CSS pixels; null while it isn't
-//                                      in play. r, half its height, may be left out
+//                                      in play. r, half its height, may be left out. hero: 'eyes' says that the game is seen through the player's own eyes
 //   threats: () => [{ id, name, x, y, z }]       if it likes, what can hurt them, in the same measure
 import { Seat, Intent, spotOf } from '../../base/input/seat.js';
 import { mindOf, copyOf, startOf } from '../../base/match.js';
@@ -62,6 +62,9 @@ export function playAs(app, o) { const { bot, seed, options = {}, seats, numbers
 /** Lets it run for so many seconds as the player sees them, or until it's over. `each` is asked after every frame. */
 export function runFor(env, app, seconds, each = none) { const n = Math.round(seconds * FPS); let i = 0; for (; i < n && app.screen === 'play' && !app.match?.result && !app.errors.length; i++) { env.run(app, 1, 1 / FPS); each(1 / FPS); } return i / FPS; }
 
+/** Where the player's own thing is, as the show has it: a function, or null in a game that is seen through their eyes or doesn't say. */
+export const heroOf = (app) => (typeof app.show?.hero === 'function' ? () => app.show.hero(app) : null);
+
 // ---- nothing is painted ----
 const PATHS = ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'rect', 'roundRect', 'bezierCurveTo', 'quadraticCurveTo'];
 const PAINT = ['fill', 'stroke', 'clip', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText', 'drawImage', 'putImageData'];
@@ -113,7 +116,7 @@ export function watch(env, app, { plays, seconds, options = {} }) {
   const { show, stage, pane } = app, boxes = mute(app), three = stage.kind === 'three', lost = [], places = new Map(), frames = [], spots = [], met = [], errors = []; let eye = null, of = 0, out = 0, edge = 0;
   app.keeper.tick = none; app.sound.deaf = true; pane.log = [];
   if (three) { const film = (scene, camera) => { eye = camera; stage.shape(camera); scene.updateMatrixWorld(); if (!camera.parent) camera.updateMatrixWorld(); }; stage.draw = film; stage.split = (parts) => film(parts[0].scene, parts[0].camera); }
-  if (typeof show.hero !== 'function') return { hero: false, like: likeHero(env, app, { ...plays[0], options }) };
+  if (show.hero === 'eyes') return { hero: false, eyes: true }; if (!heroOf(app)) return { hero: false, ...likeHero(env, app, { ...plays[0], options }, () => eye) };
   const v = three && new stage.THREE.Vector3(), { w: W, h: H } = app, short = Math.min(W, H), usual = BODY * short;
   /** Where a thing is on the glass, and how big, in CSS pixels. */
   const onGlass = (o) => {
@@ -159,9 +162,15 @@ export function watch(env, app, { plays, seconds, options = {} }) {
 /** How much of b lies under a, 0 to 1. */
 const shared = (a, b) => (Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))) / (b.w * b.h || 1);
 
-/** A game that doesn't say who the player is, though its world has one thing that plainly is: called me, or the only one with a place and a speed, and it moves. */
-function likeHero(env, app, o) {
+/**
+ * A game that doesn't say who the player is, though its world has one thing that plainly is: called me, or the only one with a place and a speed, and
+ * it moves: { like: its name }. Or { eyes: true }, when the camera goes where that goes, no further off than a head from its feet, and looks out from
+ * there: then it is seen through the player's own eyes, and no picture can lose them. (A camera right overhead looks down on them.)
+ */
+function likeHero(env, app, o, camera) {
   const up = playAs(app, o), find = () => { const w = app.match?.world ?? {}, placed = (k) => w[k] && typeof w[k] === 'object' && Number.isFinite(w[k].x) && (Number.isFinite(w[k].y) || Number.isFinite(w[k].z)), some = Object.keys(w).filter((k) => placed(k) && Number.isFinite(w[k].vx)); return ['me', 'you', 'hero', 'player'].find(placed) ?? (some.length === 1 ? some[0] : null); }, name = find();
-  let far = 0; if (name) { const { x, y = 0, z = 0 } = app.match.world[name]; runFor(env, app, 6, () => { const m = app.match?.world?.[name]; if (m) far = Math.max(far, Math.abs(m.x - x), Math.abs((m.y ?? 0) - y), Math.abs((m.z ?? 0) - z)); }); }
-  up(); app.errors.length = 0; return far > 0 ? name : null;
+  let far = 0, frames = 0, within = 0; const HEAD = 3, LEAN = 1;      // units of the world, metres in nearly every game: how high eyes may be over the ground they stand on, and how far a bob or a lean takes them aside
+  if (name) { const { x, y = 0, z = 0 } = app.match.world[name]; runFor(env, app, 6, () => { const m = app.match?.world?.[name]; if (!m) return; far = Math.max(far, Math.abs(m.x - x), Math.abs((m.y ?? 0) - y), Math.abs((m.z ?? 0) - z));
+    const e = camera()?.matrixWorld?.elements; frames++; if (!e) return; const [mz, foot] = Number.isFinite(m.z) ? [m.z, m.y ?? 0] : [m.y, 0], high = e[13] - foot; if (Math.hypot(e[12] - m.x, e[14] - mz) < LEAN && high > -LEAN && high < HEAD && Math.abs(e[9]) < 0.95) within++; }); }
+  up(); app.errors.length = 0; return far > LEAN && within > frames * 0.9 ? { eyes: true } : { like: far > 0 ? name : null };
 }

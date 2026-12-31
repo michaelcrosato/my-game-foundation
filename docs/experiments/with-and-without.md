@@ -294,3 +294,35 @@ Three kinds of game never made here, and this time **both sides fresh**: six new
 **Why ours were kept, in their words:** "The world answers what I do. I tell a fish and it falls; I ring at a ship and it falls." "Talking visibly changes the people." "Something new kept landing on the sofa." **Why the one was left:** "In Q I play against my friend's body, while in P I play against the ball."
 
 **What still loses:** looks, and the phone, where ours leave the lower half dark or crowd the picture with tags.
+
+## Round 10, 31 December 2026: the asks that were lost, both sides fresh. 3 of 6
+
+| Ask | With | Without | Kept |
+|---|---|---|---|
+| cosy builder | **The Long Soak:** dig hot pools down a sleeping bear's belly; trees colour the water, animals want their own colour | **Where the Dust Settles:** stack lost things on a windowsill as homes for motes of dust | one each, "barely" twice |
+| twin-stick | **Off the Deep End:** a grandmother in a rubber ring shoots cocktail parasols at inflatables; what goes into the pool stays in | **Why I Was Late:** a child tells the teacher an excuse, and every clause comes true | one each, "barely" twice |
+| platform | **The Other Sock:** a red sock turns everything white pink to free its twin | **DARN:** a sock bounces over washing lines after its stolen twin | one each, "barely" twice |
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 4 | 2 |
+| Feel | 2 | 4 |
+| Fun | 3 | 3 |
+| Its own thing | 2 | 4 |
+| Clear | 4 | 2 |
+| Finished | 1 | **5** |
+| On a phone | 3 | 3 |
+| **Keep** | **3** | **3** |
+
+**What it says, with round 9.** Counting only pairs where both sides were built anew for the test, without an extra pass (rounds 2, 5 and 8 met older rivals and were kept 4, 3 and 1 of 6; round 7, a pass for both, 2 of 6):
+
+| | Kept with the foundation |
+|---|---|
+| rounds 1, 3 and 4, the old guides | 3 of 14 |
+| rounds 9 and 10, "known hands, new world" | **8 of 12** |
+
+It used to lose, and now it's about level, with a small edge that twelve narrow picks can't prove. What the foundation gives on top of an equal game: it's finished more often (9 of 12), steers a little better, and brings every device, saving, going on, ghosts and a check along. What it still doesn't give: looks (4 of 12).
+
+**The model's worn roads.** Asked for a platform game, both sides made a sock looking for its twin on washing lines, and ours even bore the title of a rival from Christmas Eve that its maker had never seen. Asked for a shooter that gets crazier, both rivals, a week apart, made a child's story in which you shoot what happens next. The short guide had stopped steering away from such roads. `workflow/worn.txt` lists them now, and `alike.mjs --idea` holds each new sheet against it. It only says so and forbids nothing, because banning the obvious idea was tried in round 1 and didn't help. Whether naming the roads does is not tested.
+
+**In their words.** Left: "it plays itself" (a corner of the pool is safe, and the shark does the shooting); "joining two pools silently recolours both and evicts settled guests"; "yard 1's last leap: I missed about seven times". Kept: "every press lands and visibly changes the whole hill"; "I could see and feel it getting crazier"; "what I do visibly changes the whole place".

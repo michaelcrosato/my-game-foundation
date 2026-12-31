@@ -17,6 +17,12 @@ export function shelfOfGames(except = null) {
   const here = fs.readdirSync(dir).filter((d) => d !== except && fs.existsSync(path.join(dir, d, 'GAME.md'))).map((d) => { const text = fs.readFileSync(path.join(dir, d, 'GAME.md'), 'utf8'); return { id: d, title: text.match(/^# (.+)/m)?.[1], made: text.match(/^made: *(\S+)/m)?.[1] ?? '', ...factsOf(text) }; });
   return out.concat(here.sort((a, b) => a.made.localeCompare(b.made)));
 }
+/** The worn roads (workflow/worn.txt) that a sheet's words lie on: [{ road, seen }]. One word of each group, all within 24 words. */
+export function wornRoads(text, list = fs.readFileSync(path.join(ROOT, 'workflow/worn.txt'), 'utf8')) {
+  const t = String(text).replace(/<!--[\s\S]*?-->/g, '').toLowerCase().match(/[a-z]+/g) ?? [], near = 24;
+  const roads = list.split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => { const [road, seen, words] = l.split('|').map((x) => x.trim()); return { road, seen, groups: words.split(';').map((g) => g.split(',').map((w) => w.trim())) }; });
+  return roads.filter(({ groups }) => t.some((w, i) => groups[0].includes(w) && groups.every((g) => t.slice(Math.max(0, i - near), i + near + 1).some((v) => g.includes(v))))).map(({ road, seen }) => ({ road, seen }));
+}
 const DULL = new Set('a an the of in on at to and or with by for from its it is are be that this into out up down over under one two three all no not as your you'.split(' '));
 export const wordsOf = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9#' ]+/g, ' ').split(' ').filter((w) => w && !DULL.has(w)).map((w) => w.replace(/'s$|s$|ing$|ed$/, ''));
 /** 0 to 1: how many of their telling words two lines share. */

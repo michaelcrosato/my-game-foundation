@@ -2,13 +2,14 @@
 
 Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 December; its record is at the end and in `docs/experiments/with-and-without.md`. The aim hasn't moved: **the next game made on this should be stronger, and shouldn't look like the last one.** New this time: it should also be able to carry games it can't carry yet.
 
-## Where it stands, judged hard
+## Where it stands on 31 December, after round 10
 
-- **It gives feel, not fun.** Its games were the better to steer in 6 of 6 picks of round 4, and kept in 1 of 6.
-- **A pass on strangers' notes is worth more than anything in the base.** The rivals never got one, so nobody knows what the foundation adds to it.
-- **Round 5's cure for running dry shows in the counts,** and was never picked blind.
-- **It runs on a real graphics card.** On 30 December the five 3D games were played by their robots in a real Chrome on an RTX 3060 Ti: no errors, 57 to 60 pictures a second, 3 to 5 ms of the card's time each. That run also found three faults the stand-in page can't show; they're below.
-- **No person has played any of it,** and no real controller, phone or ears.
+- **About level, where it used to lose.** Both sides built anew: kept 3 of 14 with the old guides, 8 of 12 with "known hands, new world" (rounds 9 and 10), nearly every time "barely". Twelve narrow picks don't prove an edge.
+- **Better finished** (9 of 12) and a little better to steer. **Plainer to look at:** 4 of 12, the oldest loss and the one thing no round has moved.
+- **A pass on strangers' notes helps both sides equally** (round 7). It makes a game better, and is no edge.
+- **Things that didn't pay:** a shorter guide by itself (round 8), judging ideas on paper (it can't tell), more things in a game (counts went up, the picks went to 3 of 6).
+- **It runs on a real graphics card.** On 30 December five older 3D games were played by their robots in a real Chrome on an RTX 3060 Ti: no errors, 57 to 60 pictures a second. The freezes and the lasting blur seen there are mended and tested here, and **not seen again on a real card yet**.
+- **No person has picked, or played with a controller, a phone or ears.** Every verdict above is an AI stranger's.
 
 ## How things are judged
 
@@ -16,29 +17,38 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 - **Extend:** a new kind of game counts as carried when a fresh agent builds one with nothing written by hand that the base or shelf should have had, its check passes, and strangers keep it at least as often as its rival.
 - **Mend:** a fault is mended when a test fails without the mend and passes with it, and, for what only a real card shows, when it's gone on a real card.
 
-## Improve: what makes the next game better
+## What's next, ranked by what the evidence says
 
-| | What | Why it matters | Judged by |
+| | What | Why it's here | Judged by |
 |---|---|---|---|
-| I1 | Pick round 5 blind | everything after it depends on whether "more to find" makes a game worth keeping | 6 picks; 4 or more is a win |
-| I2 | Freezes of 80 to 200 ms when something is first drawn in play | seen in 2 of 5 games on the real card; a freeze in the first minute is the first thing a player feels | the check counts shader programs built after loading; none in the shipped games; worst frame under 50 ms on the card |
-| I3 | Sharpness that drops for good after a hidden or throttled tab | one game ended at 61% on a strong card | a test; it climbs back |
-| I4 | Upright screens: a title across the giant's face, half a screen of bare floor, lines cut with "…" | half of all players hold a phone upright, and strangers marked it down in rounds 2 and 4 | the check names each; pictures before and after |
-| I5 | The same strangers' pass for both sides | tells what the foundation adds and what the pass adds | picks on two pairs after a pass each |
-| I6 | Looks: still the line the rivals win | 18 of 26 picks went to the rival on looks | the looks line of the picks |
-| I7 | Cheaper builds | about 500,000 tokens a game; the owner's Gecam engine cut its games' new tokens to 38% of a build without it | tokens a game, before and after |
+| 1 | **A person picks.** The six fresh pairs, blind, by the owner | ten rounds rest on AI strangers with slow, scripted hands | his six picks against the strangers' twelve |
+| 2 | **Looks.** Start from what the rivals' winning pictures share: things with weight and stuff (felt, paper, wood) in one light, close enough to touch, and quiet ground | 4 of 12, and never better than 2 of 6 with fresh games since round 3 | the looks line, on three fresh pairs |
+| 3 | **The game answers for itself.** Nothing wins or loses while the player sits still; what a press will change shows before it's pressed; a miss costs a second | the three things said against round 10's games | the check leaves the idle robot alone in every chapter and names a game that goes on winning |
+| 4 | **Phones:** thumbs over the corners, words over the hero, upright titles cut off | 1 of 6, then 3 of 6 | the phone line; a real phone |
+| 5 | **The newest builds on a real card** | freezes and blur are mended only in the stand-in page | no freeze over 50 ms, sharpness back at 100% |
+| 6 | **Worn roads:** does naming them make fresh games differ? | both sides made the same sock | three agents, one ask, with and without the list |
+| 7 | **Cheaper builds** | ours cost about a quarter more than the rival's | tokens a game |
 
-## Extend: what it can't do yet
+**Small faults the last builders met, not mended:** `sit.mjs "robot able 200"` draws every picture and is slow; with a tape or a list of presses, `late` means nothing and the check calls every level a wall; `end({ seconds })` is quietly replaced by the base's own count; an event's own `name` is overwritten; the check's robots never see the end of a seven-minute play; numbers that pop up count as overlapping words; a tool that searches for a jump that just works would save hours in platform games.
 
-| | What | Why it matters | Judged by |
-|---|---|---|---|
-| E1 | **Stop and go on:** a play that is still there after the page was closed | "in line at the shop" and "half an hour" both ask for it, phones close tabs, and no game had it. The world is plain data, so the base can do it for every game | a test over all games; the title says "Go on" |
-| E2 | **Bodies:** people and animals that walk, turn, reach and fall, seen up close | missing, and in half of all games; the owner's Geco engine lost its looks and motion lines on it until it was fixed | a shelf part without a look; one fresh 3D game with a cast; the feel and looks lines |
-| E3 | **Things that fall, stack and topple** | nothing here can do a pile, a tower or a ragdoll | a shelf part, plain data, same on every machine; a fresh game made of it |
-| E4 | **Crowds:** hundreds of one shape | two games wrote it by hand, so it has earned the shelf | both games use the part and look the same |
-| E5 | **Kinds never tried:** first person, words or cards, a story with people who talk, a sport against a friend | sixteen games, and none of these | one fresh game each, against a rival |
-| E6 | **The same challenge for everyone:** a seed in a link, a best to beat, a ghost to race | a reason to come back and to send it to a friend; plays here repeat exactly, so it is nearly free | a test; one game that uses it |
-| E7 | **A look at a real card from any session** | the stand-in page missed all three faults above | a page that measures itself and writes the numbers on the screen |
+## The first list, and what became of it
+
+| | What | Now |
+|---|---|---|
+| I1 | pick round 5 blind | done: 3 of 6 |
+| I2 | freezes when something is first drawn in play | mended (`stage/ahead.js`): 6, 2, 11, 44 and 5 programs built in play became 0; to be seen on a real card |
+| I3 | sharpness that never came back | mended (`sharp.js`), with a test; to be seen on a real card |
+| I4 | upright screens | `frame.js`, and an upright picture of its own in the guide; still open, see 4 |
+| I5 | the same pass for both sides | done: 2 of 6, each pair kept its winner |
+| I6 | looks | open, see 2 |
+| I7 | cheaper builds | the check is under 90 seconds, two robots are enough; still a quarter dearer |
+| E1 | stop and go on | done (`keep.js`), in every game |
+| E2 | bodies | done (`shelf/body.js`); used in one fresh game |
+| E3 | things that fall, stack and topple | done (`shelf/piles.js`); no fresh game made of it yet |
+| E4 | crowds | done (`shelf/flock.js`) |
+| E5 | kinds never tried | first person, talk, and a duel: made, kept 5 of 6. Cards and words are still untried |
+| E6 | the same challenge for everyone | done (`again.js`, ghosts in `tape.js`) |
+| E7 | a look at a real card from any session | `probe.mjs` makes the page; a person has to open it |
 
 ## Rounds
 
@@ -48,9 +58,14 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 | 2 | the workflow rewritten: fun first, a toy before a game, somewhere people want to be | kept 4 of 6, three of them narrowly |
 | 3 | an extra pass on strangers' notes for three games; tower defence built once by each side | kept 8 of 8, 6 of them with that extra work |
 | 4 | letters and menus dealt; three new asks, equal work | kept 1 of 6: they run dry. The house look is weaker |
-| 5 | the ask's words as promises, a heap of things that meet, a clock for what's new | built, not picked yet: I1 |
+| 5 | the ask's words as promises, a heap of things that meet, a clock for what's new | kept 3 of 6, looks 0 of 6 |
+| 6 | the real card's faults mended, going on after a closed page, round 5's games picked | the picks above |
+| 7 | the same extra pass for both sides; bodies, piles, crowds, ghosts, tapes | kept 2 of 6, the same winner in each pair |
+| 8 | ideas judged on paper; a guide a third as long | paper can't tell; kept 1 of 6 |
+| 9 | "known hands, new world"; three kinds of game never made here | kept 5 of 6, all "barely" |
+| 10 | the same guide on the three asks it had lost, both sides fresh | kept 3 of 6, all "barely" |
 
-**Tried, and it didn't help:** dealing a random idea and banning the obvious one (round 1); dealing letters and menus did less than hoped, since the look moved to other habits (round 4).
+**Tried, and it didn't help:** dealing a random idea and banning the obvious one (round 1); choosing between ideas on paper (round 8); dealing letters and menus did less than hoped, since the look moved to other habits (round 4).
 
 ## Out of reach from here
 

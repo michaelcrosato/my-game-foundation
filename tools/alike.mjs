@@ -8,12 +8,14 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ROOT, allGames, openGame, PLACES, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
-import { factsOf, shelfOfGames, shared, wordsOf, FACTS, habits, hasHabit } from './lib/facts.mjs';
+import { factsOf, wornRoads, shelfOfGames, shared, wordsOf, FACTS, habits, hasHabit } from './lib/facts.mjs';
 const args = readArgs(), one = args._[0];
 if (args.child) { const s = await sign(args.child); fs.writeSync(1, `\n@@${JSON.stringify(s)}\n`); process.exit(0); }
 
 if (one) {
-  const file = path.join(ROOT, 'games', one, 'GAME.md'), me = factsOf(fs.readFileSync(file, 'utf8'));
+  const file = path.join(ROOT, 'games', one, 'GAME.md'), sheet = fs.readFileSync(file, 'utf8'), me = factsOf(sheet), roads = wornRoads(sheet);
+  if (roads.length) console.log(`Worn roads this sheet may be on (workflow/worn.txt; words only, so look for yourself):\n${roads.map((r) => `  ${r.road} (${r.seen})`).join('\n')}\nKeep it if it's what you want, and not only what came first.\n`);
+  if (!me && args.idea) { if (!roads.length) console.log('On none of the worn roads. No ```facts block, so nothing else to compare.'); process.exit(0); }
   if (!me) { console.error('GAME.md has no ```facts block.'); process.exit(2); }
   const empty = FACTS.filter((f) => !me[f]); if (empty.length) console.log(`Not filled in: ${empty.join(', ')}`);
   let worst = 0;

@@ -1,0 +1,10 @@
+# Roads the model takes by itself: ideas that came back when different agents were given the same kind of ask and couldn't see each other.
+# Counted over the 35 games of the ten rounds, made with and without this foundation.
+# Not forbidden. Take one with your eyes open, and not because it was the first thing that came.
+# road | how often | words that give it away: near each other, one of every group (split by ;)
+a sock looking for its twin along washing lines | 3 of 6 platform games; a fourth game beat laundry on rooftops | sock,laundry; line,washing,peg,pegs
+a story, excuse or forecast that comes true as you shoot its next line | 3 of 6 shooters | excuse,story,teacher,forecast,bedtime; true,happens,next
+tiny folk who move into household things | 4 of 6 cosy builders | shelf,sofa,sill,windowsill,attic,teacup,drawer,cushion,cushions; guest,guests,folk,mote,motes,moth,moths,mouse,mice,tiny
+a clockwork or bell-ringing swallow | 2 of 3 flying games | swallow; clockwork,bell,bells,wind
+something huge and asleep, or in its bath, that is the hill you walk on | 3 games | giant,bear,enormous,huge; sleep,sleeps,sleeping,asleep,snore,snoring,bath,bathing
+the moon, to be fetched, licked, housed or followed | 3 games | moon; lick,fetch,reach,home,guest,guests,foot,jump,swing

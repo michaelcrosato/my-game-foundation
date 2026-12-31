@@ -7,7 +7,7 @@ description: Makes a browser game on this foundation, from a wish to a finished 
 
 What counts, in this order: fun in the first half minute; they want another go; they'd show a friend a picture of it; it's its own thing.
 
-**The base does the engine: steps, menus' behaviour, every device, sound buses, saving, going on after a closed page. All the time that saves belongs to the game.** In blind tests with equal work, games made here were the more original nearly every time and were still left behind 17 times out of 24, by rivals who had no guide at all. So this page is short on purpose. Write a lot of game, look at it often, play it with your own hands.
+**The base does the engine: steps, menus' behaviour, every device, sound buses, saving, going on after a closed page. All the time that saves belongs to the game.** In blind tests against games made without it, the older, longer guides lost and this one is about level: kept 8 times out of 12, nearly always "barely", better finished and still the plainer to look at. So this page is short on purpose, and looks are where there's most to win. Write a lot of game, look at it often, play it with your own hands.
 
 ## 1. The ask is the game
 
@@ -15,7 +15,7 @@ What counts, in this order: fun in the first half minute; they want another go; 
 - **Known hands, new world.** The first presses do what the player's hands already know from the usual games of this kind, only better: hit, jump, fling, stack, shoot, swing, steer. Everything that's yours goes into where it is, who's there, what turns up and what that does to the rest. A move nobody has made before has to be learnt, and goes wrong in ways one can't foresee: of two games for the same ask, strangers kept the one with the better-known moves 23 times and the other 5 times. If you have such a move, give it as a present in the third chapter, on top of hands that already feel at home.
 - **Busy with a pleasure from the first second.** If the player ever waits, chooses where to stand, or is told no, change the rule.
 - **Somewhere people would like to be,** that one picture can show, and that isn't where the last games were.
-- Take the idea that keeps those three and that a child would understand from one sentence. Not the cleverest. If you want a push, `node tools/draw.mjs` deals sparks; nobody has to use them.
+- Take the idea that keeps those three and that a child would understand from one sentence. Not the cleverest. If you want a push, `node tools/draw.mjs` deals sparks; nobody has to use them. The first idea that comes is often everybody's: three makers who couldn't see each other all made a sock looking for its twin on washing lines. `node tools/alike.mjs <id> --idea` reads your sheet against those roads.
 
 `node tools/new.mjs <id> --title "..." --stage flat|three`, then five lines in `GAME.md`: the ask, the word, what the hands do, where it is, what's new and when.
 

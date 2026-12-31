@@ -226,3 +226,28 @@ Nine pairs of rounds 1 to 7 ended with both strangers keeping the same game. So 
 **The first result was worthless.** Without meaning to, the writer had put the verdict into the words: "you wait and choose where to stand". Written evenly, the paper judges did little better than a coin (they'd do as well by luck about one time in eight), and they were wrong together: all three took the airport of rope, the village on the bear and the town behind the sofa, which strangers with hands on them left behind. Those are ideas that read richer than they play.
 
 So a contest of ideas on paper isn't worth building into the workflow. What tells is playing.
+
+## Round 8, 31 December 2026: a guide a third as long, 1 of 6
+
+A thought: rivals read two short pages and spend every hour on the game, ours read long guides and wrote robots, sheets and heaps. So the making guide was cut from 2,500 words to 840, and three fresh agents built with it, in folders with no trace of earlier games for the same asks. Their rivals are the old ones, as first built.
+
+| Ask | With | Kept |
+|---|---|---|
+| cosy builder | **Room for the Moon:** drape blankets over an attic's furniture until every guest sleeps under one | without (The Small Hours), 2 of 2: "barely", "clearly" |
+| twin-stick | **Worse by Wednesday:** a TV weatherman on a map; shoot tomorrow's forecast and it comes true | one each: with "barely", without "clearly" |
+| platform | **Pluck:** a spider whose every jump leaves a string that throws her higher | without (The Other Sock), 2 of 2: "clearly", "barely" |
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 6 | 0 |
+| Feel | 4 | 2 |
+| Fun | 5 | 1 |
+| Its own thing | 1 | 5 |
+| Clear | 4 | 2 |
+| Finished | 4 | 2 |
+| On a phone | 4 | 2 |
+| **Keep** | **5** | **1** |
+
+**What it says.** The length of the guide wasn't the trouble: for the same three asks the long one had been kept 2 of 6. The builders say reading took 5 to 10% of their time, and robots and waiting for tools 25 to 30%, which has been cut since (a play made by hand can stand in for a robot, and the check is a third quicker).
+
+**One warning about all of this.** Each ask has one rival, built once. The Small Hours has now beaten four different games of ours. It may simply be a very good game. From round 9 both sides are built anew.

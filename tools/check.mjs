@@ -104,11 +104,11 @@ async function robots() {
   /** So many plays of one robot from one start. The first of each comes before the second of any, so when time is up each of them has some. `name` is what they are called if some are left out. */
   const many = (n, o, { name = null, turn = 1 } = {}) => {
     const row = { name, of: n, got: [] }; if (name) rows.push(row);
-    return Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) }, i ? i + 1 : turn))).then((rs) => (row.got = played(rs)));
+    return (row.all = Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) }, i ? i + 1 : turn))).then((rs) => (row.got = played(rs))));
   };
   begin('robots', old ? `nothing that they play by has changed since the last check, so ${old} plays needn't be played again` : `${bots.able ? 'able, late, masher and the rest play it over and over' : 'no able robot, so the plays that were kept by hand, and masher and leaner'}, and a play is saved and gone on with`);
   const from = now(), late = () => now() - from > ROBOTS.least && (drawn || all.ms > ROBOTS.cpu * 1000), count = setInterval(() => { parts.get('robots').at = `${all.done} of ${all.asked} plays`; if (!args.all && late()) all.enough(); }, 250), ask = (what, o, turn = 1) => all.ask(what, o, turn).catch((e) => ({ broke: e }));
-  try { await theirPlays(all, many, ask); } finally { clearInterval(count); finish('robots', all.ms / 1000); all.close(); }
+  try { await theirPlays(all, many, ask); if (all.up) await Promise.allSettled(rows.map((r) => r.all)); } finally { clearInterval(count); finish('robots', all.ms / 1000); all.close(); }
   if (all.up) leftOut(all, rows, now() - from, old);
 }
 /** Plays that were seen through, or if there is none, those that were cut short: a robot that gets nowhere in four minutes says something too. */
@@ -406,7 +406,7 @@ async function eyesOn(at, env, app, options) {
   const turn = ['laptop', 'phone-up', 'tv'].indexOf(at), player = playerOf(game); if (turn < 0 || !player) return; send(['at', "robots in the player's seat"]);
   // Each screen has a seed of its own, so all of them together play three. When it has to be quick, late stands for able too: it is able, with a person's hands
   const seen = player !== 'able' ? [player] : ['able', 'late', 'clumsy'].filter((bot) => (bot === 'late' || game.bots[bot]) && !(args.quick && bot === 'able')), r = watch(env, app, { plays: seen.map((bot) => ({ bot, seed: turn + 1 })), seconds: args.quick ? 30 : 40, options });
-  if (r.eyes) { tell('say', "eyes: the game is seen through the player's own eyes, so no picture can lose them."); return; }
+  if (r.eyes) { if (at === ['laptop', 'phone-up', 'tv'].find((p) => String(args.among ?? at).split(',').includes(p))) tell('say', "eyes: the game is seen through the player's own eyes, so no picture can lose them."); return; }
   if (!r.hero) { if (r.like) look(`show.js has no hero(), so nobody watches whether the picture loses the player. world.${r.like} plainly is one: return hero: () => (${game.stage === 'three' ? '{ x, y, z }), its place in the world' : '{ x, y }), its place on the screen in CSS pixels'}.${game.stage === 'three' ? " (Is it seen through the player's own eyes? Then say hero: 'eyes'.)" : ''}`); else tell('say', 'eyes: show.js has no hero(), so nobody watched whether the picture keeps the player in it.'); return; }
   for (const { bot, seed, e } of r.errors) fail(`${at}, ${bot} plays seed ${seed}: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ')}`);
   if (!r.of) { if (!r.errors.length) look('hero() in show.js never says where the player is while robots play.'); return; }

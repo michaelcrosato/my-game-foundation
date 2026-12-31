@@ -64,3 +64,7 @@ test('a view that names two robots is a play for two, one with only an until has
   await app.openView('never'); assert.equal(Math.round(app.match.ctx.t), 9); assert.match(warned.pop(), /^View "never": its "until" never came true in 9 s/);
   await app.openView('three'); assert.match(warned.pop(), /^View "three": it names 3 robots and is a play for 2, so nobody sees idle\. The game seats 2 at most/); await app.openView('one'); assert.match(warned.pop(), /nobody sees idle\. Say seats: 2 in it, or leave seats out/); assert.deepEqual(warned, []);
 });
+test('a first run is only shared between screens that start the same play', async () => {
+  const keys = [], one = async (tall) => { const { app } = await open({ get options() { return { tall }; }, views: { there: { seconds: 9, bot: 'able', until: (w) => w.x > 1 } } }); app.runs = (key, make) => { keys.push(key); return make(); }; await app.openView('there'); };
+  await one(true); await one(true); await one(false); assert.equal(keys[0], keys[1]); assert.notEqual(keys[0], keys[2]);
+});

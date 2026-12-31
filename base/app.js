@@ -393,8 +393,8 @@ export class App {
   /** Plays a view up to its moment: once by itself, to learn when that is and what the robots did, then again with the show. */
   playTo(name, v, data, goOn) {
     const setup = this.clipSetup(v), { set } = startOf(this.game, v), fresh = () => { const m = new Match(this.game, setup); set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', m.seed)]; };
-    // the check opens every view in four places, and this first run is the same in each: `runs` keeps it for all of them
-    const { did, end } = this.runs ? this.runs(JSON.stringify([name, v.bot, v.seconds, v.later, setup]), () => this.learn(name, v, fresh)) : this.learn(name, v, fresh), [match, robots] = fresh(), runs = (m) => !m.result || (v.later && this.game.goesOn);
+    // the check opens every view in four places, and this first run is the same in each: `runs` keeps it for all of them. A game whose own `options` go by the screen has another in each
+    const { did, end } = this.runs ? this.runs(JSON.stringify([name, v.bot, v.seconds, v.later, setup, this.game.options]), () => this.learn(name, v, fresh)) : this.learn(name, v, fresh), [match, robots] = fresh(), runs = (m) => !m.result || (v.later && this.game.goesOn);
     const left = Array.isArray(v.bot) ? v.bot.slice(match.people) : []; if (left.length) this.env.console?.warn?.(`View "${name}": it names ${v.bot.length} robots and is a play for ${match.people}, so nobody sees ${left.join(' and ')}. ${(this.game.seats?.most ?? 1) < v.bot.length ? `The game seats ${this.game.seats?.most ?? 1} at most (seats.most).` : `Say seats: ${v.bot.length} in it, or leave seats out.`}`);
     this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
     // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough

@@ -250,4 +250,20 @@ A thought: rivals read two short pages and spend every hour on the game, ours re
 
 **What it says.** The length of the guide wasn't the trouble: for the same three asks the long one had been kept 2 of 6. The builders say reading took 5 to 10% of their time, and robots and waiting for tools 25 to 30%, which has been cut since (a play made by hand can stand in for a robot, and the check is a third quicker).
 
-**One warning about all of this.** Each ask has one rival, built once. The Small Hours has now beaten four different games of ours. It may simply be a very good game. From round 9 both sides are built anew.
+**One warning about all of this.** Each ask has one rival, built once. The Small Hours has now beaten three different games of ours in eight picks out of eight. It may simply be a very good game. From round 9 both sides are built anew.
+
+## What the kept ones share: hands that already know what to do
+
+Three more fresh agents got all 23 games as even paragraphs by a writer who knew no results, in three orders, and gave each three numbers from 0 to 10: how far a player's hands already know the moves, how plain the goal is, how unusual the world is. They weren't told that any had won or lost, and agreed closely with each other. Then the numbers were held against all 38 picks between games made with equal work.
+
+| The game with more of it was | kept | left | about even |
+|---|---|---|---|
+| **hands that know what to do** | **23** | **5** | 10 |
+| a plain goal | 18 | 14 | 6 |
+| an unusual world | 14 | 18 | 6 |
+
+The games with the least known moves, 5 or under, are a seed plane inside a drum, a moon whose jumps raise the tide, a lift from which you shove furniture, blankets that fall over things, a spider whose jumps leave strings, a lighthouse lamp that makes instruments play. Nobody ever kept one of those when both strangers agreed, except One Good Turn, which only had the flax to beat. The most known, 9 and 10, are a brawler up a volcano, two shooters and a jump-and-run.
+
+An unusual world costs nothing. An unusual **move** does. And the first guides asked for exactly that: "one rule nobody expects".
+
+**How far to trust it.** The question was thought of after the results were in, the pairs aren't all different games, and strangers with slow, scripted hands may mind a new move more than people do. So round 9 tests it on fresh pairs: the guide now says "known hands, new world".

@@ -7,12 +7,13 @@ description: Makes a browser game on this foundation, from a wish to a finished 
 
 What counts, in this order: fun in the first half minute; they want another go; they'd show a friend a picture of it; it's its own thing.
 
-**The base does the engine: steps, menus' behaviour, every device, sound buses, saving, going on after a closed page. All the time that saves belongs to the game.** In blind tests with equal work, games made here steered well, were the more original nearly every time, and were still left behind 12 times out of 18, by rivals who had no guide at all and simply spent every hour on the game. So this page is short on purpose. Write a lot of game, look at it often, play it with your own hands.
+**The base does the engine: steps, menus' behaviour, every device, sound buses, saving, going on after a closed page. All the time that saves belongs to the game.** In blind tests with equal work, games made here were the more original nearly every time and were still left behind 17 times out of 24, by rivals who had no guide at all. So this page is short on purpose. Write a lot of game, look at it often, play it with your own hands.
 
 ## 1. The ask is the game
 
 - **Find the word in the ask that matters most and make it the rule of the game,** not its decoration. "Feels great to steer": every goal is a turn, and nothing else is asked of you. "Quick": a go is over in a minute and the next has already begun. "With my dad": it can't be played without him. Hold every minute of the game against that word. The kept games were the ask's own word; ours were about something else, very well furnished.
-- **Your hands are busy with a pleasure from the first second**: hit, fling, swing, place, turn. If the player ever waits, chooses where to stand, or is told no, change the rule.
+- **Known hands, new world.** The first presses do what the player's hands already know from the usual games of this kind, only better: hit, jump, fling, stack, shoot, swing, steer. Everything that's yours goes into where it is, who's there, what turns up and what that does to the rest. A move nobody has made before has to be learnt, goes wrong in ways one can't foresee, and has never yet been kept: fourteen picks, none. If you have such a move, give it as a present in the third chapter, on top of hands that already feel at home.
+- **Busy with a pleasure from the first second.** If the player ever waits, chooses where to stand, or is told no, change the rule.
 - **Somewhere people would like to be,** that one picture can show, and that isn't where the last games were.
 - Take the idea that keeps those three and that a child would understand from one sentence. Not the cleverest. If you want a push, `node tools/draw.mjs` deals sparks; nobody has to use them.
 

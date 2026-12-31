@@ -262,7 +262,7 @@ Three more fresh agents got all 23 games as even paragraphs by a writer who knew
 | a plain goal | 18 | 14 | 6 |
 | an unusual world | 14 | 18 | 6 |
 
-The games with the least known moves, 5 or under, are a seed plane inside a drum, a moon whose jumps raise the tide, a lift from which you shove furniture, blankets that fall over things, a spider whose jumps leave strings, a lighthouse lamp that makes instruments play. Nobody ever kept one of those when both strangers agreed, except One Good Turn, which only had the flax to beat. The most known, 9 and 10, are a brawler up a volcano, two shooters and a jump-and-run.
+Nine games got 5 or less for known moves: a seed plane inside a drum, two clockwork or bell-ringing swallows, a moon whose jumps raise the tide, a lift from which you shove furniture, blankets that fall over things, a moth's town that needs light, a spider whose jumps leave strings, a lighthouse lamp that makes instruments play. Only one of them was ever kept by both strangers, One Good Turn, and it had the seed plane to beat. The most known, 9 and 10, are a brawler up a volcano and two shooters.
 
 An unusual world costs nothing. An unusual **move** does. And the first guides asked for exactly that: "one rule nobody expects".
 

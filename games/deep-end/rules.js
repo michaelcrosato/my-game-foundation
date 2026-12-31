@@ -84,10 +84,12 @@ function group(w, kind, rng, say) {
 const alive = (w) => { let n = 0; for (const f of w.foes) if (!f.z && !f.boss) n++; return n; };
 
 // ---- hurting ----
+/** Hands off for a while: what the pool pops by itself is hardly worth anything, and everybody comes for you. A stranger once won from a corner without a shot. */
+const idle = (w) => (w.me.still ?? 0) > 2.5;
 export function pop(w, f, a, gen, ctx) {
   if (f.z) return; const { rng, say } = ctx, jelly = has(w, 'jelly'), size = f.boss ? 3 : f.r0 > 0.85 ? 1.5 : 1;
   f.z = (f.boss ? 2.4 : 0.6 + size * 0.22) * (jelly ? 1.6 + jelly * 0.2 : 1); f.a = a; f.curl = rng.range(1.5, 5) * (rng.chance(0.5) ? 1 : -1); f.hp = 0; f.bub = 0; f.gen = gen;
-  w.pops++; w.combo++; w.comboT = 1.6; w.best = max(w.best, w.combo); const mul = min(10, 1 + floor(w.combo / 5)), pts = KIND[f.kind].pts * (f.boss ? 40 : 1) * mul; w.score += pts;
+  w.pops++; w.combo++; w.comboT = 1.6; w.best = max(w.best, w.combo); const mul = min(10, 1 + floor(w.combo / 5)), pts = max(10, 10 * round(KIND[f.kind].pts * (f.boss ? 40 : 1) * mul * (idle(w) ? 0.01 : 0.1))); w.score += pts;
   say('pop', { id: f.id, kind: f.kind, x: f.x, y: f.y, r: f.r, boss: !!f.boss, combo: w.combo, pts, a, gen });
   const at = { x: f.x, y: f.y };
   if (has(w, 'toaster') && gen < 4) { const near = w.foes.filter((o) => o !== f && !o.z && o.in <= 0 && d2(o, f) < 30).sort((p, q) => d2(p, f) - d2(q, f)).slice(0, 1 + has(w, 'toaster')); near.forEach((o, i) => w.later.push({ t: 0.07 + i * 0.05, id: o.id, x: at.x, y: at.y, gen: gen + 1 })); }
@@ -151,7 +153,7 @@ export function step(w, ctx) {
   // ---- aim and fire ----
   const aim = seat.aim('aim', m.x, m.y); let shooting = seat.down('fire') || (!!aim && seat.device !== 'keys' && aim.len > 0.3), a = aim ? atan2(aim.y, aim.x) : s.len > 0.3 && !seat.down('fire') ? atan2(s.y, s.x) : m.a;
   if (!aim && seat.auto('fire')) { let t = null, q = 90; const look = (o, far) => { const d = d2(o, m); if (d < q && d < far) { q = d; t = o; } }; for (const f of w.foes) if (!f.z && f.in <= 0.1) look(f, 90); if (w.phase === 'choose') { t = null; for (const g of w.signs) look(g, 30); } if (t) { a = atan2(t.y - m.y, t.x - m.x); shooting = true; } }
-  m.a = a; m.shoots = shooting && !under && !m.sunk;
+  m.a = a; m.shoots = shooting && !under && !m.sunk; m.still = s.len > 0.2 || shooting || under || w.phase !== 'play' ? 0 : (m.still ?? 0) + dt;
   if (m.shoots && !m.gun) {
     m.gun = 1 / (N.rate * (1 + (w.gun.fast ?? 0) * 0.22)); fire(w, m.x, m.y, a, 0, say); m.vx -= cos(a) * 0.35; m.vy -= sin(a) * 0.35; m.shotN++;
     for (let i = 0; i < has(w, 'sister') && i < 3; i++) { const p = sisterAt(w, i); fire(w, p.x, p.y, atan2(sin(a) * p.sy, cos(a) * p.sx), 1 + i, say); }
@@ -255,6 +257,7 @@ function foes(w, ctx) {
     else if (f.kind === 'ball') { const q = hypot(f.vx, f.vy) || 1; tx = f.vx / q; ty = f.vy / q; v = K.v * tune; grip = 1.2; if (q < 0.3) { tx = cos(ang); ty = sin(ang); } }
     else if (f.kind === 'croc') { const turn = atan2(sin(ang - f.a), cos(ang - f.a)); f.a += clamp(turn, -1.5 * dt, 1.5 * dt); tx = cos(f.a); ty = sin(f.a); v = (abs(turn) < 0.35 && d < 9 ? 6.2 : K.v) * tune; grip = 2.5; }
     else if (f.kind === 'uni') { if (d < 6) { v *= -0.6; } if ((f.gun = (f.gun ?? 1.6) - dt) <= 0) { f.gun = 2.3; for (let i = -1; i <= 1; i++) star(w, f.x + cos(ang) * 1.1, f.y + sin(ang) * 1.1, ang + i * 0.24, 5.2); say('star', { x: f.x, y: f.y }); } }
+    if (idle(w) && !f.boss && f.kind !== 'ball') { tx = dx / d; ty = dy / d; v = max(v, K.v * tune) * 1.7; grip = 5; }
     f.vx += (tx * v - f.vx) * min(1, grip * dt); f.vy += (ty * v - f.vy) * min(1, grip * dt); field(w, f, dt, f.boss ? 0.15 : 0.75); f.x += f.vx * dt; f.y += f.vy * dt; walls(w, f, min(f.r, 2.4), f.kind === 'ball' ? 1 : 0.6);
     if (f.kind !== 'croc') { const face = f.kind === 'ball' ? atan2(f.vy, f.vx) : f.rush > 0 || (f.kind === 'flam' && f.ready) ? f.dash ?? ang : ang; f.a += atan2(sin(face - f.a), cos(face - f.a)) * min(1, 7 * dt); }
     if (has(w, 'plug') && !f.boss && f.x * f.x + f.y * f.y < 0.7) { say('gulp', { x: 0, y: 0 }); pop(w, f, rng.range(0, TAU), 1, ctx); continue; }

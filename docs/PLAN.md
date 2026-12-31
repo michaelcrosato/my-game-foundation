@@ -23,7 +23,7 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 |---|---|---|---|
 | 1 | **A person picks.** The six fresh pairs, blind, by the owner | ten rounds rest on AI strangers with slow, scripted hands | his six picks against the strangers' twelve |
 | 2 | **Looks.** Start from what the rivals' winning pictures share: things with weight and stuff (felt, paper, wood) in one light, close enough to touch, and quiet ground | 4 of 12, and never better than 2 of 6 since round 4 | the looks line, on three fresh pairs |
-| 3 | **The game answers for itself.** Nothing wins or loses while the player sits still; what a press will change shows before it's pressed; a miss costs a second | the three things said against round 10's games | the check leaves the idle robot alone in every chapter and names a game that goes on winning |
+| 3 | **The game answers for itself.** What a press will change shows before it's pressed; a miss costs a second | said against round 10's games. Sitting still and winning is mended: the check lets the able robot go in the middle and holds what still comes in against playing on. Off the Deep End was at 82%, as a stranger had said, and is at 39% | the clear line of the picks |
 | 4 | **Phones:** thumbs over the corners, words over the hero, upright titles cut off | 1 of 6, then 3 of 6 | the phone line; a real phone |
 | 5 | **The newest builds on a real card** | freezes and blur are mended only in the stand-in page | no freeze over 50 ms, sharpness back at 100% |
 | 6 | **Worn roads:** does naming them make fresh games differ? | both sides made the same sock | three agents, one ask, with and without the list |
@@ -64,6 +64,7 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 | 8 | ideas judged on paper; a guide a third as long | paper can't tell; kept 1 of 6 |
 | 9 | "known hands, new world"; three kinds of game never made here | kept 5 of 6, all "barely" |
 | 10 | the same guide on the three asks it had lost, both sides fresh | kept 3 of 6, all "barely" |
+| 11 | a small one: games that play themselves are found and one mended; the model's worn roads listed | tests; no picks |
 
 **Tried, and it didn't help:** dealing a random idea and banning the obvious one (round 1); choosing between ideas on paper (round 8); dealing letters and menus did less than hoped, since the look moved to other habits (round 4).
 

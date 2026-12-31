@@ -160,7 +160,7 @@ material.positionNode = positionLocal.add(vec3(0, beat(TSL, time, 9).mul(attribu
 |---|---|
 | `node tools/draw.mjs` | random starting points |
 | `node tools/new.mjs <id> --title "..." --stage three` | the folder |
-| `node tools/alike.mjs <id> --idea` | the sheet against every game before it |
+| `node tools/alike.mjs <id> --idea` | the sheet against the model's worn roads (`workflow/worn.txt`) and, with a facts block, every game before it |
 | `node tools/font.mjs <id> <name> [weight]` | a free typeface from fontsource.org, into the game |
 | `node tools/sit.mjs open <id> [--at phone-up]`, `do <name> "tap Enter, hold KeyD 1.5" [--film 6]`, `keep <name> <word> [--back 1]`, `end <name>` | your own hands: keys, mouse, fingers and pads, and a picture after each go. Run it without a word for all that hands can do. `keep` writes the running play, from its start, to `games/<id>/tapes/<word>.json`, a few hundred letters to some KB; `view tape:<word> 30` goes back into it |
 | `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked. `--news`: when each new thing turned up. `--heap`: what piles up, tried alone and in piles |

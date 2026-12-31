@@ -24,6 +24,7 @@ import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
 import { lateBuilds } from './lib/late.mjs';
 import { sends, offersAsked } from './lib/again.mjs';
 import { apart } from './lib/goeson.mjs';
+import { sitting } from './lib/sitting.mjs';
 import { lineOf, rulesNow, short } from './lib/tapes.mjs';
 import { watch, LOST, SIGHT } from './lib/eyes.mjs';
 import { THREE_IMPORT } from './lib/needs3d.mjs';
@@ -163,6 +164,7 @@ async function theirPlays(all, many, ask) {
     look(`Without bots.able nobody knows how other seeds and slower hands do${left.length ? `, and nobody has played ${left.map(nameless).join('; ')} to an end` : ''}${most > 1 && !there.some((r) => r.kept.seats > 1) ? `, nor the game with ${most} players` : ''}. That is fine where every play is the same.`);
   }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${table.idle.length} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
+  if (able && !args.quick) { const s = sitting(game); if (s && s.share >= 0.6) look(`It plays itself: hands off in the middle still earn ${Math.round(s.share * 100)}% of what playing on earns in the same 15 seconds, and lost in ${s.hurt} of ${s.spans} tries. Let what the player does be what pays, and let the world come for whoever sits still.`); }
   if (bots.without && known && whole(table.without)) {
     const a1 = score(top), w1 = score('without');
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);

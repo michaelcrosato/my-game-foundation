@@ -1,0 +1,108 @@
+// Every screen: labels sewn on the couch, in Young Serif, and knitted letters for what matters.
+import { strokeSymbol } from '../../base/input/glyphs.js';
+import { SOCKS } from './actors.js';
+import { knit } from './knit.js';
+import { button } from './show.js';
+
+const { sin, min, max, round, PI, floor, abs } = Math;
+const INK = '#3a2420', CREAM = '#fff3da', TAPE = '#f3e3c3', RED = '#c43c33';
+const CH = { space: 'Space. Everything floats', storm: 'Storm warning. Mind the wind', film: 'The late film. Lights out', twins: 'Double feature. Two balls' };
+const FOES = [['Sleepy', 'nods off now and then'], ['Steady', 'gets most of them back'], ['Sharp', 'has done this before']];
+let clock = 0, was = '';
+
+/** A woven label with a stitched edge. on: you're on it. */
+function tape(c, x, y, w, h, on, tilt = 0, col = null) {
+  c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(tilt); if (on) c.scale(1.03, 1.03); c.fillStyle = 'rgba(8,12,26,.35)'; c.fillRect(-w / 2 + 2, -h / 2 + 5, w, h); c.fillStyle = col ?? (on ? RED : TAPE); c.beginPath(); const n = max(6, round(w / 9)); c.moveTo(-w / 2, -h / 2); c.lineTo(w / 2, -h / 2); for (let i = 0; i <= 8; i++) c.lineTo(w / 2 + (i % 2 ? 4 : 0), -h / 2 + (h * i) / 8); for (let i = 8; i >= 0; i--) c.lineTo(-w / 2 - (i % 2 ? 4 : 0), -h / 2 + (h * i) / 8); c.closePath(); c.fill();
+  c.strokeStyle = on ? '#ffcf6b' : 'rgba(150,72,52,.75)'; c.lineWidth = max(1.6, h * 0.035); c.setLineDash([h * 0.13, h * 0.1]); c.lineDashOffset = on ? -clock * 14 : 0; c.strokeRect(-w / 2 + h * 0.1, -h / 2 + h * 0.1, w - h * 0.2, h - h * 0.2); c.setLineDash([]); c.restore();
+}
+function heardFocus(ui, app) { const k = `${app.screen}/${ui.at ?? ui.focus ?? ''}`; if (k !== was) { was = k; app.sound.play('tag'); } }
+/** Labels in a row, or one under the other. */
+function tags(ui, pane, app, rows, { x, y, w, tall, across = false, gap = 10 }) {
+  const c = pane.ctx, size = min(pane.size('body') * 1.12, tall * 0.44), n = rows.length, each = across ? (w - gap * (n - 1)) / n : w;
+  rows.forEach((r, i) => { const X = across ? x + i * (each + gap) : x, Y = across ? y : y + i * (tall + gap), it = ui.item(r.id, X, Y, each, tall, r.slide ?? (r.options ? { value: r.value, options: r.options } : undefined)); tape(c, X, Y, each, tall, it.focus, (i % 2 ? 1 : -1) * 0.006); const col = it.focus ? CREAM : INK, mid = Y + tall / 2;
+    if (r.show) { pane.text(r.say, X + tall * 0.42, mid, { size, base: 'middle', color: col, max: each * 0.5 - tall * 0.42 }); pane.text(r.show(it.value ?? r.value), X + each - tall * 0.42, mid, { size, base: 'middle', align: 'right', color: col, max: each * 0.48 - tall * 0.42 }); if (it.changed) r.do(it.value); }
+    else if (r.sub) { pane.text(r.say, X + each / 2, mid - tall * 0.14, { size, base: 'middle', align: 'center', color: col, max: each - tall * 0.5 }); pane.text(r.sub, X + each / 2, mid + tall * 0.23, { size: max(13.5, size * 0.66), base: 'middle', align: 'center', color: col, max: each - tall * 0.4 }); }
+    else pane.text(r.say, X + each / 2, mid, { size, base: 'middle', align: 'center', color: col, max: each - tall * 0.6 });
+    if (it.pick && !r.show) { app.sound.play('pick'); r.do(); } else if (it.pick && r.options) { const o = r.options.map((q) => q.value ?? q), k = (o.indexOf(r.value) + 1) % o.length; r.do(o[k]); } });
+  return across ? y + tall : y + n * (tall + gap);
+}
+const veil = (pane, a) => { const c = pane.ctx; c.fillStyle = `rgba(14,20,34,${a})`; c.fillRect(0, 0, pane.w, pane.h); };
+function piece(pane, app, rows, x, y, w, o = {}) { const c = pane.ctx, K = knit(app.env.document, rows, { ground: '#b7352f', ink: CREAM, pad: 3, trim: '#ffcf6b', s: (w / 60) * pane.dpr, ...o }), h = (w * K.h) / K.w; c.fillStyle = 'rgba(8,12,26,.35)'; c.fillRect(x - w / 2 + 5, y + 8, w, h); c.drawImage(K.canvas, x - w / 2, y, w, h); pane.log?.push({ words: rows.join(' '), full: rows.join(' '), x: x - w / 2, y, w, h, size: h / rows.length / 2, cut: false, straight: true, alpha: 1 }); return h; }
+
+/** A key or a button, as the player has it in their hands. Answers how wide it was. */
+export function cap(pane, app, seat, name, x, y, size) {
+  const p = seat?.prompt(name) ?? { text: '?', kind: 'keys' }; return key(pane, p.text, p.kind, x, y, size); }
+const NICE = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Up: '↑', Down: '↓', Left: '←', Right: '→' };
+function arrow(c, t, x, y, r) { c.beginPath(); const a = { '↑': 0, '→': PI / 2, '↓': PI, '←': -PI / 2 }[t]; c.save(); c.translate(x, y); c.rotate(a); c.moveTo(0, r); c.lineTo(0, -r * 0.8); c.moveTo(-r * 0.7, -r * 0.2); c.lineTo(0, -r); c.lineTo(r * 0.7, -r * 0.2); c.stroke(); c.restore(); }
+function key(pane, text, kind, x, y, size) {
+  const c = pane.ctx, t = NICE[text] ?? text, one = t.length === 1, pad = kind === 'pad', wide = one ? size * 1.6 : pane.measure(t, size * 0.86, '') + size * 0.9; c.fillStyle = 'rgba(8,12,26,.4)'; c.beginPath(); c.roundRect(x + 1, y - size * 0.72, wide, size * 1.6, pad && one ? size : size * 0.3); c.fill(); c.fillStyle = CREAM; c.beginPath(); c.roundRect(x, y - size * 0.8, wide, size * 1.56, pad && one ? size : size * 0.3); c.fill();
+  c.strokeStyle = INK; c.lineWidth = size * 0.13; c.lineCap = 'round'; c.lineJoin = 'round'; if (pad && '✕○□△'.includes(t)) strokeSymbol(c, t, x + wide / 2, y, size * 0.95); else if ('↑↓←→'.includes(t)) arrow(c, t, x + wide / 2, y, size * 0.42); else pane.text(t, x + wide / 2, y + size * 0.02, { size: size * 0.86, align: 'center', base: 'middle', color: INK }); return wide;
+}
+/** The keys that a half of the keyboard has, for a lobby where nobody has pressed yet. */
+const HALF = [{ move: ['A', 'D'], jump: ['W'], hit: ['F'] }, { move: ['←', '→'], jump: ['↑'], hit: ['Enter'] }];
+function hands(pane, app, i, x, y, size, seat, wide = 1e9) {
+  const kind = seat?.device?.startsWith('pad') ? 'pad' : 'keys', rows = kind === 'pad' ? [[['Left stick'], 'move'], [[seat.prompt('jump').text], 'jump'], [[seat.prompt('hit').text], 'hit']] : [[HALF[i].move, 'move'], [HALF[i].jump, 'jump'], [HALF[i].hit, 'hit']];
+  let X = x; for (const [ks, say] of rows) { for (const k of ks) X += key(pane, k, kind, X, y, size) + size * 0.2; X += size * 0.15; const m = pane.text(say, X, y + size * 0.02, { size, base: 'middle', color: CREAM }); X += m.w + size * 1.0; } return X;
+}
+const start = (app, two) => { app.devices.share(!!two, app.devices.seats[0].device ?? 'keys'); };
+const menuBox = (pane) => { const up = pane.place === 'phone-up', I = pane.inner; return { up, I, tall: max(pane.touch ? 50 : 46, pane.size('body') * 2.35) }; };
+
+export const screens = {
+  loading(ui, pane, app, dt) { clock += dt || 0; const c = pane.ctx; c.fillStyle = '#22313a'; c.fillRect(0, 0, pane.w, pane.h); const w = min(pane.w * 0.8, pane.h * 1.1); piece(pane, app, ['Over the Cat'], pane.w / 2, pane.h * 0.36, w, { s: (w / 77) * pane.dpr }); c.strokeStyle = CREAM; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); const L = w * 0.8 * app.loading.part; for (let i = 0; i <= 60; i++) c.lineTo(pane.w / 2 - w * 0.4 + (L * i) / 60, pane.h * 0.68 + sin(i * 0.5) * 5); c.stroke(); pane.text(app.loading.say, pane.w / 2, pane.h * 0.68 + pane.size('body') * 2.2, { align: 'center', color: CREAM, max: pane.inner.w }); },
+  cannot(ui, pane, app) { pane.ctx.fillStyle = '#22313a'; pane.ctx.fillRect(0, 0, pane.w, pane.h); pane.text(app.data?.why ?? 'It could not start.', pane.inner.x, pane.h * 0.4, { color: CREAM, max: pane.inner.w, lines: 5 }); },
+
+  title(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane), S = app.S; ui.begin('title', { first: pane.touch ? 'one' : 'two' }); if (S?.v && S.nameAt) { const p = S.v.to(S.nameAt.x, S.nameAt.y); pane.log?.push({ words: 'Over the Cat', full: 'Over the Cat', x: p.x - 100, y: p.y - 20, w: 200, h: 40, size: 40, cut: false, straight: true, alpha: 1 }); }
+    const poke = (go) => { S.poke = 0.7; S.lift = 0.7; app.sound.play('mew'); go(); };
+    const one = { id: 'one', say: 'One player', do: () => poke(() => app.go('pick')) }, two = { id: 'two', say: 'Two players', do: () => poke(() => app.lobby()) }, rows = [...(pane.touch ? [one, two] : [two, one]), { id: 'controls', say: 'How to play', do: () => app.go('controls', { from: 'title' }) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'title' }) }];
+    if (up) { const w = min(I.w, 360), h = rows.length * (tall + 10); tags(ui, pane, app, rows, { x: pane.w / 2 - w / 2, y: min(I.b - h, pane.h * 0.70), w, tall }); }
+    else { const w = min(I.w, pane.h * 1.62), y = I.b - tall * 1.1; tags(ui, pane, app, rows, { x: pane.w / 2 - w / 2, y, w, tall: tall * 1.1, across: true, gap: 16 }); }
+    if (app.wantsKey) pane.text('Press any key on the keyboard once for sound', pane.w / 2, I.b - tall * 1.1 - pane.size('small') * 0.9, { size: 'small', align: 'center', color: CREAM, max: I.w });
+    heardFocus(ui, app);
+  },
+  pick(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane), foe = app.foe ??= app.store.load('foe', 1) ?? 0; ui.begin('pick', { first: `f${foe}` }); veil(pane, 0.25); const w = min(I.w, up ? 380 : pane.h * 1.4), T = tall * 1.5;
+    const rows = FOES.map(([say, sub], i) => ({ id: `f${i}`, say, sub, do: () => { app.foe = i; app.store.save('foe', 1, i); start(app, false); app.play({ options: { foe: i }, seats: 1 }); } }));
+    const y = up ? pane.h * 0.52 : I.b - T; pane.text('Who should play Blue?', pane.w / 2, y - pane.size('body') * 0.9, { align: 'center', size: 'big', color: CREAM, max: I.w, edge: { color: 'rgba(20,26,40,.75)' } }); tags(ui, pane, app, rows, { x: pane.w / 2 - w / 2, y, w, tall: T, across: !up, gap: up ? 10 : 16 }); if (ui.back || ui.swiped) app.go('title'); heardFocus(ui, app);
+  },
+  lobby(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane), D = app.devices, c = pane.ctx, both = D.seats.length > 1, size = pane.size('body'); ui.begin('lobby', { first: 'start' }); veil(pane, 0.18);
+    const w = up ? min(I.w, 400) : min(I.w * 0.44, pane.h * 0.78), h = size * (up ? 6.2 : 6.6);
+    for (const i of [0, 1]) { const seat = D.seats[i], x = up ? pane.w / 2 - w / 2 : i ? pane.w / 2 + w * 0.06 : pane.w / 2 - w * 1.06, y = up ? I.y + i * (h + 12) : I.y + size * 0.4, S = SOCKS[i], inn = !!seat; c.save(); c.globalAlpha = inn ? 0.96 : 0.86; tape(c, x, y, w, h, false, 0, inn ? S.deep : '#33424c'); c.restore();
+      button(c, 1, S.main, S.deep); c.save(); c.translate(x + size * 1.7, y + size * 1.55); button(c, size * 0.75, inn ? S.other : '#7f8c93', S.deep); c.restore(); pane.text(S.name, x + size * 2.9, y + size * 1.6, { size: 'big', base: 'middle', color: CREAM }); pane.text(inn ? 'is in' : 'the computer, for now', x + w - size, y + size * 1.62, { size: 'small', align: 'right', base: 'middle', color: CREAM, max: w * 0.55 });
+      const k = min(size * 0.92, w / 19.5); if (inn) hands(pane, app, i, x + size, y + size * 3.5, k, seat); else { pane.text(pane.touch ? 'Connect a controller, or a keyboard:' : 'Press a button on another controller, or here:', x + size, y + size * 3.0, { size: 'small', color: CREAM, max: w - size * 2, lines: 1 }); hands(pane, app, 1, x + size, y + size * 4.45, k, null); }
+      if (inn) pane.text('In the air a hit is a smash', x + size, y + size * 5.3, { size: 'small', color: CREAM, max: w - size * 2 }); }
+    const rows = [{ id: 'start', say: both ? 'Play' : 'Play the computer until somebody joins', do: () => app.play({ seats: D.seats.length, options: { foe: 1 } }) }, { id: 'back', say: 'Back', do: () => app.quit() }]; const mw = up ? w : min(I.w, pane.h * 1.1), y = up ? I.b - 2 * (tall + 10) : I.b - tall * 1.1; if (up) tags(ui, pane, app, rows, { x: pane.w / 2 - mw / 2, y, w: mw, tall }); else { tags(ui, pane, app, rows.slice(0, 1), { x: pane.w / 2 - mw / 2, y, w: mw * 0.72, tall: tall * 1.1 }); tags(ui, pane, app, rows.slice(1), { x: pane.w / 2 - mw / 2 + mw * 0.75, y, w: mw * 0.25, tall: tall * 1.1 }); }
+    if (ui.back) app.quit(); heardFocus(ui, app);
+  },
+  play(ui, pane, app, dt) {
+    clock += dt || 0; const S = app.S, w = app.match?.world; if (!w || !S?.v) return; const { to, k } = S.v, W = w.W, c = pane.ctx, up = pane.place === 'phone-up', small = max(13.5, min(pane.size('body') * 0.92, 25 * k)), nar = W < 1300 ? 0.72 : 1;
+    if (app.demo) { if (sin(clock * 3) > -0.6) pane.text(pane.touch ? 'Tap to play' : 'Press anything to play', pane.w / 2, pane.inner.b - small * 0.4, { align: 'center', size: pane.size('body'), color: CREAM, edge: { color: 'rgba(20,26,40,.8)' } }); return; }
+    const low = pane.touch, room = up ? pane.inner.w : low ? pane.w * 0.29 : 470 * k, mid = to(W / 2, up ? 945 : low ? 948 : 836), chan = w.channel, line = S.label ? S.label.words : chan ? CH[chan.k] : w.rally >= 6 && w.phase === 'rally' ? `${w.rally} touches` : null;
+    if (line) { const lines = up ? 2 : 2, m = min(pane.measure(line, small, '') + small * 2.4, room), rows = pane.measure(line, small, '') > room - small * 1.6 ? 2 : 1, h = small * (rows > 1 ? 3.4 : 2.1) + (chan && !S.label ? small * 0.35 : 0); tape(c, mid.x - m / 2, mid.y - h / 2, m, h, false); pane.text(line, mid.x, mid.y - (rows - 1) * small * 0.62 - (chan && !S.label ? small * 0.12 : 0), { size: small, align: 'center', base: 'middle', color: INK, max: m - small * 1.2, lines }); if (chan && !S.label) { c.fillStyle = RED; c.fillRect(mid.x - m / 2 + small * 0.6, mid.y + h / 2 - small * 0.5, (m - small * 1.2) * max(0, chan.left / chan.of), small * 0.16); } }
+    // what your hands can do, until they have done it
+    if (!pane.touch) for (let i = 0; i < 2; i++) { const seat = app.devices.seats[i], used = S.used[i], real = i < app.match.people; if (!real) { if (app.devices.joining && w.points < 2) { const p = to(W - 300 * nar - 88, 806); pane.text('the computer', p.x, p.y, { size: small, align: 'right', base: 'middle', color: CREAM }); } continue; } if ((used.jump && used.hit) || w.points > 3) continue; const x0 = i ? W - 300 * nar - 232 : 300 * nar + 82; ['jump', 'hit'].forEach((name, j) => { if (used[name] || !seat) return; const p = to(x0, 780 + j * 50), wd = seat ? cap(pane, app, seat, name, p.x, p.y, small * 0.95) : 0; pane.text(name === 'jump' ? 'jump' : 'hit', p.x + wd + small * 0.4, p.y, { size: small, base: 'middle', color: CREAM }); }); }
+    if (app.joined > 0) { app.joined -= dt; S.label = { words: 'Blue is a person now', left: 0.2, of: 1 }; }
+    const L = app.devices.touch.layout; if (app.touching && L?.pause) { for (const s of L.sticks) { c.globalAlpha = s.held ? 0.85 : 0.4; c.strokeStyle = CREAM; c.lineWidth = 3; c.setLineDash([9, 7]); c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.stroke(); c.setLineDash([]); c.save(); c.translate(s.x + s.dx * s.r, s.y + s.dy * s.r); button(c, s.r * 0.42, SOCKS[0].main, SOCKS[0].deep); c.restore(); } c.globalAlpha = 1; for (const b of L.buttons) { if (b.lost) continue; c.save(); c.translate(b.x, b.y); c.globalAlpha = b.held ? 1 : 0.82; if (b.held) c.scale(0.93, 0.93); c.fillStyle = 'rgba(8,14,26,.35)'; c.beginPath(); c.arc(2, 5, b.r, 0, 7); c.fill(); c.fillStyle = b.name === 'hit' ? SOCKS[0].main : TAPE; c.beginPath(); c.arc(0, 0, b.r, 0, 7); c.fill(); c.strokeStyle = b.name === 'hit' ? CREAM : 'rgba(150,72,52,.75)'; c.lineWidth = 2.5; c.setLineDash([7, 5]); c.beginPath(); c.arc(0, 0, b.r * 0.86, 0, 7); c.stroke(); c.setLineDash([]); c.restore(); pane.text(b.say, b.x, b.y, { size: 17, align: 'center', base: 'middle', color: b.name === 'hit' ? CREAM : INK, max: b.r * 1.6 }); } c.fillStyle = CREAM; c.globalAlpha = 0.85; c.fillRect(L.pause.x - 8, L.pause.y - 9, 6, 18); c.fillRect(L.pause.x + 2, L.pause.y - 9, 6, 18); c.globalAlpha = 1; }
+  },
+  pause(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane); ui.begin('pause', { first: 'resume' }); veil(pane, 0.55); const w = min(I.w, max(420, pane.h * 0.5)), rows = [{ id: 'resume', say: 'Play on', do: () => app.resume() }, { id: 'again', say: 'Start again', do: () => app.again() }, { id: 'controls', say: 'How to play', do: () => app.go('controls', { from: 'pause' }) }, { id: 'settings', say: 'Settings', do: () => app.go('settings', { from: 'pause' }) }, { id: 'quit', say: 'Leave the couch', do: () => app.quit() }], T = max(pane.touch ? 46 : 0, min(tall, (I.h * 0.72) / 5 - 8)), all = 5 * (T + 8), pw = min(w, I.h * 0.5, ((I.h - all - 14) / 16.8) * 41), ph = (pw * 16.8) / 41, top = max(I.y, pane.h / 2 - (all + ph + 20) / 2);
+    piece(pane, app, ['Paused'], pane.w / 2, top, pw, { s: (pw / 41) * pane.dpr }); if (app.notice) pane.text(app.notice, pane.w / 2, I.b, { size: 'small', align: 'center', color: CREAM, max: I.w }); tags(ui, pane, app, rows, { x: pane.w / 2 - w / 2, y: top + ph + 12, w, tall: T, gap: 8 }); if (ui.back || ui.pause || ui.swiped) app.resume(); heardFocus(ui, app);
+  },
+  settings(ui, pane, app, dt) {
+    clock += dt || 0; const { I, tall } = menuBox(pane), from = app.data?.from ?? 'title'; ui.begin('settings'); veil(pane, 0.62); const w = min(I.w, 640), show = (r) => (v) => (r.options ? r.options.find((o) => (o?.value ?? o) === v)?.say ?? String(v) : `${round(v * 100)}%`), c = pane.ctx, pw = min(w * 0.6, I.h * 0.5), size = pane.size('body');
+    const ph = piece(pane, app, ['Settings'], pane.w / 2, I.y, pw, { s: (pw / 54) * pane.dpr }), rows = [...app.settingRows().map((r) => ({ ...r, show: show(r), do: (v) => app.set(r.id, v) })), { id: 'back', say: 'Back', do: () => app.go(from) }];
+    ui.list(rows, { x: pane.w / 2 - w / 2, y: I.y + ph + 18, w, h: I.h - ph - 18, tall: min(tall, 64), gap: 8 }, (r, it, at) => { tape(c, at.x, at.y, at.w, at.h, it.focus); const col = it.focus ? CREAM : INK, mid = at.y + at.h / 2; pane.text(r.say, r.show ? at.x + size : at.x + at.w / 2, mid, { size, base: 'middle', align: r.show ? 'left' : 'center', color: col, max: at.w * 0.5 }); if (r.show) pane.text(r.show(it.value ?? r.value), at.x + at.w - size, mid, { size, base: 'middle', align: 'right', color: col, max: at.w * 0.4 }); }); if (ui.back || ui.swiped === 'right') app.go(from); heardFocus(ui, app);
+  },
+  controls(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane), from = app.data?.from ?? 'title', c = pane.ctx, size = pane.size('body'); ui.begin('controls', { first: 'back' }); veil(pane, 0.68); const w = min(I.w, 900), x = pane.w / 2 - w / 2, pw = min(w * 0.6, I.h * 0.62), ph = piece(pane, app, ['How to play'], pane.w / 2, I.y, pw, { s: (pw / 72) * pane.dpr }); let y = I.y + ph + size * 1.7;
+    const say = ['Get the wool over the cat and onto their cushion. First to 5 takes a round, two rounds take the match.', 'Touch it and it stays up. Hit it and it goes over. Jump and hit: a smash. Your third touch always goes over.', 'Hold toward the cat to hit it deep, away from her to drop it short.']; for (const s of say) { const m = pane.text(s, x, y, { size: size * (pane.place === 'far' ? 1 : 0.9), color: CREAM, max: w, lines: 5 }); y += m.h + size * 0.75; }
+    if (!pane.touch) { y += size * 0.6; const k = min(size * 0.85, w / 26); for (const i of [0, 1]) { pane.text(i ? 'Blue, on one keyboard' : 'Red', x, y, { size: k, base: 'middle', color: SOCKS[i].thread, max: w * 0.32 }); hands(pane, app, i, x + w * 0.33, y, k, null); y += k * 2.3; } pane.text('A controller', x, y, { size: k, base: 'middle', color: CREAM, max: w * 0.32 }); let X = x + w * 0.33; for (const [t, s] of [['Left stick', 'move'], [app.settings.symbols === 'xbox' ? 'A' : '✕', 'jump'], [app.settings.symbols === 'xbox' ? 'X' : '□', 'hit']]) { X += key(pane, t, 'pad', X, y, k) + k * 0.35; X += pane.text(s, X, y, { size: k, base: 'middle', color: CREAM }).w + k; } }
+    const bw = min(w, 260); tags(ui, pane, app, [{ id: 'back', say: 'Back', do: () => app.go(from) }], { x: pane.w / 2 - bw / 2, y: I.b - tall, w: bw, tall }); if (ui.back || ui.swiped === 'right') app.go(from); heardFocus(ui, app);
+  },
+  over(ui, pane, app, dt) {
+    clock += dt || 0; const { up, I, tall } = menuBox(pane), r = app.data ?? {}, i = r.winner ?? 0, S = SOCKS[i]; ui.begin('over', { first: 'again' }); const solo = (app.match?.people ?? 1) < 2; if (!solo && !r.counted && app.real) { r.counted = true; app.tally ??= [0, 0]; app.tally[i]++; } const w = up ? min(I.w, 340) : min(I.w * 0.5, pane.h * 0.72), rounds = r.rounds ?? [0, 0];
+    const h = piece(pane, app, [solo && i ? 'Blue wins' : solo ? 'You win' : `${S.name} wins`], pane.w / 2, I.y + (up ? 34 : 0), w, { ground: S.main, trim: S.other, s: (w / 62) * pane.dpr }); const T = tall * 1.1, facts = [`${rounds[i]} rounds to ${rounds[1 - i]}`, `longest rally ${r.best ?? 0} touches`, !r.bonks ? 'nobody hit the cat' : r.bonks === 1 ? 'the cat was hit once' : `the cat was hit ${r.bonks ?? 0} times`, ...(app.tally && !solo && app.tally[0] + app.tally[1] > 1 ? [`matches tonight: Red ${app.tally[0]}, Blue ${app.tally[1]}`] : [])], size = pane.size('body') * 0.95;
+    const mw = min(I.w, up ? 380 : pane.h * 0.95), rows = [{ id: 'again', say: 'Again', do: () => app.again() }, { id: 'quit', say: 'Leave the couch', do: () => app.quit() }], y = I.b - (up ? 2 * (T + 10) : T); const line = up ? facts : facts.length > 3 ? [facts.slice(0, 3).join(',  '), facts[3]] : [facts.join(',  ')], lw = min(I.w, max(...line.map((q) => pane.measure(q, size, ''))) + size * 2), lh = size * (line.length * 1.4 + 1.1), ly = y - lh - 14; tape(pane.ctx, pane.w / 2 - lw / 2, ly, lw, lh, false); line.forEach((q, n) => pane.text(q, pane.w / 2, ly + size * (1.25 + n * 1.4), { size, align: 'center', base: 'middle', color: INK, max: lw - size })); tags(ui, pane, app, rows, { x: pane.w / 2 - mw / 2, y, w: mw, tall: T, across: !up, gap: 14 }); heardFocus(ui, app);
+  },
+};

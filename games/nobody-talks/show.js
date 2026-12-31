@@ -4,6 +4,7 @@ import { drawHouse, drawStairs, drawLift, wireShaft, outline, lens, makeTown, hi
 import { spot, begin as newWorld, ROOMS, SEAT, quest } from './rules.js';
 import { plain } from './script.js';
 import { layout } from './layout.js';
+import { overAnswers } from '../../shelf/talk.js';
 import { sounds } from './sounds.js';
 import { face } from './type/averia-serif-libre-700.js';
 const { sin, cos, abs, min, max, PI, floor, hypot, round, exp } = Math;
@@ -42,7 +43,7 @@ export async function make(app, stage, tell) {
   };
   const toScreen = (x, y) => { const c = S.cam ?? wideCam(app.match?.world); return { x: c.sx + (x - c.x) * c.k, y: c.sy + (y - c.y) * c.k }; };
   const toWorld = (x, y) => { const c = S.cam ?? wideCam(app.match?.world); return { x: c.x + (x - c.sx) / c.k, y: c.y + (y - c.sy) / c.k }; };
-  const project = (u, v) => { const X = u * stage.w, Y = v * stage.h, p = toWorld(X, Y); let opt = -1; S.opts.forEach((r, i) => { if (X >= r.x && X < r.x + r.w && Y >= r.y && Y < r.y + r.h) opt = i; }); if (opt < 0) { let low = 30; S.opts.forEach((r, i) => { const off = max(r.y - Y, Y - r.y - r.h, r.x - X, X - r.x - r.w); if (off < low) { low = off; opt = i; } }); } /* a thumb that nearly hit has hit */ return { x: round(p.x * 10) / 10, y: round(p.y * 10) / 10, opt }; };
+  const project = overAnswers(stage, () => S.opts, (u, v) => { const p = toWorld(u * stage.w, v * stage.h); return { x: round(p.x * 10) / 10, y: round(p.y * 10) / 10 }; });
 
   // ---- pictures kept: the sky's stars, the house at two sizes ----
   const keepSky = () => {

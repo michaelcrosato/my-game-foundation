@@ -1,6 +1,7 @@
 // The house and everybody in it: who is where, who has been told what, and the talk that's going on. Plain data in, plain data out.
 import { WORDS, SCENES, LISTS, SIX, holds, plain, wordsIn, seated, TELLS } from './script.js';
 import { RUMOUR } from './story.js';
+import { typeOn, choose } from '../../shelf/talk.js';
 
 export const H = 100, STEP = 42, WALL = 50, OUT = 214;                    // a storey, half the stairs, where the rooms begin, where the house ends
 export const dir = (f) => (f % 2 ? -1 : 1);                               // which way the flight up from floor f goes
@@ -144,7 +145,7 @@ function act(w, name, arg, say) {
   else if (name === 'phase') { phase(w, a, say); return true; }
   return false;
 }
-export const HOUR = (w) => (w.chapter >= 5 ? 'ten to eight' : w.chapter === 4 ? 'nearly five' : w.chapter === 3 ? `between two and three` : w.chapter === 2 ? 'nearly midnight' : metCount(w) > 3 ? 'half past ten' : 'ten past nine');
+export const HOUR = (w) => (w.chapter >= 5 ? 'ten to eight' : w.chapter === 4 ? 'nearly five' : w.chapter === 3 ? 'between two and three' : w.chapter === 2 ? 'nearly midnight' : metCount(w) > 3 ? 'half past ten' : 'ten past nine');
 export { seated };
 export const catNames = (w) => Object.keys(w.flags).filter((k) => k.startsWith('name.')).length;
 function chapter(w, n, say) { if (n <= w.chapter) return; w.chapter = n; w.card = { n, t: 0 }; say('chapter', { n }); }
@@ -223,10 +224,7 @@ function talk(w, { st, at, tap, press, back, n, dt, say }) {
   if (w.babel > 0.6) return;
   // a choice
   if (T.picks) {
-    const y = Math.abs(st.y) > 0.5 ? Math.sign(st.y) : 0; T.held = y ? (T.held ?? 0) + dt : 0;
-    if (y && (T.was !== y || T.held > 0.32)) { T.at = (T.at + y + T.picks.length) % T.picks.length; T.held = T.was === y ? 0.18 : 0; say('turn'); } T.was = y;
-    if (at && at.opt >= 0 && at.opt !== T.seen) T.at = Math.min(at.opt, T.picks.length - 1); T.seen = at ? at.opt : -1;
-    let got = -1; if (press && T.age > 0.15) got = T.at; if (tap && at && at.opt >= 0 && at.opt < T.picks.length) got = at.opt; if (back && T.hub) got = T.picks.length - 1;
+    const c = choose(T, T.picks.length, { dt, y: st.y, answer: at?.answer ?? -1, press: press && T.age > 0.15, tap }), got = back && T.hub ? T.picks.length - 1 : c.pick; if (c.turned) say('turn');
     if (got < 0) return;
     const p = T.picks[got]; say('pick', { kind: p.kind, words: plain(p.text) }); T.picks = null; T.mine = plain(p.text); T.wait = 0.5; T.age = 0; T.text = p.kind === 'bye' ? T.text : T.text;
     for (const id of wordsIn(p.text)) give(w, id, say, 'me');
@@ -240,13 +238,12 @@ function talk(w, { st, at, tap, press, back, n, dt, say }) {
   }
   if (T.wait > 0) { T.wait -= dt; if (T.wait <= 0 && T.go) { T.go = 0; run(w, say); } return; }
   // a line
-  const full = plain(T.text).length, was = T.n; T.t += dt;
-  if (T.n < full) { T.n = (press || tap) && T.t > 0.12 ? full : Math.min(full, T.n + n.chars * (w.quick ? 2.4 : 1) * dt); if (Math.floor(T.n) > Math.floor(was)) w.mouth = T.by; if (T.n < full) return; press = tap = false; }
+  const l = typeOn(T, { dt, speed: n.chars * (w.quick ? 2.4 : 1), press: press || tap }); if (!l.full) return;
   if (!T.taken) { T.taken = T.text; for (const id of wordsIn(T.text)) give(w, id, say, T.by); }
   if (T.taken !== T.text) { T.taken = T.text; for (const id of wordsIn(T.text)) give(w, id, say, T.by); }
   const then = next(w), more = then === 'pick' || (then === 'end' && !w.folk[T.who]?.go && T.who !== 'me' && T.who !== 'table' && T.who !== 'cat' && !/idle|early/.test(T.scene ?? '') && options(w, T.who).length > 0 && w.phase === 'walk');
   if (more) { const keep = { by: T.by, text: T.text, n: T.n, mood: T.mood }; run(w, say); if (w.talk) Object.assign(w.talk, keep); if (w.talk) w.talk.age = 0; return; }
-  if (press || tap) { T.mine = null; run(w, say); }
+  if (l.press) { T.mine = null; run(w, say); }
 }
 function tell(w, who, id, say) {
   w.told[`${who}:${id}`] = 1; say('told', { who, id });

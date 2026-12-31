@@ -3,6 +3,7 @@ import { WORDS, plain, seated } from './script.js';
 import { HOUR, ROOMS, quest, spot, catNames } from './rules.js';
 import { layout } from './layout.js';
 import { star } from './house.js';
+import { lay, out } from '../../shelf/talk.js';
 const { min, max, sin, cos, abs, PI, round, floor, hypot } = Math;
 const INK = '#2a1c30', PAPER = '#fff4dc', CREAM = '#ffe9c4', NIGHT = '#0d1230', CORAL = '#ff6a45', GOLD = '#f0b84e', DIM = '#b7b5d6';
 const NAMES = { me: 'You', odile: 'Odile Brack', timur: 'Timur', juno: 'Captain Juno', rook: 'Mr Rook', teo: 'Teo Lind', hettie: 'Hettie Wren', ilya: 'Ilya', emil: 'Emil', mara: 'Juno’s mum' };
@@ -16,15 +17,9 @@ const paper = (c, x, y, w, h, col, s = 1, tail = null) => {            // a piec
 };
 const shadow = (c, a, f) => { c.save(); c.shadowColor = `rgba(6,8,26,${a})`; c.shadowBlur = 14 * (c.getTransform?.().a ?? 1); c.shadowOffsetY = 4 * (c.getTransform?.().a ?? 1); f(); c.restore(); };
 
-/** Words with some of them marked, {id|like this}, laid out in lines. Only the first n letters are written. */
-function rich(pane, text, x, y, w, size, n, { color = INK, mark = '#c9341a', align = 'left', dry = false, gap = 1.28 } = {}) {
-  const bits = []; let last = 0; for (const m of text.matchAll(/\{(\w+)\|([^}]*)\}/g)) { bits.push([text.slice(last, m.index), 0], [m[2], 1]); last = m.index + m[0].length; } bits.push([text.slice(last), 0]);
-  const units = []; for (const [t, k] of bits) for (const p of t.split(/(?<= )/)) if (p) units.push([p, k]);
-  const rows = [[]]; let wide = 0; const glue = []; for (const u of units) { const g = glue.at(-1); if (g && !g.at(-1)[0].endsWith(' ')) g.push(u); else glue.push([u]); }
-  for (const g of glue) { const ww = g.reduce((s, [p]) => s + pane.measure(p.trimEnd() === p ? p : p, size, ''), 0), tight = g.reduce((s, [p], i) => s + pane.measure(i === g.length - 1 ? p.trimEnd() : p, size, ''), 0); if (wide && wide + tight > w) { rows.push([]); wide = 0; } rows.at(-1).push(...g); wide += ww; }
-  if (dry) return rows.length;
-  let left = n; rows.forEach((row, i) => { const full = row.reduce((s, [p]) => s + pane.measure(p, size, ''), 0); let xx = align === 'center' ? x + (w - full) / 2 : x; const yy = y + i * size * gap; const runs = []; for (const [p, k] of row) { if (runs.length && runs.at(-1)[1] === k) runs.at(-1)[0] += p; else runs.push([p, k]); } for (const [p, k] of runs) { if (left <= 0) return; const s = p.slice(0, left); left -= p.length; const ww = pane.measure(p, size, ''); if (k) { pane.ctx.fillStyle = 'rgba(240,160,50,0.42)'; pane.ctx.fillRect(xx - 1, yy - size * 0.16, pane.measure(s.trimEnd(), size, '') + 2, size * 0.26); } pane.text(s, xx, yy, { size, color: k ? mark : color }); xx += ww; } });
-  return rows.length;
+/** A line as far as it is said, on the paper: what can be passed on is red, with a stroke of the marker under it. */
+function write(pane, laid, x, y, n, { color = INK, mark = '#c9341a', align = 'left' } = {}) {
+  const { size } = laid; for (const r of out(laid, n, { x, y, align })) { if (r.mark) { pane.ctx.fillStyle = 'rgba(240,160,50,0.42)'; pane.ctx.fillRect(r.x - 1, r.y - size * 0.16, pane.measure(r.words.trimEnd(), size, '') + 2, size * 0.26); } pane.text(r.words, r.x, r.y, { size, color: r.mark ? mark : color }); }
 }
 function icon(c, kind, x, y, s, col) {
   c.save(); c.translate(x, y); c.strokeStyle = c.fillStyle = col; c.lineWidth = s * 0.16; c.lineCap = c.lineJoin = 'round';
@@ -42,7 +37,7 @@ function key(pane, app, name, x, y, s) {                    // the button for so
 function talking(pane, app, w, dt) {
   const T = w.talk, c = pane.ctx, L = layout(pane, w), up = pane.place === 'phone-up', side = pane.place === 'phone-side', far = pane.place === 'far', show = app.show, B = pane.size('body') * (far ? 1.24 : side ? 1.0 : 1.12), sm = pane.size('small'); show.S.opts = [];
   if (T.text && !(T.wait > 0 && (!T.mine || T.n < 1))) {
-    const b = L.bubble, pad = B * 0.9, lines = rich(pane, T.text, 0, 0, b.w - pad * 2, B, 0, { dry: true }), size = lines > (side ? 3 : 4) ? B * 0.9 : B, n2 = rich(pane, T.text, 0, 0, b.w - pad * 2, size, 0, { dry: true }), h = n2 * size * 1.28 + pad * 1.55, y = up || L.roof ? b.y + (up ? max(0, (b.h - h) * 0.6) : 0) : max(pane.inner.y + sm, b.y + b.h - h - pad * 0.6), old = T.wait > 0 && T.mine;
+    const b = L.bubble, pad = B * 0.9, wide = b.w - pad * 2, large = lay(pane, T.text, { size: B, max: wide }), laid = large.rows.length > (side ? 3 : 4) ? lay(pane, T.text, { size: B * 0.9, max: wide }) : large, { size } = laid, h = laid.rows.length * size * 1.28 + pad * 1.55, y = up || L.roof ? b.y + (up ? max(0, (b.h - h) * 0.6) : 0) : max(pane.inner.y + sm, b.y + b.h - h - pad * 0.6), old = T.wait > 0 && T.mine;
     c.globalAlpha = old ? 0.35 : 1; show.S.pop = T.text !== show.S.popped ? ((show.S.popped = T.text), 0) : min(1, (show.S.pop ?? 1) + dt * 7); const pk = 0.94 + 0.06 * sin(show.S.pop * PI * 0.5) + (1 - show.S.pop) * 0.05 * sin(show.S.pop * 9);
     if (T.by) {
       const head = show.headOf(T.by), p = head ? show.toScreen(head.x, head.y) : { x: b.x - 60, y: y + h }, r = 14 * (show.S.cam?.k ?? 1); let tail = null;
@@ -50,8 +45,8 @@ function talking(pane, app, w, dt) {
       else if (L.tail === 'right') { const at = max(y + 26, min(y + h - 26, p.y)); tail = { right: 1, at, x: min(max(b.x + b.w + 14, p.x - r * 1.15), b.x + b.w + pane.w * 0.09), y: at + max(-70, min(110, (p.y - at) * 0.6)) }; }
       else { const tx = min(b.x - 14, p.x + r * 1.15), at = max(y + 26, min(y + h - 26, p.y)); tail = { left: 1, at, x: max(tx, b.x - pane.w * 0.09), y: at + max(-70, min(110, (p.y - at) * 0.6)) }; if (!head || T.who === 'me') tail = null; }
       c.save(); const ox = tail && L.tail === 'down' ? tail.x : L.tail === 'right' ? b.x + b.w : b.x, oy = L.tail === 'down' ? y + h : tail?.y ?? y + h / 2; c.translate(ox, oy); c.scale(pk, pk); c.translate(-ox, -oy);
-      shadow(c, 0.5, () => paper(c, b.x, y, b.w, h, PAPER, T.text.length, tail)); const nm = NAMES[T.by], nw = pane.measure(nm, sm, '') + sm * 1.5; paper(c, b.x + pad * 0.6, y - sm * 0.95, nw, sm * 1.75, TINT[T.by], 5); pane.text(nm, b.x + pad * 0.6 + nw / 2, y - sm * 0.05, { size: sm, color: '#fff8ea', align: 'center', base: 'middle' }); rich(pane, T.text, b.x + pad, y + pad * 0.62 + size, b.w - pad * 2, size, floor(T.n)); c.restore();
-    } else rich(pane, T.text, b.x, y + pad + size * 0.6, b.w, size * 1.06, floor(T.n), { color: '#dfe2ff', mark: GOLD, align: L.roof || up ? 'center' : 'left' });
+      shadow(c, 0.5, () => paper(c, b.x, y, b.w, h, PAPER, T.text.length, tail)); const nm = NAMES[T.by], nw = pane.measure(nm, sm, '') + sm * 1.5; paper(c, b.x + pad * 0.6, y - sm * 0.95, nw, sm * 1.75, TINT[T.by], 5); pane.text(nm, b.x + pad * 0.6 + nw / 2, y - sm * 0.05, { size: sm, color: '#fff8ea', align: 'center', base: 'middle' }); write(pane, laid, b.x + pad, y + pad * 0.62 + size, T.n); c.restore();
+    } else write(pane, lay(pane, T.text, { size: size * 1.06, max: b.w }), b.x, y + pad + size * 0.6, T.n, { color: '#dfe2ff', mark: GOLD, align: L.roof || up ? 'center' : 'left' });
     c.globalAlpha = 1;
     if (!T.picks && !(T.wait > 0) && T.n >= plain(T.text).length) { const x = b.x + b.w - pad, yy = y + h - pad * (T.by ? 0.62 : -0.5) + sin(clock * 5) * 2.5; c.fillStyle = T.by ? CORAL : GOLD; c.beginPath(); c.moveTo(x - 9, yy - 5); c.lineTo(x + 7, yy - 5); c.lineTo(x - 1, yy + 6); c.fill(); if (show.S.says < 3 && !app.demo) { const z = sm; if (pane.touch) words(pane, 'Tap to go on', b.x + b.w, y + h + z * 2.2, { size: z, align: 'right', color: DIM }); else { const kw = pane.measure(app.devices.seats[0].prompt('act').text, z * 0.8, '') + z * 0.9; words(pane, 'go on', b.x + b.w, y + h + z * 2.2, { size: z, align: 'right', color: DIM, base: 'middle' }); key(pane, app, 'act', b.x + b.w - pane.measure('go on', z, '') - max(z * 1.5, kw) - z * 0.5, y + h + z * 2.2, z); } } }
   }

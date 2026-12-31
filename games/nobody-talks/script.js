@@ -1,13 +1,12 @@
 // Reads story.js into small programs, one a scene, and says what is true in the house. Pure: no page, no clock.
 import { STORY, WORDS } from './story.js';
+import { plain, marked } from '../../shelf/talk.js';
 
 /** scenes['teo tell cat'] = { ops, id, who, kind, key, chip, cond } */
 export const SCENES = {};
 export const LISTS = {};                                   // LISTS.teo = [{ kind:'ask'|'tell', key, chip, cond }]
 
-const strip = (t) => t.replace(/\{(\w+)\|([^}]*)\}/g, '$2');
-export const wordsIn = (t) => [...t.matchAll(/\{(\w+)\|([^}]*)\}/g)].map((m) => m[1]);
-export const plain = strip;
+export { plain, marked as wordsIn };                       // words to pass on are written {id|like this}
 
 function compile(rows) {
   const ops = [];

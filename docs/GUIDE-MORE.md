@@ -38,7 +38,7 @@ The first time three.js draws a thing it builds shaders and a pipeline for it, a
 
 ## The picture keeps the player
 
-Five of six strangers said that ours lost them, hid what came at them, or lay under words. So `hero()` says where the player's own thing is: in 3D the middle of it in the world, `{ x, y, z }`; in a flat game its place on the screen in CSS pixels, `{ x, y }`; null while it isn't in play, as when it's dead. `r`, half its height in the same measure, may be left out. `threats: () => [{ id, name, x, y, z }]` does the same for what can hurt, if you like. Then `check.mjs` has robots play in the player's own seat, with the player's own pointer, on a laptop, an upright phone and the TV, and says how long the player was out of the picture or at its edge, which words, trays, buttons or thumbs lay over them or over the middle of the play, and how many foes came from outside with less than a second in sight. A name or a number that goes along with the player is meant, and isn't counted; only what is written or filled on `pane` is seen at all. What it found can be opened: `shot.mjs <id> --moment late/1/18` is the late robot, seed 1, 18 seconds in. `edges` is no robot but a pointer that goes round the edges of the picture, since people push it there.
+Five of six strangers said that ours lost them, hid what came at them, or lay under words. So `hero()` says where the player's own thing is: in 3D the middle of it in the world, `{ x, y, z }`; in a flat game its place on the screen in CSS pixels, `{ x, y }`; null while it isn't in play, as when it's dead. A game seen through the player's own eyes can't lose them: the check knows it by a camera that goes where they go, and `hero: 'eyes'` says so for sure. `r`, half its height in the same measure, may be left out. `threats: () => [{ id, name, x, y, z }]` does the same for what can hurt, if you like. Then `check.mjs` has robots play in the player's own seat, with the player's own pointer, on a laptop, an upright phone and the TV, and says how long the player was out of the picture or at its edge, which words, trays, buttons or thumbs lay over them or over the middle of the play, and how many foes came from outside with less than a second in sight. A name or a number that goes along with the player is meant, and isn't counted; only what is written or filled on `pane` is seen at all. What it found can be opened: `shot.mjs <id> --moment late/1/18` is the late robot, seed 1, 18 seconds in. `edges` is no robot but a pointer that goes round the edges of the picture, since people push it there.
 
 ## The whole place in one picture
 
@@ -64,6 +64,33 @@ const v = frame.flat(app.pane, { place: { x: 0, y: 0, w: 24, h: 14 }, dt }); c.s
 - The lens (`camera.fov`), the direction, shakes (add them after `look`) and what stands round the place are yours. On an upright phone there is a lot of round: look at it. A camera that has been framed keeps its off-centre view: `camera.clearViewOffset()` where the title uses it another way.
 - `test/fixtures/framed` shows it all in grey: `node tools/shot.mjs test/fixtures/framed`.
 - Leave it for games about travelling somewhere.
+
+## Words to talk with
+
+`shelf/talk.js` types a line out, wraps words with some of them marked, finds room for a bubble and lets the player pick an answer with whatever they hold. It draws nothing: paper, letters, voices and the story are yours. A name, or something to pass on, is written `{id|like this}`.
+
+```js
+// game.js: point: { kind: 'point', mouse: true, pad: { by: 'move' }, touch: { tap: true } }, act: { keys: ['Space'], pad: ['Pad0'], touch: { auto: 'a tap does it' } }, tap: { keys: ['Mouse0'], pad: { by: 'act' }, touch: { tap: true } }
+// rules.js: the talk is plain data in the world, { line: { text, n: 0, t: 0 }, list: {}, answers: [...] or null }
+import { typeOn, choose } from '../../shelf/talk.js';
+const T = w.talk, press = me.pressed('act'), tap = me.pressed('tap');
+if (T.answers) { const c = choose(T.list, T.answers.length, { dt, y: me.stick('move').y, answer: me.point('point')?.at?.answer ?? -1, press, tap }); if (c.pick >= 0) reply(w, T.answers[c.pick]); }
+else { const l = typeOn(T.line, { dt, speed: n.letters, press: press || tap }); if (l.press) goOn(w); }      // the first press brings out the rest, the next goes on
+// screens.js, in play()
+import { lay, out, bubble } from '../../shelf/talk.js';
+const laid = lay(pane, T.line.text, { max: 420, lines: 4 }), pad = laid.size, b = bubble({ w: laid.w + pad * 2, h: laid.h + pad * 1.4 }, app.show.headOf(T.who), { inside: pane.inner, was: S.side }); S.side = b.side;
+paper(b.x, b.y, b.w, b.h, b.tail);                                                        // yours. The tail goes from b.tail.at on the edge b.tail.edge to b.tail.x, b.tail.y
+for (const r of out(laid, T.line.n, { x: b.x + pad, y: b.y + pad * 0.6 + laid.size })) pane.text(r.words, r.x, r.y, { size: laid.size, color: r.mark ? RED : INK });
+app.show.rows = (T.answers ?? []).map((a, i) => row(a, i, T.list.at === i));               // draws each answer and gives its box, { x, y, w, h }; 48 high or more for a thumb
+// show.js, in make
+import { overAnswers } from '../../shelf/talk.js';
+app.devices.seats[0].project = overAnswers(app, () => show.rows, project);                 // your own project, or none. It adds `answer`: the box under the pointer, or within 30 px of a thumb
+```
+
+- **Leave `T.list` new for each question** (`{}`), and `n` and `t` at 0 for each line. `list.at` is the one in focus: draw it so that it shows without a pointer. Don't let the press that ended the line pick as well: take answers from a fifth of a second on.
+- **A robot** answers with the stick and a press, or by name: `{ point: { at: { answer: 2 } }, tap: 1 }`. That goes on tapes and into saved plays like any press.
+- Where the mouse is held for looking round there is no pointer: the keys, the stick and a press pick. `laid.over` and `b.fits` say when there wasn't room.
+- `games/nobody-talks` uses it for a whole house of people, with a layout of its own in place of `bubble`.
 
 ## Things that pile up
 
@@ -139,7 +166,7 @@ material.positionNode = positionLocal.add(vec3(0, beat(TSL, time, 9).mul(attribu
 | `node tools/play.mjs <id> --bot able,clumsy --seeds 20` | robots, many plays, numbers. `--set speed=5`, `--with size=8`, `--with tries` for every level, `--seats 4 --bot able+clumsy`, `--device touch`, `--limit 60` to stop after a minute and hear what was left out. `late` plays unasked. `--news`: when each new thing turned up. `--heap`: what piles up, tried alone and in piles |
 | `node tools/feel.mjs <id> [action] [--no-pictures] [--set speed=5]` | what a press does, measured: how soon the world, the screen and a sound answer, how it grows, overshoots and stops, what gets no answer. Curves in `out/<id>/feel.png`. In 3D it watches the camera too, and if show.js returns `hero: () => ({ x, y, z })`, whether it loses the player, as the check does on every screen |
 | `node tools/shot.mjs <id> [view] [--big] [--film 2] [--squint]` | pictures at TV, laptop, phone both ways, on one sheet in `out/<id>/`; `--at laptop` for one place. A screen's own name works without a view. `--squint`: also in soft greys, and how much of the picture is one colour and how loud its ground is. `--moment late/1/18`: a robot, a seed and a second, without a view. `tape:first` is a view too: where that play ends. `--again`: each moment beside the same one saved and taken up again |
-| `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known, on the screen and in `out/<id>/check.txt`. The robots' plays are remembered from one check to the next, as long as game.js and all that it imports are the same; `--fresh` plays them again. `by hand:` is what became of the kept plays. `eyes:` is what the player sees meanwhile, `the ground:` how large and loud the main colour is. In 3D also `built:`, what three.js still had to build in the first minute of play |
+| `node tools/check.mjs <id> [--quick] [--at tv]` | everything that can be found without taste, each thing said as soon as it is known, on the screen and in `out/<id>/check.txt`. The robots have 55 seconds, or as long as the pictures take, and every robot and every start gets some of it: `LEFT OUT` lists what wasn't seen through and how far it got; `--time 120` gives them longer and `--all` as long as they need. Plays that were seen through are remembered from one check to the next, as long as game.js and all that it imports are the same; `--fresh` plays them again. `by hand:` is what became of the kept plays. `eyes:` is what the player sees meanwhile, `the ground:` how large and loud the main colour is. In 3D also `built:`, what three.js still had to build in the first minute of play |
 | `node tools/hear.mjs <id> [--mix [clip or view or seconds]]` | the real sound with no speakers: each sound's shape and spectrogram, or all of it as a player hears it, .wav files, and what ears would complain about |
 | `node tools/body.mjs [scene ...]` | a body from `shelf/body.js` as plain grey shapes, moment by moment, in `out/body/sheet.png` |
 | `node tools/alike.mjs` | pictures, screens, words and code against each other |

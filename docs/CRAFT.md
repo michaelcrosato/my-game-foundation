@@ -58,7 +58,7 @@ This is the cheapest moment to change your mind. Use it.
 
 ## 5. Check, play, look, fix. Two or three rounds
 
-1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It says each thing as it finds it, and takes a minute or two for a big 3D game: `--quick --at laptop` while you work, all four places once at the end.
+1. `node tools/check.mjs <id>`: fix every FAIL, read every LOOK. It says each thing as it finds it, and takes a minute or two for a big 3D game (what its robots had no time for it lists under LEFT OUT): `--quick --at laptop` while you work, all four places once at the end.
 2. The `play-it` skill, then `look-at-it`, each with a fresh agent that hasn't seen your code, if you can start one.
 3. Fix the worst thing first, not the easiest. Look again. Keep the best round, not the last. **A pass on two strangers' notes is worth more than the first hour's polish:** it took three games from level with a strong rival to kept by every stranger. Take the three or four biggest complaints whole, and leave the ten small ones.
 

@@ -289,7 +289,7 @@ Three kinds of game never made here, and this time **both sides fresh**: six new
 | On a phone | **5** | 1 |
 | **Keep** | **1** | **5** |
 
-**What it says.** The first win at equal work since round 2, and the lines turned over: fun and clear, which ours always lost, went to ours, and its own thing went to the rivals. But every pick was "barely", six picks could fall this way by luck about one time in nine, and ours used about a quarter more tokens. Round 10 tries it again on the asks that were lost before.
+**What it says.** The first win at equal work since the tower defence of round 3, and the lines turned over: fun and clear, which ours always lost, went to ours, and its own thing went to the rivals. But every pick was "barely", six picks could fall this way by luck about one time in nine, and ours used about a quarter more tokens. Round 10 tries it again on the asks that were lost before.
 
 **Why ours were kept, in their words:** "The world answers what I do. I tell a fish and it falls; I ring at a ship and it falls." "Talking visibly changes the people." "Something new kept landing on the sofa." **Why the one was left:** "In Q I play against my friend's body, while in P I play against the ball."
 

@@ -326,3 +326,24 @@ It used to lose, and now it's about level, with a small edge that twelve narrow 
 **The model's worn roads.** Asked for a platform game, both sides made a sock looking for its twin on washing lines, and ours even bore the title of a rival from Christmas Eve that its maker had never seen. Asked for a shooter that gets crazier, both rivals, a week apart, made a child's story in which you shoot what happens next. The short guide had stopped steering away from such roads. `workflow/worn.txt` lists them now, and `alike.mjs --idea` holds each new sheet against it. It only says so and forbids nothing, because banning the obvious idea was tried in round 1 and didn't help. Whether naming the roads does is not tested.
 
 **In their words.** Left: "it plays itself" (a corner of the pool is safe, and the shark does the shooting); "joining two pools silently recolours both and evicts settled guests"; "yard 1's last leap: I missed about seven times". Kept: "every press lands and visibly changes the whole hill"; "I could see and feel it getting crazier"; "what I do visibly changes the whole place".
+
+## Round 12, 31 December 2026: looks, on the ask that was lost the most. 4 of 4
+
+Pictures from the middle of round 10's games were laid side by side to see why looks go to the other side. Theirs had pale ground in daylight, one stuff you could name on every surface, and big known things with something made on them. Ours had violet dusk, smooth plain shapes and dark bands for words. That went into the making guide as one paragraph, and one fresh agent, in a folder with no trace of earlier cosy games, built **Yours, Coldly**: a village where everything is knitted, up a snowy hill; put two things side by side and they meet, and what meets melts the snow. It met two rivals made without the foundation, two strangers each: round 10's Where the Dust Settles, and The Small Hours, which had beaten three of ours, 6 of 6.
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 2 | 2 |
+| Feel | 2 | 2 |
+| Fun | 0 | **4** |
+| Its own thing | **4** | 0 |
+| Clear | 1 | 3 |
+| Finished | 2 | 2 |
+| On a phone | 1 | 3 |
+| **Keep** | **0** | **4** ("clearly" twice, "barely" twice) |
+
+**All four gave the same reason, and it isn't looks:** "nearly every piece I put down gave something back: a joke, a new neighbour, more grass. About sixteen pieces brought 19 meetings." "Building itself is the pleasure; the other made me solve a placement first." The rival had 18 such happenings in the whole game, this one has 155, and the first ones come with the first presses.
+
+**Looks:** it won both against Dust, for the knit, and lost both against The Small Hours, for candlelight and depth. Said against it: small in a lot of stripy white when seen from far off, flat light, a view that moves by itself after each piece, and a press on something built picks it up.
+
+**How far to trust it:** one game, one ask, one maker, AI strangers. The rivals weren't built for this test. It says that an ask we always lost can be won, not that every game will be.

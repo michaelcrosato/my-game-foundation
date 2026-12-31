@@ -2,10 +2,10 @@
 
 Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 December; its record is at the end and in `docs/experiments/with-and-without.md`. The aim hasn't moved: **the next game made on this should be stronger, and shouldn't look like the last one.** New this time: it should also be able to carry games it can't carry yet.
 
-## Where it stands on 31 December, after round 10
+## Where it stands on 31 December, after round 12
 
-- **About level, where it used to lose.** Both sides built anew: kept 3 of 14 with the old guides, 8 of 12 with "known hands, new world" (rounds 9 and 10), nearly every time "barely". Twelve narrow picks don't prove an edge.
-- **Better finished** (9 of 12) and a little better to steer. **Plainer to look at:** 4 of 12, the oldest loss and the one thing no round has moved.
+- **About level, where it used to lose.** Both sides built anew: kept 3 of 14 with the old guides, 8 of 12 with "known hands, new world" (rounds 9 and 10), nearly every time "barely". Twelve narrow picks don't prove an edge. Then one more game, built on what the losses had in common, was kept 4 of 4 on the ask lost most often. One game, so a hope and not a proof.
+- **Better finished** (9 of 12) and a little better to steer. **Plainer to look at:** 4 of 12, then 2 of 4 with the new paragraph on looks in the guide. The oldest loss.
 - **A pass on strangers' notes helps both sides equally** (round 7). It makes a game better, and is no edge.
 - **Things that didn't pay:** a shorter guide by itself (round 8), judging ideas on paper (it can't tell), more things in a game (counts went up, the picks went to 3 of 6).
 - **It runs on a real graphics card.** On 30 December five older 3D games were played by their robots in a real Chrome on an RTX 3060 Ti: no errors, 57 to 60 pictures a second. The freezes and the lasting blur seen there are mended and tested here, and **not seen again on a real card yet**.
@@ -21,8 +21,8 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 
 | | What | Why it's here | Judged by |
 |---|---|---|---|
-| 1 | **A person picks.** The six fresh pairs, blind, by the owner | ten rounds rest on AI strangers with slow, scripted hands | his six picks against the strangers' twelve |
-| 2 | **Looks.** Start from what the rivals' winning pictures share: things with weight and stuff (felt, paper, wood) in one light, close enough to touch, and quiet ground | 4 of 12, and never better than 2 of 6 since round 4 | the looks line, on three fresh pairs |
+| 1 | **A person picks.** Seven pairs, blind, by the owner, on the private page made for it | ten rounds rest on AI strangers with slow, scripted hands | his picks against the strangers' |
+| 2 | **Does round 12 hold?** "Nearly every press gives something back" and daylight, one stuff, things made on things: on two asks that aren't about building, both sides fresh | one game says so, 4 of 4; its looks were even, and depth and light are still the rivals' | keep and looks, 6 or more picks |
 | 3 | **The game answers for itself.** What a press will change shows before it's pressed; a miss costs a second | said against round 10's games. Sitting still and winning is mended: the check lets the able robot go in the middle and holds what still comes in against playing on. Off the Deep End was at 82%, as a stranger had said, and is at 39% | the clear line of the picks |
 | 4 | **Phones:** thumbs over the corners, words over the hero, upright titles cut off | 1 of 6, then 3 of 6 | the phone line; a real phone |
 | 5 | **The newest builds on a real card** | freezes and blur are mended only in the stand-in page | no freeze over 50 ms, sharpness back at 100% |
@@ -65,6 +65,7 @@ Second plan, started 30 December 2026. The first ran five rounds from 24 to 25 D
 | 9 | "known hands, new world"; three kinds of game never made here | kept 5 of 6, all "barely" |
 | 10 | the same guide on the three asks it had lost, both sides fresh | kept 3 of 6, all "barely" |
 | 11 | a small one: games that play themselves are found and one mended; the model's worn roads listed | tests; no picks |
+| 12 | what the better-looking games share, in the guide; one fresh cosy game against two old rivals | kept 4 of 4, looks 2 of 4 |
 
 **Tried, and it didn't help:** dealing a random idea and banning the obvious one (round 1); choosing between ideas on paper (round 8); dealing letters and menus did less than hoped, since the look moved to other habits (round 4).
 

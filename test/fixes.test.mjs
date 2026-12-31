@@ -114,3 +114,7 @@ test('no game keeps something of its own on the app under a name that the base u
   for (const file of fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.js'))) for (const [, name] of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/\bapp\.(\w+)\s*(?:\?\?=|\|\|=|=(?![=>]))/g)) if (own.has(name) && !meant.has(name)) clash.push(`${file}: app.${name}`);
   assert.deepEqual(clash, []);
 });
+test('the guide is short enough to be read whole, and every topic it points to is in the other one', () => {
+  const guide = fs.readFileSync(new URL('../docs/GUIDE.md', import.meta.url), 'utf8'), more = fs.readFileSync(new URL('../docs/GUIDE-MORE.md', import.meta.url), 'utf8'), heads = [...more.matchAll(/^## (.*)$/gm)].map((m) => m[1]), named = [...guide.matchAll(/\*More: (.*?)\.?\*/g)].map((m) => m[1]);
+  assert.ok(Buffer.byteLength(guide) < 23000, `${Buffer.byteLength(guide)} bytes: what is read in one go is cut off at 30 KB`); assert.ok(named.length > 5); for (const t of named) assert.ok(heads.includes(t), t); for (const h of heads) assert.ok(guide.includes(`| ${h} |`), h);
+});

@@ -51,24 +51,24 @@ export function takeDown(app, { at = null } = {}) {
       const p = plays.at(-1 - back); if (!p) throw new Error(plays.length ? `There is no play ${back} before the newest. There are: ${plays.map((q, i) => plays.length - 1 - i).join(', ')}.` : 'No play has begun yet: start one, play it, then keep it.');
       if (!p.tape) throw new Error(`This play can't be kept: ${p.why}`); if (!p.tape.steps) throw new Error('This play has only just begun. Play it first. --back 1 keeps the one before.');
       const { match, tape } = p;
-      return { ...plain({ seed: match.seed, options: p.options, seats: match.people, ...(Object.keys(p.numbers).length ? { numbers: p.numbers } : {}), ...(p.view ? { view: p.view } : {}), at, seconds: +(tape.steps * match.ctx.dt).toFixed(2), end: p.end?.result ?? null }), rules: app.ledger.stamp, hash: p.end?.hash ?? match.hash(), actions: Object.fromEntries(Object.values(app.actions).map((a) => [a.name, a.kind])), tape: tape.text };
+      return { ...plain({ seed: match.seed, options: p.options, seats: match.people, ...(Object.keys(p.numbers).length ? { numbers: p.numbers } : {}), ...(p.view ? { view: p.view } : {}), at, seconds: +(tape.steps * match.ctx.dt).toFixed(2), end: p.end?.result ?? null }), rules: app.ledger.stamp, hash: p.end?.hash ?? match.hash(), said: tape.sum, actions: Object.fromEntries(Object.values(app.actions).map((a) => [a.name, a.kind])), tape: tape.text };
     },
   };
 }
 
 /**
  * Plays a tape with the rules as they are now. `same`: to the last number what it was when it was kept. `along`: for how many seconds at least it was the
- * same play, by the marks on the tape. `end` and `seconds`: how and when it is over now, or null and how long it was given.
+ * same play, by the marks on the tape. `end` and `seconds`: how and when it is over now, or null and how long it was given. `seen` is shown the play at its end.
  */
-export function followed(game, word) {
+export function followed(game, word, seen = null) {
   const kept = keptOf(game, `tape:${word}`), o = startOf(game, { bot: `tape:${word}` }), m = new Match(game, o); o.set?.(m.world, m.ctx);
   const actions = readActions(game.actions), tape = tapeIn(kept, actions, m.ctx.dt), robots = rivalsFor(game, m, m.seed).map((r, i) => r ?? new Robot(game, mindOf(game, o.bot), i, m.seed));
   let sum = 0, along = null; const last = tape.steps + (kept.end ? REST / m.ctx.dt : 0);
   while (!m.result && m.tick < last) {
     sum = tally(sum, m.step(robots.map((r) => r.intent(m)))); const k = m.tick / MARK; if (along === null && Number.isInteger(k) && k <= tape.marks.length && tape.marks[k - 1] !== sum % 256) along = (k - 1) * MARK * m.ctx.dt;
   }
-  const same = m.tick === tape.steps && m.hash() === kept.hash;
-  return { word, kept, same, along: along ?? Math.min(m.ctx.t, tape.steps * m.ctx.dt), end: few(plain(m.result)), over: !!m.result, seconds: m.ctx.t };
+  const hash = m.hash(), same = m.tick === tape.steps && hash === kept.hash; seen?.(m);
+  return { word, kept, same, hash, acts: m.tick === tape.steps && along === null && sum === kept.said, along: along ?? Math.min(m.ctx.t, tape.steps * m.ctx.dt), end: few(plain(m.result)), over: !!m.result, seconds: m.ctx.t };
 }
 
 /** What became of a tape, in one line, or null when it is the play it was and the rules are too. */
@@ -87,6 +87,6 @@ export const rulesNow = async (game, dir) => markOf(game, readActions(game.actio
 /** One line for each of these tapes that is no longer the play it was. A tape from these very rules isn't played: the check does that. */
 export async function tapeNews(game, dir, words) {
   if (!words.length) return []; const now = await rulesNow(game, dir), out = [];
-  for (const w of words) { const kept = keptOf(game, `tape:${w}`); if (kept.rules === now) continue; try { out.push(lineOf(followed(game, w), false)); } catch (e) { out.push(`tape ${w}: the rules have changed since it was kept, and they break on it: ${e.message}`); } }
+  for (const w of words) { if (!game.tapes?.[w]) { out.push(`There is no tape "${w}". There are: ${Object.keys(game.tapes ?? {}).join(', ') || 'none'}.`); continue; } if (game.tapes[w].rules === now) continue; try { out.push(lineOf(followed(game, w), false)); } catch (e) { out.push(`tape ${w}: the rules have changed since it was kept, and they break on it: ${e.message}`); } }
   return out;
 }

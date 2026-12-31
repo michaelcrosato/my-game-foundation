@@ -36,6 +36,13 @@ class In {
   word() { const n = this.u(); this.at += n; return new TextDecoder().decode(this.b.slice(this.at - n, this.at)); }
 }
 
+// What a place in the world is made of: its numbers by name, and whatever else a show says of it ({ x, z, on: 'the shelf' }) as it stands, in front of a |.
+const partsOf = (at) => {
+  const all = Object.keys(at ?? {}), list = all.filter((k) => typeof at[k] === 'number'), rest = all.filter((k) => typeof at[k] !== 'number' && at[k] !== undefined); if (!rest.length) return [list.join(), list];
+  let text = null; try { text = rest.some((k) => typeof at[k] === 'function') ? null : JSON.stringify(Object.fromEntries(rest.map((k) => [k, at[k]]))); } catch { /* it goes round in circles */ }
+  if (!text || text.length > 500) throw new Error("seat.project gives more than can be written down: numbers, names and small plain things."); return [`${text}|${list}`, list];
+};
+const numbersIn = (names) => names.slice(names.lastIndexOf('|') + 1).split(',').filter(Boolean), restIn = (names) => (names[0] === '{' ? JSON.parse(names.slice(0, names.lastIndexOf('|'))) : {});
 // How each kind of action is held in whole numbers, and written as what changed. `gap` is the steps since its last change, and shares a byte with what it changed to.
 const whole = (v, part) => { const q = Math.round(v * part); if (!Number.isSafeInteger(q)) throw new Error('A number that is no number was pressed.'); return q || 0; };      // no -0: it isn't 0 to a hash
 const KINDS = {
@@ -55,10 +62,10 @@ const KINDS = {
   },
   /** [what the place in the world is made of, x and y on the glass, that place] */
   point: {
-    rest: ['', 0, 0], from([x, y, at]) { const names = at ? Object.keys(at) : []; if (names.some((k) => typeof at[k] !== 'number')) throw new Error('seat.project gives more than numbers.'); return [names.join(), whole(x, GLASS), whole(y, GLASS), ...names.map((k) => whole(at[k], PLACE))]; },
-    to: ([names, x, y, ...at]) => (names ? [x / GLASS, y / GLASS, Object.fromEntries(names.split(',').map((k, i) => [k, at[i] / PLACE]))] : [x / GLASS, y / GLASS]),
+    rest: ['', 0, 0], from([x, y, at]) { const [names, list] = partsOf(at); return [names, whole(x, GLASS), whole(y, GLASS), ...list.map((k) => whole(at[k], PLACE))]; },
+    to: ([names, x, y, ...at]) => (names ? [x / GLASS, y / GLASS, { ...restIn(names), ...Object.fromEntries(numbersIn(names).map((k, i) => [k, at[i] / PLACE])) }] : [x / GLASS, y / GLASS]),
     put(o, gap, now, was) { const same = now[0] === was[0]; o.u(gap * 2 + (same ? 0 : 1)); if (!same) o.word(now[0]); for (let k = 1; k < now.length; k++) o.s(now[k] - (same || k < 3 ? was[k] : 0)); },
-    get(i, was) { const n = i.u(), same = n % 2 === 0, names = same ? was[0] : i.word(), now = [names]; for (let k = 1; k < 3 + (names ? names.split(',').length : 0); k++) now.push(i.s() + (same || k < 3 ? was[k] : 0)); return [(n - n % 2) / 2, now]; },
+    get(i, was) { const n = i.u(), same = n % 2 === 0, names = same ? was[0] : i.word(), now = [names]; for (let k = 1; k < 3 + numbersIn(names).length; k++) now.push(i.s() + (same || k < 3 ? was[k] : 0)); return [(n - n % 2) / 2, now]; },
   },
   /** Which device, and whether touch help is on: a track of its own. */
   hands: { rest: [0], put(o, gap, [c]) { o.u(gap * 6 + c); }, get(i) { const n = i.u(); return [(n - n % 6) / 6, [n % 6]]; } },

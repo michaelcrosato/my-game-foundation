@@ -2,7 +2,7 @@
 
 A small base for browser games, and a way of working that keeps them from looking alike.
 
-- **Making a game:** follow `.claude/skills/make-game/SKILL.md`. Read `docs/GUIDE.md` before writing code and `docs/CONTROLS.md` before choosing buttons.
+- **Making a game:** follow `.claude/skills/make-game/SKILL.md`. Read `docs/GUIDE.md` before writing code, `docs/GUIDE-MORE.md` at the part you need, and `docs/CONTROLS.md` before choosing buttons.
 - **Changing the base:** read on.
 
 ## The map
@@ -14,7 +14,7 @@ A small base for browser games, and a way of working that keeps them from lookin
 | `workflow/` | The decks of starting points, the blank game, ready prompts |
 | `tools/` | Play, look, listen, check, compare, build. All run in Node with no browser |
 | `games/` | One folder a game. Made to be different, not to be copied |
-| `docs/` | GUIDE (the API), CONTROLS (the owner's rules), FINDINGS (what the search found), WHY (what this is and isn't), experiments |
+| `docs/` | GUIDE (the API, to read whole), GUIDE-MORE (the heap, ghosts, frames, piles, bodies, crowds, the tools' switches, to read by topic), CONTROLS (the owner's rules), FINDINGS (what the search found), WHY (what this is and isn't), experiments |
 
 ## Rules
 

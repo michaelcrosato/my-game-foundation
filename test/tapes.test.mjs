@@ -71,7 +71,10 @@ test('sit.mjs keeps a play beside the game, and the pictures and plays use it', 
     const said = sit('keep', name, 'first'); assert.match(said, /tapes\/first\.json: \d\.\d s, not over, \d+ letters\. Played back, it comes to the very same world\./); assert.match(sit('keep', name, 'no/way'), /one word/); assert.match(sit('do', name, 'view tape:first 1'), /\.png/); sit('end', name);
     const kept = tapesOf(home).first; assert.equal(kept.at, 'laptop'); assert.ok(kept.options.wide > 1.7, 'what the screen decided goes along');
     assert.match(run('shot', home, 'tape:first', '--at', 'phone-up'), /1 pictures/); assert.match(run('play', home, '--bot', 'tape:first', '--seeds', '5'), /^tape:first: 1 of 1 ended/m);
-    const file = path.join(home, 'game.js'); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('gravity: { v: 20', 'gravity: { v: 9')); assert.match(run('play', home, '--bot', 'tape:first'), /^tape first: the rules have changed since it was kept\. It is the same play for/m);
+    // a clip that asks for a tape has it in the built page; one that isn't there stops the build
+    const file = path.join(home, 'game.js'), clip = (word) => { fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/clips: \{ .*? \} \}/, `clips: { mine: { seconds: 2, bot: 'tape:${word}' } }`)); return run('build', home); };
+    assert.match(clip('second'), /There is no tape "second"\. There are: first/); assert.match(clip('first'), /Opened it and started a play: no errors/); assert.ok(fs.readFileSync(path.join(ROOT, 'out', `${id}.html`), 'utf8').includes(kept.tape));
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('gravity: { v: 20', 'gravity: { v: 9')); assert.match(run('play', home, '--bot', 'tape:first'), /^tape first: the rules have changed since it was kept\. It is the same play for/m);
   } finally { sit('end', name); fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', id), { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', `${id}.html`), { force: true }); }
 });
 test('a robot can name a place in the world, and it is pointed at there on any screen', async () => {

@@ -36,7 +36,7 @@ Then, in Claude Code: *"Make me a game where ..."*
 - [What the search found](docs/FINDINGS.md): who made what with Opus 5.6, with links, prompts and licences
 - [Why it is built like this](docs/WHY.md): general or specific, and how it sits beside the other engines
 - [The controls](docs/CONTROLS.md): the owner's rules, and what the base does about each
-- [The guide](docs/GUIDE.md): everything an agent needs to write a game
+- [The guide](docs/GUIDE.md): everything an agent needs to write a game, and [more of it](docs/GUIDE-MORE.md), by topic
 - [With it and without it](docs/experiments/with-and-without.md): five rounds of blind picks
 - [The plan](docs/PLAN.md): where the rounds ended and what is left
 - [The first six games](docs/experiments/games.md) and [ideas on paper](docs/experiments/ideas.md)

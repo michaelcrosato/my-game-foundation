@@ -20,7 +20,7 @@ What counts, in this order: fun in the first half minute; they want another go; 
 
 ## 2. Make it whole, fast
 
-Read `docs/GUIDE.md` as far as "Screens" once, the rest when you need it. Then write the whole game in big files in one go: rules, show, screens, sounds. Rules in `rules.js` without a page, pictures in `show.js`. One robot, `able`, that can play it, and `idle`; the tools need no more.
+Read `docs/GUIDE.md` once, whole; it says what `docs/GUIDE-MORE.md` has for when you need it. Then write the whole game in big files in one go: rules, show, screens, sounds. Rules in `rules.js` without a page, pictures in `show.js`. Somebody has to play it for the tools: a robot, `able`, where playing well is a line or two, or else your own hands, kept. Don't spend an hour teaching a robot what you can do yourself.
 
 - **The whole place in one picture,** standing in a world of its own (`takes`, `pane.free` and `shelf/frame.js` do the sums for every screen). A camera that follows is for games about going somewhere, and then it never loses you.
 - **Quiet ground, bright things.** The largest area is the least coloured and least busy. Warm light against cool, near, middle and far. Faces big enough to read. Words, trays and thumbs beside the play, not over it.
@@ -33,10 +33,10 @@ What you'd otherwise write by hand is on the shelf: bodies that walk (`body.js`)
 
 ## 3. Look, play, mend. Most of your time goes here
 
-`node tools/sit.mjs open <id>`, then press things as a player would, with `--film 8`, on an upright phone, a laptop and a TV with a controller. Open every picture. Ask what a stranger would: what do I do, where am I, what hit me, why should I go on, is this beautiful? Mend the worst thing, whole, and look again. Six rounds are better than three. When you think it's done, play the first two minutes once more as someone who has never seen it.
+`node tools/sit.mjs open <id>`, then press things as a player would, with `--film 8`, on an upright phone, a laptop and a TV with a controller. Open every picture. Ask what a stranger would: what do I do, where am I, what hit me, why should I go on, is this beautiful? Mend the worst thing, whole, and look again. A good play is worth keeping: `sit.mjs keep <name> first`, and `bot: 'tape:first'` is a robot that plays like you, for views, clips and the check (the guide, Hands or a robot). Six rounds are better than three. When you think it's done, play the first two minutes once more as someone who has never seen it.
 
 Numbers when you want them, not before: `feel.mjs` says what a press does, `play.mjs --news` when something new turns up, `shot.mjs --squint` whether you can be seen. `docs/CRAFT.md` has every complaint strangers ever made and its cure.
 
 ## 4. Hand it over
 
-`node tools/check.mjs <id>` once, all four places: mend each FAIL, read each LOOK. `node tools/build.mjs <id>`. Then say what you do in it, what you checked and what you couldn't, and what is still weak. What the base made hard goes in `workflow/notes.md`, one line.
+`node tools/check.mjs <id>` once, all four places, a minute or so: mend each FAIL, read each LOOK. It says what it is at as it goes, also in `out/<id>/check.txt`; piped through `tail` you'd see none of that until it is done. `node tools/build.mjs <id>`. Then say what you do in it, what you checked and what you couldn't, and what is still weak. What the base made hard goes in `workflow/notes.md`, one line.

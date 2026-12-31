@@ -20,7 +20,7 @@ import { playing } from '../../base/match.js';
 import { newsOf } from './news.mjs';
 
 const me = fileURLToPath(import.meta.url), now = () => Number(process.hrtime.bigint()) / 1e6;
-const SLICE = 500,  GRACE = 5000;                       // ms: how long a play goes on before others have their turn; and how long, in the end, one that doesn't stop for breath is waited for
+const SLICE = 500, LOSS = 3000, GRACE = 5000;                       // ms: how long a play goes on before others have their turn; how much of one may be lost for having it played on elsewhere; and how long, in the end, one that doesn't stop for breath is waited for
 // There are as many of these as there are cores, so each keeps to its own: the engine's helpers, for the rubbish and for compiling, only push the others aside
 const ALONE = ['--single-threaded-gc', '--no-concurrent-recompilation', '--max-semi-space-size=32'];
 
@@ -28,13 +28,19 @@ const ALONE = ['--single-threaded-gc', '--no-concurrent-recompilation', '--max-s
 export function playsOf(id, { many = availableParallelism(), keep = null } = {}) {
   let known = new Map(), fresh = 0, shut = false; if (keep && !keep.fresh) try { const k = v8.deserialize(fs.readFileSync(keep.file)); if (k.stamp === keep.stamp) known = k.known; } catch { /* the first time */ }
   const turns = [], all = [], sum = { asked: 0, done: 0 }, spent = [0, 0]; let up = false, alarm = null;
-  /** The next thing for this process to do. A play that has begun can only go on where it lies. */
+  /**
+   * The next thing for this process to do. A play that has begun can only go on where it lies, so nobody takes more than their share of those that go by
+   * slices, or the one that was ready first would sit on them all. And whoever is through with theirs takes one from a process that has several, from
+   * its start, if not much of it is lost.
+   */
   const pick = (p) => {
-    const order = [...turns.keys()]; if (spent[0] > spent[1]) order.splice(0, 2, 1, 0);
-    for (const t of order) { const list = turns[t] ?? []; let best = -1; for (const [i, j] of list.entries()) { if (j.home && j.home !== p) continue; if (best < 0 || j.went < list[best].went) best = i; if (t > 1) break; } if (best >= 0) return list.splice(best, 1)[0]; }
-    return null;
+    const slow = [...(turns[0] ?? []), ...(turns[1] ?? [])], mine = slow.filter((j) => j.home === p).length, share = Math.ceil((slow.length + all.filter((q) => q.job?.turn < 2).length) / all.length), order = [...turns.keys()]; if (spent[0] > spent[1]) order.splice(0, 2, 1, 0);
+    const take = (list, may) => { let best = -1; for (const [i, j] of list.entries()) { if (!may(j)) continue; if (best < 0 || j.went < list[best].went) best = i; if (j.turn > 1) break; } return best < 0 ? null : list.splice(best, 1)[0]; };
+    for (const t of order.filter((t) => t < 2)) { const j = take(turns[t] ?? [], (j) => j.home === p || (!j.home && mine < share)); if (j) return j; }
+    const lying = slow.filter((j) => j.home && j.went < LOSS && (j.home.job || slow.some((k) => k !== j && k.home === j.home))).sort((a, b) => a.went - b.went)[0]; if (lying) { lying.home.send({ drop: lying.n }); return Object.assign(take(turns[lying.turn], (j) => j === lying), { went: 0 }); }
+    for (const t of order.filter((t) => t > 1)) { const j = take(turns[t] ?? [], (j) => !j.home || j.home === p); if (j) return j; } return null;
   };
-  const next = (p) => { const j = (p.job = up ? null : pick(p)); if (j) { j.home = p; p.send({ n: j.n, o: j.o, ms: SLICE }); } };
+  const next = (p) => { p.job = null; const j = (p.job = up ? null : pick(p)); if (j) { j.home = p; p.send({ n: j.n, o: j.o, ms: SLICE }); } };
   const more = () => {
     const p = fork(me, ['worker', id], { execArgv: [...process.execArgv, ...ALONE], stdio: ['ignore', 'inherit', 'inherit', 'ipc'], serialization: 'advanced' }); all.push(p);
     p.on('message', (m) => {
@@ -79,7 +85,8 @@ if (process.argv[1] === me && process.argv[2] === 'worker') {
     const news = o.news ? newsOf() : null, tell = (r, ms) => { const { result } = r.match; return { won: !!result?.won, says: 'won' in (result ?? {}), winner: result?.winner ?? null, over: r.over, bad: r.bad, seconds: r.seconds, steps: r.match.tick, count: r.match.count, heard: r.heard, numbers: Object.fromEntries(Object.entries(result ?? {}).filter(([, v]) => typeof v === 'number')), ms, score: !o.score ? 0 : whole(game.score ? game.score(result ?? {}, r) : result?.score ?? (result?.won ? 1 : 0)), news: news?.told(r.seconds) }; };
     return { it: playing(game, { ...o, watch: news?.watch }), tell, part: (r, ms) => ({ ...tell(r, ms), cut: !r.over }) };
   };
-  process.on('message', async ({ n, o, ms }) => {
+  process.on('message', async ({ n, o, ms, drop }) => {
+    if (drop) { going.delete(drop); return; }
     const from = now(), user = used('user'), all = used(), say = (m) => process.send({ ...m, took: used() - all, cpu: used() });
     try {
       if (!going.has(n)) going.set(n, { ...begin(o), ms: 0 }); const g = going.get(n); let r; do r = await g.it.next(); while (!r.done && now() - from < ms);

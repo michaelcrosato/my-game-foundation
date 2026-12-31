@@ -8,7 +8,7 @@
 //   - a try. Before a title may offer it, the play goes on for half a second in secret, without a picture. If that throws,
 //     or leaves a number that isn't one, the play is dropped too. This also catches what is broken or half written.
 
-import { Match, badNumber, copyOf, hashOf, rivalsFor, startOf, keptOf } from './match.js';
+import { Match, badNumber, copyOf, hashOf, rivalsFor, startOf, longestOf } from './match.js';
 import { Intent } from './input/seat.js';
 
 const NAME = 'play', FORM = 1;                             // FORM goes up when what is written down here changes its shape

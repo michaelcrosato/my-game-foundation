@@ -149,6 +149,7 @@ export function watch(env, app, { plays, seconds, options = {} }) {
     });
     up(); if (app.errors.length) { errors.push({ bot, seed, e: app.errors[0] }); app.errors.length = 0; }
   }
+  if (three && !of && !errors.length && likeHero(env, app, { ...plays[0], options }, () => eye).eyes) return { hero: false, eyes: true };      // hero: () => null is another way to say so
   // A name over your head, a number that flies up: those are yours, and go where you go. What lies in the way stays where it is while you go somewhere
   // else. So a thing counts when its place on the glass had it while you were in unlike places, and had it for longer than a wink. If you never leave
   // the middle of the picture that can't be told, and then all that is there for longer than a wink counts.

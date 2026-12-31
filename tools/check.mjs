@@ -109,15 +109,17 @@ async function robots() {
   begin('robots', old ? `nothing that they play by has changed since the last check, so ${old} plays needn't be played again` : `${bots.able ? 'able, late, masher and the rest play it over and over' : 'no able robot, so the plays that were kept by hand, and masher and leaner'}, and a play is saved and gone on with`);
   const from = now(), late = () => now() - from > ROBOTS.least && (drawn || all.ms > ROBOTS.cpu * 1000), count = setInterval(() => { parts.get('robots').at = `${all.done} of ${all.asked} plays`; if (!args.all && late()) all.enough(); }, 250), ask = (what, o, turn = 1) => all.ask(what, o, turn).catch((e) => ({ broke: e }));
   try { await theirPlays(all, many, ask); } finally { clearInterval(count); finish('robots', all.ms / 1000); all.close(); }
-  if (all.up) leftOut(all, rows, now() - from);
+  if (all.up) leftOut(all, rows, now() - from, old);
 }
 /** Plays that were seen through, or if there is none, those that were cut short: a robot that gets nowhere in four minutes says something too. */
 function played(rs) { const some = rs.filter(Boolean), done = some.filter((r) => !r.cut); return Object.assign(done.length ? done : some, { asked: rs.length }); }
 /** Were these seen through, or did the time run out on every one of them? */
 function whole(rs) { return !!rs?.length && !rs[0].cut; }
-function leftOut(all, rows, took) {
+/** How far the one that got furthest had got. */
+function furthest(rs) { return clock(Math.max(...rs.map((r) => r.seconds))); }
+function leftOut(all, rows, took, old) {
   const short = rows.filter((r) => !whole(r.got)), some = rows.filter((r) => whole(r.got) && r.got.length < r.of), lots = (l, f, most = 8) => `${l.slice(0, most).map(f).join(', ')}${l.length > most ? ` and ${l.length - most} more` : ''}`;
-  say(`LEFT OUT: the robots had ${clock(took)}, and ${all.done} of ${all.asked} plays were seen through in it.${short.length ? ` Not one was of ${lots(short, (r) => `${r.name} (${r.got.length ? `stopped at ${clock(Math.max(...r.got.map((x) => x.seconds)))}` : 'never begun'})`)}.` : ''}${some.length ? ` Of others only some: ${lots(some, (r) => `${r.name} ${r.got.length} of ${r.of}`)}.` : ''} All of them, however long it takes: node tools/check.mjs ${id} --all`);
+  say(`LEFT OUT: the robots had ${clock(took)}, and ${all.done} of ${all.asked} plays were seen through in it${old ? `, beside the ${old} from before` : ''}.${short.length ? ` Not one was of ${lots(short, (r) => `${r.name} (${r.got.length ? `stopped at ${furthest(r.got)}` : 'never begun'})`)}.` : ''}${some.length ? ` Of others only some: ${lots(some, (r) => `${r.name} ${r.got.length} of ${r.of}`)}.` : ''}${all.done ? ' The same check again gets further, since what was seen through is remembered.' : ''} All of them, however long it takes: node tools/check.mjs ${id} --all`);
   partly = true;
 }
 
@@ -136,7 +138,7 @@ async function theirPlays(all, many, ask) {
   const top = able ? 'able' : 'by hand', table = able ? { ...bots, ...any, late } : { ...bots, ...any };
   const firsts = Object.keys(table).map((bot) => many(of, (i) => ({ seed: `c${i}`, bot, score: true, news: bot === 'able' && !i }), { name: bot, turn: bot === 'able' ? 0 : 1 }).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
   if (!able) firsts.push(Promise.all(there.map((r, i) => all.play({ bot: `tape:${r.word}`, score: true, news: !i, seconds: r.seconds + 1 }, 0))).then((rs) => { table[top] = played(rs); }));
-  const how = (o) => nameless(o) || 'the first start', touched = helps ? many(3, { device: 'touch' }, { name: 'able on glass' }) : null, tried = able ? tries.map((options) => many(3, { options, score: true }, { name: how(options), turn: 0 })) : [], slow = able ? tries.map((options) => many(args.quick ? 2 : 3, { options, score: true, bot: 'late' }, { name: `late in ${how(options)}` })) : [];
+  const how = (o) => { const t = nameless(o) || 'the first start'; return t.length > 32 ? `${t.slice(0, 31)}…` : t; }, touched = helps ? many(3, { device: 'touch' }, { name: 'able on glass' }) : null, tried = able ? tries.map((options) => many(3, { options, score: true }, { name: how(options), turn: 0 })) : [], slow = able ? tries.map((options) => many(args.quick ? 2 : 3, { options, score: true, bot: 'late' }, { name: `late in ${how(options)}` })) : [];
   const crowd = most > 1 && able ? many(1, { seed: 's', seats: most }, { name: `${most} players` }) : null, together = !!game.seats?.together, equal = most > 1 && able ? many(args.quick || together ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most }), { name: `${most} equal robots`, turn: 2 }) : null;
   // what piles up is tried beside them: 45 seconds each
   const piles = game.heap?.things?.length ? tryHeap(game, { play: (o, turn) => all.play(o, turn).then((r) => (r?.cut ? null : r)) }, { bot: player, seconds: 45, piles: args.quick ? 8 : 24, seeds: args.quick ? 1 : 2 }) : null;
@@ -172,7 +174,7 @@ async function theirPlays(all, many, ask) {
     return args.quick || (share >= 0.9 && slower < 1.4) || (l.length >= 8 && (share < 0.2 || slower > 3.5)) ? l : played([...l, ...await many(from, (i) => ({ seed: `c${i + l.length}`, bot: 'late', score: true, options }), { turn: 2 })]);
   };
   if (able && over('able')) table.late = await more(table.able, table.late, undefined, of);
-  say(`robots: ${Object.keys(table).map((n) => (whole(table[n]) ? `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended` : table[n].length ? `${n} not over by ${clock(table[n][0].seconds)}` : `${n} not played`)).join('; ')}; ${ms.toFixed(2)} ms a step`);
+  say(`robots: ${Object.keys(table).map((n) => (whole(table[n]) ? `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended` : table[n].length ? `${n} not over by ${furthest(table[n])}` : `${n} not played`)).join('; ')}; ${ms.toFixed(2)} ms a step`);
   const tale = table[top]?.find((r) => r.news); if (tale) {
     say(newsLine(tale.news, tale.seconds)); const [a, b] = longestDull(tale.news, tale.seconds), all = [tale, ...(await Promise.all(tried)).map((rs) => rs[0])], sum = all.reduce((s, r) => s + (r?.seconds ?? 0), 0);
     if (all.every((r) => r && !r.cut)) say(able ? `the able robot is through all of it in ${clock(sum)}. A person takes two or three times that. Is it as long as the ask said?` : `the play by hand is through it in ${clock(sum)}. Is it as long as the ask said?`);

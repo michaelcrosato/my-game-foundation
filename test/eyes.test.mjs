@@ -62,6 +62,6 @@ test('a game seen through the player\'s own eyes is known by its camera, or says
       async show(app) { return { draw() { const m = app.match?.world.me; if (m) put(cam, m); stage.draw(scene, cam); }, ...more }; } }); app.stage = stage; return watch(env, app, { plays: [{ bot: 'able', seed: 1 }], seconds: 3 });
   };
   const eyes = (cam, m) => { cam.position.set(m.x + Math.sin(m.z * 4) * 0.05, 1.6, m.z); cam.rotation.set(-0.2, m.yaw, 0, 'YXZ'); };
-  assert.deepEqual(await seen(eyes), { hero: false, eyes: true }); assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 1.8, m.z + 4); }, { hero: 'eyes' }), { hero: false, eyes: true });
+  assert.deepEqual(await seen(eyes), { hero: false, eyes: true }); assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 1.8, m.z + 4); }, { hero: 'eyes' }), { hero: false, eyes: true }); assert.deepEqual(await seen(eyes, { hero: () => null }), { hero: false, eyes: true });
   assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 1.8, m.z + 4); }), { hero: false, like: 'me' }, 'over the shoulder'); assert.deepEqual(await seen((cam, m) => { cam.position.set(m.x, 2.9, m.z); cam.rotation.set(-Math.PI / 2, 0, 0); }), { hero: false, like: 'me' }, 'overhead'); assert.deepEqual(await seen((cam) => { cam.position.set(3, 1.6, 9); }), { hero: false, like: 'me' }, 'a camera that stays where the walk began');
 });

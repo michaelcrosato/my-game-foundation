@@ -94,7 +94,7 @@ process.exit(bad ? 1 : 0);
 
 async function robots() {
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
-  const all = playsOf(id, { keep: { file: path.join(path.dirname(book), 'plays.bin'), stamp: await playStamp(dir, game), fresh: args.fresh } }), old = all.old, many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
+  const stamp = await playStamp(dir, game).catch(() => null), all = playsOf(id, { keep: stamp && { file: path.join(path.dirname(book), 'plays.bin'), stamp, fresh: args.fresh } }), old = all.old, many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
   begin('robots', old ? `nothing that they play by has changed since the last check, so ${old} plays needn't be played again` : `${bots.able ? 'able, late, masher and the rest play it over and over' : 'no able robot, so the plays that were kept by hand, and masher and leaner'}, and a play is saved and gone on with`);
   const count = setInterval(() => { parts.get('robots').at = `${all.done} of ${all.asked} plays`; }, 500), ask = (what, o) => all.ask(what, o).catch((e) => ({ broke: e }));
   try { await theirPlays(all, many, ask); } finally { clearInterval(count); finish('robots', all.ms / 1000); all.close(); }
@@ -141,6 +141,13 @@ async function theirPlays(all, many, ask) {
     const a1 = score(top), w1 = score('without');
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }
+  // A few plays with a new player's hands tell a start that is plainly fine, and eight one that is plainly a wall. In between it takes more
+  const more = async (a, l, options, from) => {
+    const says = a.some((r) => r.says), wins = (rs) => rs.filter((r) => (says ? r.won : r.over)).length / rs.length, mean = (rs, k) => rs.reduce((s, r) => s + r[k], 0) / rs.length;
+    const share = wins(l) / (wins(a) || 1), slower = says ? mean(l, 'seconds') / mean(a, 'seconds') : mean(a, 'score') / Math.max(mean(l, 'score'), 0.01);
+    return args.quick || (share >= 0.9 && slower < 1.4) || (l.length >= 8 && (share < 0.2 || slower > 3.5)) ? l : [...l, ...await many(from, (i) => ({ seed: `c${i + l.length}`, bot: 'late', score: true, options }))];
+  };
+  if (able && over('able')) table.late = await more(table.able, table.late, undefined, of);
   say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
   const tale = table[top]?.[0]; if (tale?.news) {
     say(newsLine(tale.news, tale.seconds)); const [a, b] = longestDull(tale.news, tale.seconds), sum = [tale, ...(await Promise.all(tried)).map((rs) => rs[0])].reduce((s, r) => s + r.seconds, 0);
@@ -150,16 +157,7 @@ async function theirPlays(all, many, ask) {
   if (game.heap?.things?.length) { const h = await tryHeap(game, all, { bot: player, seconds: 45, piles: args.quick ? 8 : 24, seeds: args.quick ? 1 : 2 });
     for (const b of h.broke) fail(`With ${b.things.join(' + ')} in play a number breaks at ${b.bad}.`); if (h.slow > 4) look(`With many things piled up one step of the rules takes ${h.slow.toFixed(1)} ms here.`);
     if (h.duds.length) look(`In 45 seconds of play these change nothing: ${h.duds.join(', ')}.`); say(`heap: ${game.heap.things.length} things, ${h.duds.length} of them change nothing in 45 s, ${h.piles} piles tried, ${h.broke.length} broke`); }
-  if (able && over('able')) {
-    // A few plays with a new player's hands tell a start that is plainly fine, and eight one that is plainly a wall. In between it takes more
-    const more = async (a, l, options, from) => {
-      const says = a.some((r) => r.says), wins = (rs) => rs.filter((r) => (says ? r.won : r.over)).length / rs.length, mean = (rs, k) => rs.reduce((s, r) => s + r[k], 0) / rs.length;
-      const share = wins(l) / (wins(a) || 1), slower = says ? mean(l, 'seconds') / mean(a, 'seconds') : mean(a, 'score') / Math.max(mean(l, 'score'), 0.01);
-      return args.quick || (share >= 0.9 && slower < 1.4) || (l.length >= 8 && (share < 0.2 || slower > 3.5)) ? l : [...l, ...await many(from, (i) => ({ seed: `c${i + l.length}`, bot: 'late', score: true, options }))];
-    };
-    const good = [table.able, ...await Promise.all(tried)], first = [table.late, ...await Promise.all(slow)];
-    await slowHands([{}, ...tries], good, await Promise.all(first.map((l, i) => more(good[i], l, i ? tries[i - 1] : undefined, i ? 2 : of))), many);
-  }
+  if (able && over('able')) { const late = await Promise.all(slow.map(async (l, i) => more(await tried[i], await l, tries[i], 2))); await slowHands([{}, ...tries], [table.able, ...await Promise.all(tried)], [table.late, ...late], many); }
   if (crowd) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
     const by = {}, rs = await equal; let games = 0; for (const { winner: w } of rs) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
     if (together) { say(`${most} together: ${rs.filter((x) => x.won).length} of ${rs.length} won, ${rs.filter((x) => x.over).length} ended`); if (over('able') && !rs.some((x) => x.over)) fail(`With ${most} players together no play reaches an end.`); }

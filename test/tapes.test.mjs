@@ -75,6 +75,7 @@ test('sit.mjs keeps a play beside the game, and the pictures and plays use it', 
     const file = path.join(home, 'game.js'), clip = (word) => { fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/clips: \{ .*? \} \}/, `clips: { mine: { seconds: 2, bot: 'tape:${word}' } }`)); return run('build', home); };
     assert.match(clip('second'), /There is no tape "second"\. There are: first/); assert.match(clip('first'), /Opened it and started a play: no errors/); assert.ok(fs.readFileSync(path.join(ROOT, 'out', `${id}.html`), 'utf8').includes(kept.tape));
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('gravity: { v: 20', 'gravity: { v: 9')); assert.match(run('play', home, '--bot', 'tape:first'), /^tape first: the rules have changed since it was kept\. It is the same play for/m);
+    sit('open', home); assert.match(sit('do', name, 'view tape:first 1'), /^tape first: the rules have changed since it was kept\./m);
   } finally { sit('end', name); fs.rmSync(home, { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', id), { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', `${id}.html`), { force: true }); }
 });
 test('a robot can name a place in the world, and it is pointed at there on any screen', async () => {

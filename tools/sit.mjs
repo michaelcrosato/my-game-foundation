@@ -28,7 +28,7 @@ if (what === 'serve') {                                    // the process that k
   const name = args.as, page = await openPage(who, { at: args.at, near: args.near ?? ROOT }), app = globalThis.__game?.app ?? null; let shots = 0, touched = process.hrtime()[0];
   const look = async () => { const file = path.join(dir, `${name}-${String(++shots).padStart(3, '0')}.png`); await savePng(await page.picture(), file); return file; };
   // every play from here on is taken down as it is played, so that keep can write it beside the game
-  const { takeDown, followed, lineOf, endOf, WORD } = await import('./lib/tapes.mjs'), { apart } = await import('./lib/goeson.mjs'), { tapesOf } = await import('./lib/open.mjs'), { stampOf } = await import('./lib/stamp.mjs'), home = args.game ?? (app && fs.existsSync(path.join(ROOT, 'games', app.game.id, 'game.js')) ? path.join(ROOT, 'games', app.game.id) : null), deck = app?.begin ? takeDown(app, { at: args.at }) : null;
+  const { takeDown, followed, lineOf, endOf, wordsIn, WORD } = await import('./lib/tapes.mjs'), { apart } = await import('./lib/goeson.mjs'), { tapesOf } = await import('./lib/open.mjs'), { stampOf } = await import('./lib/stamp.mjs'), home = args.game ?? (app && fs.existsSync(path.join(ROOT, 'games', app.game.id, 'game.js')) ? path.join(ROOT, 'games', app.game.id) : null), deck = app?.begin ? takeDown(app, { at: args.at }) : null;
   if (deck && home) app.game.tapes = { ...app.game.tapes, ...tapesOf(home) };
   const keep = async (word, back) => {
     if (!deck) throw new Error('Only a game made on this base can keep a play.'); if (!WORD.test(word ?? '')) throw new Error('Give the play one word for a name: node tools/sit.mjs keep <name> <word>'); if (!home) throw new Error('I don\'t know which folder this game is from. Open it by its id: node tools/sit.mjs open <id>');
@@ -38,11 +38,13 @@ if (what === 'serve') {                                    // the process that k
     fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, `${JSON.stringify(kept, null, 1)}\n`); const how = only ? null : lineOf(again, true), old = await stampOf(home).catch(() => null) !== app.keeper.stamp;
     return `${path.relative(process.cwd(), file)}: ${kept.seconds.toFixed(1)} s, ${endOf(kept.end)}, ${kept.tape.length} letters${before ? `, in place of one of ${before.seconds.toFixed(1)} s` : ''}. ${how ? `BUT PLAYED BACK IT ISN'T THE SAME: ${how}` : `${only ? `Played back, the same things happen to its end, but it isn't the same world: ${odd}. Something but the rules writes into it, show.js perhaps.` : 'Played back, it comes to the very same world.'} In a view or clip: bot: 'tape:${word}'.`}${old ? '\nThe rules in the folder have changed since this page was opened, so it was played with older ones. Open the game again to play with the new.' : ''}`;
   };
+  // a view that plays a tape from before the rules were changed: said once
+  const told = new Set(), older = (words) => (deck ? wordsIn([...String(words).matchAll(/\bview\s+([^\s,;]+)/g)].map(([, v]) => app.game.views?.[v] ?? v)) : []).filter((w) => app.game.tapes?.[w] && app.game.tapes[w].rules !== app.ledger.stamp && !told.has(w)).map((w) => { told.add(w); return lineOf(followed(app.game, w), false); }).join('\n');
   const said = (file) => ({ picture: path.relative(process.cwd(), file), errors: page.errors.splice(0).slice(0, 5) });
   const server = http.createServer((q, a) => { let body = ''; q.on('data', (d) => { body += d; }); q.on('end', async () => {
-    let out;
+    let out, o = {};
     try {
-      const o = JSON.parse(body || '{}'); touched = process.hrtime()[0];
+      o = JSON.parse(body || '{}'); touched = process.hrtime()[0];
       if (o.end) { a.end('{}'); process.exit(0); }
       if (o.keep !== undefined) out = { said: await keep(o.keep, o.back) };
       else if (o.film > 1) {
@@ -52,7 +54,7 @@ if (what === 'serve') {                                    // the process that k
         const file = path.join(dir, `${name}-${String(++shots).padStart(3, '0')}-film.png`); await savePng(sheetOf([pics]), file); out = said(file);
       } else { if (o.words) await act(page, o.words); out = said(await look()); }
     } catch (e) { out = { errors: [String(e.stack ?? e), ...page.errors.splice(0)] }; }
-    a.end(JSON.stringify(out));
+    if (o.words && !out.said) out.said = older(o.words); a.end(JSON.stringify(out));
   }); });
   // the page's timers are ours, so node's own watch the clock: nobody played for 20 minutes, so it goes
   (await import('node:timers')).setInterval(() => { if (process.hrtime()[0] - touched > 1200) process.exit(0); }, 30000);

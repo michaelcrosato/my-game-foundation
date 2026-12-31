@@ -97,7 +97,10 @@ export class Robot {
 }
 
 /** Plain data again, all the way down: a world as it is now, to look at later. */
-export const copyOf = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(copyOf) : Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : structuredClone(v));
+export function copyOf(v) {
+  if (!v || typeof v !== 'object') return v; if (Array.isArray(v)) { const out = []; for (let i = 0; i < v.length; i++) out.push(copyOf(v[i])); return out; }
+  if (Object.getPrototypeOf(v) !== Object.prototype) return structuredClone(v); const out = {}; for (const k of Object.keys(v)) out[k] = copyOf(v[k]); return out;
+}
 
 /**
  * What a person's eyes and thumbs do, in seconds. Pressing at the sight of something simple takes 0.2 to 0.3 s, and a choice
@@ -120,13 +123,15 @@ const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
   const { ctx, rng, actions, game } = o, now = ctx.tick, steps = (s) => Math.round(s / ctx.dt), ahead = steps(thumb), none = () => {};
   // seen: worlds on their way to its eyes. world, at: the one in its head, and the step it has got to. thumbs: what each will do, and at which step
   const m = (o.memory.hands ??= { at: 0, world: copyOf(world), seat: new Seat(me, actions, {}), seen: [], did: [], own: {}, thumbs: Object.fromEntries(Object.keys(actions).map((a) => [a, []])), was: {}, again: {}, press: -99, stick: 0 });
-  const thumbsAt = (step) => Object.fromEntries(Object.entries(m.thumbs).map(([a, list]) => [a, list.findLast((x) => x[0] <= step)?.[1]]));
+  const thumbsAt = (step) => { const out = {}; for (const a in m.thumbs) { const list = m.thumbs[a]; let i = list.length - 1; while (i >= 0 && list[i][0] > step) i--; out[a] = list[i]?.[1]; } return out; };
   if (now) m.did[(now - 1) % 256] = ctx.seats;
   if (now % steps(change) === 0) m.seen.push([now, copyOf(world), ctx.seats]);
   if (m.seen[0]?.[0] <= now - steps(sees)) { [m.at, m.world, m.others] = m.seen.shift(); m.seat = new Seat(me, actions, {}); m.seat.want(thumbsAt(now - 1)); m.seat.sample(ctx.dt); }
+  const c = { ...ctx, rng, say: none, offer: none, end: none };       // two or three steps in its head for each one played: this is where a check spends most of its time, so nothing is made twice
   for (; m.at < now + ahead; m.at++) {
     let mine = m.did[m.at % 256]?.[me]; if (m.at >= now) { m.seat.want(thumbsAt(m.at)); mine = m.seat.sample(ctx.dt); }
-    game.step(m.world, { ...ctx, rng, t: m.at * ctx.dt, tick: m.at, seats: Array.from({ length: ctx.count }, (_, i) => (i === me ? mine : m.others?.[i] ?? new Intent())), say: none, offer: none, end: none });
+    const seats = [mine]; if (ctx.count > 1) for (let i = 0; i < ctx.count; i++) seats[i] = i === me ? mine : m.others?.[i] ?? new Intent();
+    c.t = m.at * ctx.dt; c.tick = m.at; c.seats = seats; game.step(m.world, c);
   }
   const t = m.at * ctx.dt, want = game.bots?.able?.(m.world, me, { ...o, t, ctx: { ...ctx, t, tick: m.at }, memory: m.own }) ?? {};
   const slip = () => now + Math.round(rng() * 2 * ahead), off = () => 1 + (rng() * 2 - 1) * push, fresh = now >= m.stick; if (fresh) m.stick = now + steps(change);

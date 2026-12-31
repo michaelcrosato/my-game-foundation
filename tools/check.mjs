@@ -1,39 +1,59 @@
 // Opens a game the way players will, on every device and screen, and says what is wrong in plain words.
-//   node tools/check.mjs <game> [--at tv,laptop,phone-up,phone-side] [--quick]
+//   node tools/check.mjs <game> [--at tv,laptop,phone-up,phone-side] [--quick] [--fresh]
+// The robots' plays are remembered: while game.js and all it imports stay as they are, and only show.js and what that draws with change, they aren't played again (--fresh plays them all the same).
 // FAIL has to be fixed. LOOK is worth a look: it may be meant. It can't judge fun, beauty or feel: people do that.
+// It says when each part begins and that it is still at it, on the screen and in out/<game>/check.txt, so nobody has to wonder whether it hangs.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import v8 from 'node:v8';
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { openGame, PLACES, loadGame, gameDir, takeUp } from './lib/open.mjs';
+import { openGame, PLACES, ROOT, loadGame, gameDir, takeUp } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
 import { playsOf } from './lib/plays.mjs';
+import { playStamp } from './lib/stamp.mjs';
 import { newsLine, longestDull, clock, tryHeap } from './lib/news.mjs';
-import { playOut, badNumber, ANY_BOTS } from '../base/match.js';
+import { badNumber, keptOf, playerOf, ANY_BOTS } from '../base/match.js';
 import { readActions, faultsInActions } from '../base/input/actions.js';
+import { Intent } from '../base/input/seat.js';
 import { isButton } from '../base/input/touch.js';
 import { readSheet, sheetFaults } from './lib/gamesheet.mjs';
 import { lateBuilds } from './lib/late.mjs';
-import { differs } from './lib/goeson.mjs';
-import { ghostOf, sends, offersAsked } from './lib/again.mjs';
+import { sends, offersAsked } from './lib/again.mjs';
+import { apart } from './lib/goeson.mjs';
+import { lineOf, rulesNow, short } from './lib/tapes.mjs';
 import { watch, LOST, SIGHT } from './lib/eyes.mjs';
 import { groundOf, meanGround, groundLine, LARGE, LOUD } from './lib/ground.mjs';
 
-const args = readArgs(), id = args._[0], say = (o) => { console.log(o); };
+const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/check.mjs <game> [--at tv,phone-up] [--quick]'); process.exit(1); }
+const dir = gameDir(id), MID = 'the middle of play', QUIET = 15;   // seconds without a word, and it says what it is still at
+
+// ---- how it talks ----
+const born = process.hrtime.bigint(), now = () => Number(process.hrtime.bigint() - born) / 1e9, when = () => `[${clock(now()).padStart(5)}]`;
+const book = args.child ? null : path.join(ROOT, 'out', path.basename(dir), 'check.txt'), runs = args.child ? String(args.runs ?? '') : fs.mkdtempSync(path.join(os.tmpdir(), 'check-')), parts = new Map(); let spoke = 0;
+if (book) { fs.mkdirSync(path.dirname(book), { recursive: true }); fs.writeFileSync(book, ''); }
+const say = (t) => { spoke = now(); fs.appendFileSync(book, `${t}\n`); process.stdout.write(`${t}\n`); };
+// `| tail` keeps every line to itself until the end. Then what it is at goes to the other stream too, which is seen at once
+const aside = (() => { try { const a = fs.fstatSync(1), b = fs.fstatSync(2); return a.isFIFO() && a.ino !== b.ino; } catch { return false; } })(), hint = (t) => { say(t); if (aside) process.stderr.write(`${t}\n`); };
+const begin = (part, what) => { parts.set(part, { from: now(), to: null, cpu: 0, at: '' }); hint(`${when()} ${part}: ${what}`); }, finish = (part, cpu = 0) => { const p = parts.get(part); p.to = now(); p.cpu = cpu; };
+if (!args.child) setInterval(() => { if (now() - spoke < QUIET) return; const on = [...parts].filter(([, p]) => p.to === null).map(([n, p]) => n + (p.at ? ` (${p.at})` : '')); hint(`${when()} still at it: ${on.join(', ') || 'the last sums'}`); }, 1000).unref();
 // One cause is told once, as soon as it is known. Where else it shows is added to a list, which is told at the end.
 const found = [], told = (f) => { const w = f.where; return `${f.kind}  ${f.text}${w.length ? `  [${w.slice(0, 4).join('; ')}${w.length > 4 ? `; and ${w.length - 4} more` : ''}]` : ''}`; };
+const send = (m) => fs.writeSync(1, `\n@@${JSON.stringify(m)}\n`);        // from a place's own process, at once: a crash loses what is only in memory
 const tell = (kind, text, where = null) => {
   if (kind === 'say' && !args.child) return say(text);
   const list = [where ?? []].flat(), same = found.find((f) => f.text === text), fresh = same ? list.filter((w) => !same.where.includes(w)) : list;
   if (same && !fresh.length) return;
   if (same) same.where.push(...fresh); else { found.push({ kind, text, where: [...list], first: list.length }); if (!args.child) say(told(found.at(-1))); }
-  if (args.child) fs.writeSync(1, `\n@@${JSON.stringify([kind, text, fresh])}\n`);          // at once: a crash loses what is only in memory
+  if (args.child) send([kind, text, fresh]);
 };
 const fail = (t, w) => tell('FAIL', t, w), look = (t, w) => tell('LOOK', t, w);
-const game = await loadGame(id), dir = gameDir(id), MID = 'the middle of play';
+const game = await loadGame(id), spent = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1e6; };
 
-if (args.child) { if (args.at === MID) await midPlay(); else await onePlace(String(args.at)); fs.writeSync(1, '\n@@done\n'); process.exit(0); }
+if (args.child) { if (args.at === MID) await midPlay(); else await onePlace(String(args.at)); send(['spent', spent()]); fs.writeSync(1, '\n@@done\n'); process.exit(0); }
 
 // ---- without a picture ----
 for (const f of faultsInActions(readActions(game.actions))) fail(`Controls: ${f}`);
@@ -42,80 +62,108 @@ for (const file of fs.readdirSync(dir, { recursive: true }).map(String).filter((
   const code = fs.readFileSync(path.join(dir, file), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
   for (const [bad, why] of [[/Math\.random/, 'Math.random(): use rng, or two plays with one seed differ'], [/Date\.now|performance\.now/, "the real clock: use t and dt"], [/(?<![\w.$])(document|window|navigator)\s*(\.|\[|\?\.)/, 'the page: rules must run without one'], [/three\b['"/]/, 'three.js: rules hold plain numbers, the show draws them']]) if (bad.test(code)) fail(`${file} uses ${why}.`);
 }
-const bots = game.bots ?? {}, lasts = Math.min(+(game.lasts ?? 180), 1200), most = game.seats?.most ?? 1;
-if (!bots.able) fail('There is no bots.able. A game needs a robot that can play it, or nobody knows it can be finished.');
+const bots = game.bots ?? {}, tapes = Object.keys(game.tapes ?? {}), player = playerOf(game), lasts = Math.min(+(game.lasts ?? 180), 1200), most = game.seats?.most ?? 1;
+if (!player) fail('There is no bots.able, and no play that was kept by hand. Somebody has to be able to play it, or nobody knows it can be finished: write a robot, or play it to its end with tools/sit.mjs and keep that (docs/GUIDE.md, Hands or a robot).');
 if (!Object.keys(game.views ?? {}).length) fail('The game names no views, so nobody can look at it. Name the title, the start, the busiest moment, the end.');
 if (!Object.keys(game.clips ?? {}).length) look('No clips: the title has no demo loop and there is nothing to film.');
 
 // ---- with a picture, each place in a process of its own, and the robots' plays beside them ----
 const places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 // a show draws the same world in every place, so each view and screen is drawn in one of them, dealt round; the words are looked at in all. The tv has the clips to draw
-const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places, grounds = [];
-const placed = [...places, ...(game.stage === 'three' && bots.able ? [MID] : [])].map((at) => new Promise((ok) => {
-  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', '--turn', dealt.indexOf(at), '--of', dealt.length, ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
-  let out = '', err = '', done = false;
-  p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) { const m = JSON.parse(l.slice(2)); if (m[0] === 'ground') grounds.push(m[1]); else tell(...m); } });
+const dealt = places.length > 1 ? places.filter((at) => at !== 'tv') : places, grounds = [], views = Object.keys(game.views ?? {}).length;
+const placed = [...places, ...(game.stage === 'three' && player ? [MID] : [])].map((at, i) => new Promise((ok) => {
+  begin(at, at === MID ? 'opened as a player opens it, a minute and a half played: what is still being built?' : `${views} views and the screens, words and things to press${at === 'tv' && game.clips ? ', the clips' : ''}, then played on this device`);
+  const p = spawn(process.execPath, [fileURLToPath(import.meta.url), id, '--at', at, '--child', '--turn', dealt.indexOf(at), '--of', dealt.length, '--runs', runs, '--start', i / places.length, '--all', places.join(','), ...(args.quick ? ['--quick'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', err = '', done = false, cpu = 0;
+  p.stdout.on('data', (d) => { out += d; const lines = out.split('\n'); out = lines.pop(); for (const l of lines) if (l === '@@done') done = true; else if (l.startsWith('@@')) { const m = JSON.parse(l.slice(2)); if (m[0] === 'ground') grounds.push(m[1]); else if (m[0] === 'at') parts.get(at).at = m[1]; else if (m[0] === 'spent') cpu = m[1]; else tell(...m); } });
   p.stderr.on('data', (d) => { err += d; });
   p.on('close', (code, signal) => {
-    if (!done) fail(`${at}: it crashed (${signal ?? code}).${signal === 'SIGSEGV' ? " The software graphics driver fell over: a shader it can't do, like mx_worley_noise." : ''} ${err.split('\n').filter((l) => /Error|at .*games/.test(l)).slice(0, 4).join(' | ')}`);
+    finish(at, cpu); if (!done) fail(`${at}: it crashed (${signal ?? code}).${signal === 'SIGSEGV' ? " The software graphics driver fell over: a shader it can't do, like mx_worley_noise." : ''} ${err.split('\n').filter((l) => /Error|at .*games/.test(l)).slice(0, 4).join(' | ')}`);
     ok();
   });
 }));
-if (bots.able) await robots().catch((e) => fail(`The rules break: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
-await Promise.all(placed);
+if (player) await robots().catch((e) => fail(`The rules break: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
+await Promise.all(placed); fs.rmSync(runs, { recursive: true, force: true });
 if (grounds.length) { const g = meanGround(grounds); say(`the ground, in ${grounds.length} pictures of play: ${groundLine(g)}`); if (g.one >= LARGE && g.loud >= LOUD) look(`The ground is both large and loud: ${Math.round(g.one * 100)}% of the play is one colour, a ${g.name}, coloured ${g.loud.toFixed(3)}. Then what matters has nothing left to stand out with. Let the ground be the quietest thing in the picture, or give it things to look at.`); }
 const spread = found.filter((f) => f.where.length > f.first);
 if (spread.length) { say('\nAnd in more places than said above:'); for (const f of spread) say(told(f)); }
-const bad = found.filter((f) => f.kind === 'FAIL').length;
-say(bad ? `\n${bad} to fix, ${found.length - bad} to look at.` : `\nNothing broken${found.length ? `, ${found.length} to look at` : ''}. Now look at it (tools/shot.mjs) and play it: this can't tell you if it is good.`);
+const bad = found.filter((f) => f.kind === 'FAIL').length, long = [...parts].sort((a, b) => b[1].to - b[1].from - a[1].to + a[1].from);
+say(`\nIt took ${clock(now())}: ${long.map(([n, p]) => `${n} ${clock(p.to - p.from)}${args.times ? ` (${p.cpu.toFixed(0)} s of the processor)` : ''}`).join(', ')}, side by side.`);
+say(bad ? `${bad} to fix, ${found.length - bad} to look at.` : `Nothing broken${found.length ? `, ${found.length} to look at` : ''}. Now look at it (tools/shot.mjs) and play it: this can't tell you if it is good.`);
 process.exit(bad ? 1 : 0);
 
 async function robots() {
-  const a = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) }), b = playOut(game, { seed: 'check', bot: 'able', seconds: Math.min(lasts, 60) });
-  if (a.match.hash() !== b.match.hash()) fail('Two plays with the same seed and the same robot end differently. Something in the rules is not seeded.');
-  // the page may be closed at any time: what was written down has to go on as if nothing had happened
-  for (const o of args.quick ? [{}] : [{}, ...(game.tries ?? [])]) {
-    let how; try { how = differs(game, { options: o, ends: args.quick ? 60 : 210 }) ?? (most > 1 ? differs(game, { options: o, seats: most, ends: 60 }) : null); } catch (e) { how = `The able robot's play breaks: ${e.message}`; }
-    if (how) { (game.keeps === false ? look : fail)(`A play saved in the middle doesn't go on the same. ${how}. Is something in the world not plain data (a class, a Map, one thing in two places, a variable outside it), or does a robot change the world by thinking?`); break; }
-  }
-  if (game.ghost) { const g = ghostOf(game, { seconds: Math.min(lasts, 120) }); if (g.astray !== null) fail(`A ghost goes astray after ${g.astray.toFixed(0)} s: the same seed and presses gave another play. Something outside the world changes it, or the rules read what isn't a press.`); else say(`ghost: ${clock(g.seconds)} of the late robot is ${g.letters} letters. A link holds ${clock(g.holds)} of that`); }
   // every play is handed out at once, to as many processes as this computer has cores, and read as it comes back
-  const all = playsOf(id), many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
-  const { practised, ...any } = ANY_BOTS, of = args.quick ? 3 : 8, helps = Object.values(game.actions).some((a) => a.touch?.auto), table = { ...bots, ...any };
-  const played = Object.keys(table).map((bot) => many(bot === 'late' ? of * 2 : of, (i) => ({ seed: `c${i}`, bot, score: true, news: bot === 'able' && !i })).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
-  const touched = helps ? many(3, { device: 'touch' }) : null, tries = game.tries ?? [], tried = tries.map((options) => many(3, { options, score: true })), slow = tries.map((options) => many(args.quick ? 2 : 5, { options, score: true, bot: 'late' }));
-  const crowd = most > 1 ? many(1, { seed: 's', seats: most }) : null, together = !!game.seats?.together, equal = most > 1 ? many(args.quick || together ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
+  const all = playsOf(id, { keep: { file: path.join(path.dirname(book), 'plays.bin'), stamp: await playStamp(dir, game), fresh: args.fresh } }), old = all.old, many = (n, o) => Promise.all(Array.from({ length: n }, (_, i) => all.play({ seed: `c${i}`, bot: 'able', seconds: lasts, ...(typeof o === 'function' ? o(i) : o) })));
+  begin('robots', old ? `nothing that they play by has changed since the last check, so ${old} plays needn't be played again` : `${bots.able ? 'able, late, masher and the rest play it over and over' : 'no able robot, so the plays that were kept by hand, and masher and leaner'}, and a play is saved and gone on with`);
+  const count = setInterval(() => { parts.get('robots').at = `${all.done} of ${all.asked} plays`; }, 500), ask = (what, o) => all.ask(what, o).catch((e) => ({ broke: e }));
+  try { await theirPlays(all, many, ask); } finally { clearInterval(count); finish('robots', all.ms / 1000); all.close(); }
+}
+
+/** What the robots and the plays kept by hand find out. `top` is whoever can play it: the able robot, or somebody's own play where there is none. */
+async function theirPlays(all, many, ask) {
+  const { practised, late, ...any } = ANY_BOTS, { able } = bots, of = args.quick ? 3 : 8, tries = game.tries ?? [], helps = able && Object.values(game.actions).some((a) => a.touch?.auto), broke = (what, r) => r?.broke && (fail(`${what} breaks: ${r.broke.message.split('\n')[0]}`), true), nameless = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
+  // a play saved and gone on with is one long play, so it goes first, and what is read from it later
+  const goesOn = (able ? [{}, ...(args.quick ? [] : tries)] : [{}]).map((o) => ask('differs', { bot: player, options: o, seats: most, ends: args.quick ? 60 : 210 })), twice = ask('twice', { seed: 'check', bot: player, seconds: Math.min(lasts, 60) }), ghost = game.ghost && able ? ask('ghost', { seconds: Math.min(lasts, 120) }) : null;
+  const heard = tapes.map((word) => ask('tape', { word })), rules = tapes.length ? await rulesNow(game, dir) : null, there = [], hands = [];
+  for (const [i, word] of tapes.entries()) {
+    const r = await heard[i]; if (broke(`The play kept by hand as "${word}"`, r)) continue; const fresh = r.kept.rules === rules, line = lineOf(r, fresh);
+    if (line && fresh) fail(line); else if (line) (short(r) ? look : say)(line); if (r.kept.end && r.over) there.push(r); hands.push(`${word} ${r.over ? `${r.end.won === true ? 'won' : r.end.won === false ? 'lost' : 'over'} in` : 'not over in'} ${clock(r.seconds)}`);
+  }
+  if (hands.length) say(`by hand: ${hands.join('; ')}`);
+  if (!able && !there.length) fail(`There is no bots.able, and no play kept by hand reaches an end${tapes.length ? ' any more' : ''}. Play it to its end with tools/sit.mjs and keep that, or write a robot that can.`);
+  const top = able ? 'able' : 'by hand', table = able ? { ...bots, ...any, late } : { ...bots, ...any };
+  const played = Object.keys(table).map((bot) => many(of, (i) => ({ seed: `c${i}`, bot, score: true, news: bot === 'able' && !i })).then((rs) => { table[bot] = rs; const b2 = rs.find((r) => r.bad); if (b2) fail(`With the ${bot} robot a number breaks (NaN or endless) at ${b2.bad}.`); }));
+  if (!able) played.push(Promise.all(there.map((r, i) => all.play({ bot: `tape:${r.word}`, score: true, news: !i, seconds: r.seconds + 1 }))).then((rs) => { table[top] = rs; }));
+  const touched = helps ? many(3, { device: 'touch' }) : null, tried = able ? tries.map((options) => many(3, { options, score: true })) : [], slow = able ? tries.map((options) => many(args.quick ? 2 : 3, { options, score: true, bot: 'late' })) : [];
+  const crowd = most > 1 && able ? many(1, { seed: 's', seats: most }) : null, together = !!game.seats?.together, equal = most > 1 && able ? many(args.quick || together ? 8 : 24, (i) => ({ seed: `s${i}`, seats: most })) : null;
   for (const p of [touched, crowd, equal, ...tried, ...slow]) p?.catch(() => {});                  // one that breaks is told where it is waited for
+  const agree = await twice; if (!broke(able ? 'The able robot\'s play' : 'The play by hand', agree) && !agree) fail('Two plays with the same seed and the same robot end differently. Something in the rules is not seeded.');
+  // the page may be closed at any time: what was written down has to go on as if nothing had happened
+  for (const p of goesOn) { const r = await p, how = r?.broke ? `The able robot's play breaks: ${r.broke.message.split('\n')[0]}` : r; if (how) { (game.keeps === false ? look : fail)(`A play saved in the middle doesn't go on the same. ${how}. Is something in the world not plain data (a class, a Map, one thing in two places, a variable outside it), or does a robot change the world by thinking?`); break; } }
+  if (ghost) { const g = await ghost; if (broke('A ghost', g)); else if (g.astray !== null) fail(`A ghost goes astray after ${g.astray.toFixed(0)} s: the same seed and presses gave another play. Something outside the world changes it, or the rules read what isn't a press.`); else say(`ghost: ${clock(g.seconds)} of the late robot is ${g.letters} letters. A link holds ${clock(g.holds)} of that`); }
   await Promise.all(played);
   const plays = Object.entries(table).filter(([n]) => n !== 'late').flatMap(([, rs]) => rs), ms = plays.reduce((s, r) => s + r.ms, 0) / plays.reduce((s, r) => s + r.steps, 0);
   if (ms > 3) look(`One step of the rules takes ${ms.toFixed(1)} ms here. A phone has about 8 ms for everything.`);
-  const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => table[n].reduce((s, r) => s + r.score, 0) / table[n].length;
-  if (!over('able')) fail(`The able robot never reached an end in ${lasts} s. Can the game be finished? (game.lasts sets how long a play may take.)`);
-  if (table.able.some((r) => r.says) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
+  const won = (n) => table[n]?.filter((r) => r.won).length ?? 0, over = (n) => table[n]?.filter((r) => r.over).length ?? 0, score = (n) => (table[n]?.reduce((s, r) => s + r.score, 0) ?? 0) / (table[n]?.length || 1);
+  if (able && !over('able')) fail(`The able robot never reached an end in ${lasts} s. Can the game be finished? (game.lasts sets how long a play may take.)`);
+  if (able && table.able.some((r) => r.says) && !won('able')) fail('The able robot never wins. Either the game is too hard or the robot is too weak: find out which.');
   // losing: false in game.js says that nothing can be lost here, so getting to the end proves nothing
-  if (game.losing !== false) for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won('able') === 0 && score(n) > 0 && score(n) >= score('able') * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score('able').toFixed(1)} for the able one. The game has a hole.`);
+  if (game.losing !== false && table[top]?.length) for (const [n, does] of [['masher', 'hammers every button'], ['leaner', 'just holds everything down']]) if (won(n) > of / 4 || (won(top) === 0 && score(n) > 0 && score(n) >= score(top) * 0.8)) fail(`A robot that ${does} wins ${won(n)} of ${of} and scores ${score(n).toFixed(1)}, against ${score(top).toFixed(1)} for the ${able ? 'able one' : 'play by hand'}. The game has a hole.`);
   if (helps && over('able') && !(await touched).some((r) => r.over)) fail('Played as a phone plays it, with the touch help, the able robot never reaches an end. Do the rules act on seat.auto(name)?');
-  for (const [i, o] of tries.entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
+  if (able) for (const [i, o] of tries.entries()) { const r = await tried[i], b2 = r.find((x) => x.bad), how = JSON.stringify(o); if (b2) fail(`Started with ${how}, a number breaks at ${b2.bad}.`); else if (!r.some((x) => x.over)) fail(`Started with ${how}, the able robot never reaches an end.`); }
+  else if (there.length) {
+    const left = tries.filter((o) => !there.some((r) => Object.entries(o).every(([k, v]) => JSON.stringify(r.kept.options[k]) === JSON.stringify(v))));
+    look(`Without bots.able nobody knows how other seeds and slower hands do${left.length ? `, and nobody has played ${left.map(nameless).join('; ')} to an end` : ''}${most > 1 && !there.some((r) => r.kept.seats > 1) ? `, nor the game with ${most} players` : ''}. That is fine where every play is the same.`);
+  }
   if (bots.idle) { if (won('idle')) fail(`Doing nothing wins ${won('idle')} of ${of} plays.`); } else look('No bots.idle: nobody checked that doing nothing loses.');
-  if (bots.without) {
-    const a1 = score('able'), w1 = score('without');
+  if (bots.without && table[top]?.length) {
+    const a1 = score(top), w1 = score('without');
     if (!(a1 > w1)) fail(`A robot that ignores the main idea does as well as one that uses it (${w1.toFixed(2)} against ${a1.toFixed(2)}).`);
   }
   say(`robots: ${Object.keys(table).map((n) => `${n} ${won(n)}/${table[n].length} won, ${over(n)}/${table[n].length} ended`).join('; ')}; ${ms.toFixed(2)} ms a step`);
-  const tale = table.able?.[0]; if (tale?.news) {
-    say(newsLine(tale.news, tale.seconds)); const [a, b] = longestDull(tale.news, tale.seconds), all = [tale, ...(await Promise.all(tried)).map((rs) => rs[0])].reduce((s, r) => s + r.seconds, 0);
-    say(`the able robot is through all of it in ${clock(all)}. A person takes two or three times that. Is it as long as the ask said?`);
+  const tale = table[top]?.[0]; if (tale?.news) {
+    say(newsLine(tale.news, tale.seconds)); const [a, b] = longestDull(tale.news, tale.seconds), sum = [tale, ...(await Promise.all(tried)).map((rs) => rs[0])].reduce((s, r) => s + r.seconds, 0);
+    say(able ? `the able robot is through all of it in ${clock(sum)}. A person takes two or three times that. Is it as long as the ask said?` : `the play by hand is through it in ${clock(sum)}. Is it as long as the ask said?`);
     if (b - a > 45 && b - a > tale.seconds * 0.2) look(`Nothing new happens from ${clock(a)} to ${clock(b)}: no event, foe, piece or place that wasn't there before. Players stop where a game stops surprising them.`);
   }
-  if (game.heap?.things?.length) { const h = await tryHeap(game, all, { seconds: 45, piles: args.quick ? 8 : 24, seeds: args.quick ? 1 : 2 });
+  if (game.heap?.things?.length) { const h = await tryHeap(game, all, { bot: player, seconds: 45, piles: args.quick ? 8 : 24, seeds: args.quick ? 1 : 2 });
     for (const b of h.broke) fail(`With ${b.things.join(' + ')} in play a number breaks at ${b.bad}.`); if (h.slow > 4) look(`With many things piled up one step of the rules takes ${h.slow.toFixed(1)} ms here.`);
     if (h.duds.length) look(`In 45 seconds of play these change nothing: ${h.duds.join(', ')}.`); say(`heap: ${game.heap.things.length} things, ${h.duds.length} of them change nothing in 45 s, ${h.piles} piles tried, ${h.broke.length} broke`); }
-  if (over('able')) await slowHands([{}, ...tries], [table.able, ...await Promise.all(tried)], [table.late, ...await Promise.all(slow)], many);
-  if (most > 1) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
+  if (able && over('able')) {
+    // A few plays with a new player's hands tell a start that is plainly fine, and eight one that is plainly a wall. In between it takes more
+    const more = async (a, l, options, from) => {
+      const says = a.some((r) => r.says), wins = (rs) => rs.filter((r) => (says ? r.won : r.over)).length / rs.length, mean = (rs, k) => rs.reduce((s, r) => s + r[k], 0) / rs.length;
+      const share = wins(l) / (wins(a) || 1), slower = says ? mean(l, 'seconds') / mean(a, 'seconds') : mean(a, 'score') / Math.max(mean(l, 'score'), 0.01);
+      return args.quick || (share >= 0.9 && slower < 1.4) || (l.length >= 8 && (share < 0.2 || slower > 3.5)) ? l : [...l, ...await many(from, (i) => ({ seed: `c${i + l.length}`, bot: 'late', score: true, options }))];
+    };
+    const good = [table.able, ...await Promise.all(tried)], first = [table.late, ...await Promise.all(slow)];
+    await slowHands([{}, ...tries], good, await Promise.all(first.map((l, i) => more(good[i], l, i ? tries[i - 1] : undefined, i ? 2 : of))), many);
+  }
+  if (crowd) { const [r] = await crowd; if (r.bad) fail(`With ${most} players a number breaks at ${r.bad}.`);
     const by = {}, rs = await equal; let games = 0; for (const { winner: w } of rs) if (w != null) { by[w] = (by[w] ?? 0) + 1; games++; }
     if (together) { say(`${most} together: ${rs.filter((x) => x.won).length} of ${rs.length} won, ${rs.filter((x) => x.over).length} ended`); if (over('able') && !rs.some((x) => x.over)) fail(`With ${most} players together no play reaches an end.`); }
     else if (!games) look(`With ${most} players no play says who won. Give end() a winner: the seat's number, from 0. Or say seats: { together: true } if they play together.`); else { say(`${most} equal robots: wins by seat ${Array.from({ length: most }, (_, i) => by[i] ?? 0).join(', ')} of ${games}`); const top = Math.max(...Object.values(by)); if (games >= 20 && top > games * (1 / most + 0.3)) look(`One seat wins ${top} of ${games} plays between equal robots. Is its starting place better?`); } }
-  all.close();
 }
 
 /** How a new player's hands do beside perfect ones, start by start: `late` against `able`. A level can be fine for the one and a wall for the other. */
@@ -143,7 +191,7 @@ async function slowHands(starts, able, late, many) {
 /** 3D only: opened as a player opens it, what does the first minute still have to build? See lib/late.mjs. */
 async function midPlay() {
   const broke = (e) => fail(`Opened as a player opens it, with a rehearsal behind the loading screen, it breaks: ${e?.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`);
-  const r = await lateBuilds(id, { seconds: Math.min(args.quick ? 60 : 90, +(game.lasts ?? 180)) }).catch(broke); if (!r) return;
+  const r = await lateBuilds(id, { bot: playerOf(game), seconds: Math.min(args.quick ? 60 : 90, +(game.lasts ?? 180)) }).catch(broke); if (!r) return;
   const { built, play, seconds, errors } = r, secs = Math.floor(seconds); errors.slice(0, 2).forEach(broke);
   // a pipeline is what holds a card up. Shaders that are only written again cost some milliseconds: at the start of a play nobody sees that
   const late = play.filter((x) => x.pipeline), text = play.filter((x) => !x.pipeline && x.t > 0.5), told = (l) => { const by = new Map(); for (const x of l) if (!by.has(x.what)) by.set(x.what, x.t); for (const w of [...by.keys()]) by.delete(`the shadow of ${w}`); return `${[...by].slice(0, 5).map(([w, t]) => `${t.toFixed(1)} s ${w}`).join('; ')}${by.size > 5 ? `; and ${by.size - 5} more` : ''}`; };
@@ -159,6 +207,10 @@ async function onePlace(at) {
   // graphics card isn't asked. Now and then it is, since a fault in a shape, a material or a shader shows only then, but on a small canvas.
   if (app.stage.kind === 'three') { const { size, renderer } = app.stage; app.stage.size = function (...a) { size.apply(this, a); renderer.setPixelRatio(0.25); }; renderer.setPixelRatio(0.25); }
   const aloud = () => { app.quiet = false; env.run(app, 1); app.quiet = true; };
+  still(app); share(app);   // a view that never got to its moment shows another one, and a show that writes into the world isn't seen in any play without a picture
+  env.console = { ...console, warn: (t) => { const [, v, says] = String(t).match(/^View "(.*?)": (.*)/s) ?? []; if (!v) console.warn(t); else if (/^show\.js/.test(says)) look(`show.js changes the world while it draws: ${apart(...app.parted)?.replace(/ is .*/, '')}. Only the rules may, or a person's play goes another way than a robot's, and a kept one than it went.`, `view ${v}`); else look(t); } };
+  /** The world stands or the screen has settled: nobody looks at these frames, so they are a twentieth of a second long and nothing of them is painted. */
+  const wait = (frames, dt = 1 / 20) => { const { quiet } = app; app.quiet = app.blind = true; env.run(app, Math.ceil(frames / 60 / dt), dt); app.blind = false; app.quiet = quiet; };
   let count = 0; const myTurn = () => count++ % args.of === +args.turn;
   const errors = (where) => { if (app.errors.length) { for (const e of app.errors) if (/^Sound "/.test(e.message)) fail(`${e.message}. ${e.stack?.split('\n').find((l) => /games/.test(l))?.trim().replace(/file:\/\/\S*\/games/, 'games') ?? ''}`); const app0 = app.errors.filter((e) => !/^Sound "/.test(e.message)); app.errors.length = 0; app.errors.push(...app0); }
     if (app.errors.length) { fail(`${at}, ${where}: ${app.errors[0].stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ')}`); app.errors.length = 0; } };
@@ -168,7 +220,7 @@ async function onePlace(at) {
   const last = Object.keys(game.views ?? {}).length - 1, screens = ['title', 'play', 'pause', 'settings', 'controls', 'over', ...((game.seats?.most ?? 1) > 1 ? ['lobby'] : [])];
   const small = new Map();
   const seen = async (where, draw) => {
-    env.run(app, 1); await app.show?.settle?.(app); app.blind = true; env.run(app, 40); app.blind = false; if (draw) { aloud(); await new Promise((ok) => setTimeout(ok, 40)); } else env.run(app, 1); errors(where);   // the graphics card complains a moment later
+    env.run(app, 1); await app.show?.settle?.(app); wait(40); if (draw) { aloud(); await new Promise((ok) => setTimeout(ok, 40)); } else env.run(app, 1); errors(where);   // the graphics card complains a moment later
     const least = phone ? 12 : at === 'tv' ? 22 : 13, W = app.w, H = app.h, words = pane.log.filter((t) => t.alpha > 0.3 && t.full.trim());
     for (const t of words) {
       const q = `"${t.full.length > 40 ? t.full.slice(0, 40) + '…' : t.full}"`;
@@ -192,11 +244,13 @@ async function onePlace(at) {
       for (const t of words) if (t.full !== b.say && t.straight && Math.hypot(Math.max(t.x, Math.min(b.x, t.x + t.w)) - b.x, Math.max(t.y, Math.min(b.y, t.y + t.h)) - b.y) < b.r * 0.7 && !(Math.abs(t.x + t.w / 2 - b.x) < b.r && Math.abs(t.y + t.h / 2 - b.y) < b.r)) look(`${at}, ${where}: "${t.full.slice(0, 30)}" is under the "${b.name}" button.`);
     }
   };
-  for (const [i, v] of Object.keys(game.views ?? {}).entries()) { const draw = myTurn(); app.blind = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; if (draw && app.screen === 'play' && app.match) fs.writeSync(1, `\n@@${JSON.stringify(['ground', groundOf(await env.picture())])}\n`); }
+  // Each place begins with another view, so that they find each other's first runs done (share, below). The last one comes last: it stays, to be looked at
+  const list = Object.keys(game.views ?? {}).map((v, i) => [i, v, myTurn()]), from = Math.floor(last * +(args.start ?? 0)), turned = [...list.slice(from, last), ...list.slice(0, from), ...list.slice(last)]; let done = 0;
+  for (const [i, v, draw] of turned) { send(['at', `view ${++done} of ${list.length}`]); app.blind = !draw; app.coarse = !draw; try { await app.openView(v); } catch (e) { fail(`${at}, view ${v}: ${e.message}`); continue; } finally { app.blind = app.coarse = false; } app.held = true; await seen(`view ${v}`, draw || i === last); app.held = false; if (draw && app.screen === 'play' && app.match) fs.writeSync(1, `\n@@${JSON.stringify(['ground', groundOf(await env.picture())])}\n`); }
   const shown = await env.picture(); errors('a drawn picture'); const px = shown.getContext('2d').getImageData(0, 0, shown.width, shown.height).data; let lo = 255, hi = 0;
   for (let i = 0; i < px.length; i += 4 * 7) { const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; lo = Math.min(lo, l); hi = Math.max(hi, l); }
   if (hi - lo < 12) fail(`${at}: the picture is one flat colour. Nothing is being drawn, or there is no light.`);
-  await app.openView('loading'); app.held = true; await seen('the loading screen', myTurn()); app.held = false;
+  send(['at', 'the screens']); await app.openView('loading'); app.held = true; await seen('the loading screen', myTurn()); app.held = false;
   for (const s of screens) {
     if (s === 'play') continue;
     if (s === 'over' && Object.values(game.views ?? {}).some((v) => v.screen === 'over')) continue;   // a view shows it with a real result
@@ -208,10 +262,10 @@ async function onePlace(at) {
   if (small.size) { const all = [...small].sort((a, b) => a[1].size - b[1].size), least = phone ? 12 : at === 'tv' ? 22 : 13; look(`${at}: words are too small ${at === 'tv' ? 'to read across a room' : 'to read'}, under ${least} px: ${all.slice(0, 6).map(([q, s]) => `${q} ${s.size.toFixed(1)}`).join(', ')}${all.length > 6 ? ` and ${all.length - 6} more` : ''}.`, [...new Set(all.flatMap(([, s]) => s.where))]); }
   if (app.devices.shared) app.devices.share(false);
   const home = () => { app.quit(); app.keeper.drop(); app.go('title'); env.run(app, 2); };     // the title, with nothing kept
-  home(); if (game.keeps !== false) await goingOn();
+  send(['at', 'a kept play']); home(); if (game.keeps !== false) await goingOn();
   if (sends(dir)) { home(); const how = offersAsked(env, app); errors('the title of somebody who was sent a link'); if (how !== 'first') look(how === 'no' ? 'The game sends links, but its title never offers what one asks for: if (app.asked), a choice that calls app.play(app.asked).' : "The title offers the challenge from a link, but not first: somebody who opened it came for that. ui.begin('title', { first: app.asked ? 'asked' : 'play' })."); }
   // 2. from the title to play and back with this device only
-  home();
+  send(['at', 'pressing everything']); home();
   // two players: each controller reaches its own seat and no other
   if (at === 'tv' && (game.seats?.most ?? 1) > 1) {
     app.lobby(); env.run(app, 2); env.pad(1).set(0); env.run(app, 1); env.pad(1).set(0, 0); env.run(app, 3); errors('a second player joining');
@@ -271,29 +325,31 @@ async function onePlace(at) {
     if (app.screen !== 'pause') fail(`${at}: the game can't be paused.`);
   }
   // 4. the demo loop
-  if (at === 'tv' && game.clips) { app.quit(); for (const c of Object.keys(game.clips)) { app.startDemo(c, () => {}); for (let left = args.quick ? 60 : Math.ceil(Math.min(game.clips[c].seconds ?? 8, 20) * 60) + 2; left > 0; left -= 240) { aloud(); env.run(app, Math.min(left, 240) - 1); } errors(`clip ${c}`); } if (app.match && badNumber(app.match.world)) fail(`A clip breaks a number at ${badNumber(app.match.world)}.`); }
+  if (at === 'tv' && game.clips) { send(['at', 'the clips']); app.quit(); for (const c of Object.keys(game.clips)) { app.startDemo(c, () => {}); for (let left = args.quick ? 60 : Math.ceil(Math.min(game.clips[c].seconds ?? 8, 20) * 60) + 2; left > 0; left -= 240) { aloud(); env.run(app, Math.ceil((Math.min(left, 240) - 1) / 3), 1 / 20); } errors(`clip ${c}`); } if (app.match && badNumber(app.match.world)) fail(`A clip breaks a number at ${badNumber(app.match.world)}.`); }
   if (app.plain.size) { const own = [...app.plain].filter((s) => s !== 'cannot'); if (own.length) look(`Still the base's grey stand-ins: ${own.join(', ')}. The game isn't finished until it draws its own.`); }
   if (!pane.font) look("pane.font isn't set: the words are in the browser's own typeface.");
   /** A play left in the middle: the title offers it, first, and it is taken up again without a fault. */
   async function goingOn() {
-    const ids = () => app.ui.items.filter((i) => !i.off && !i.dial && !i.away).map((i) => i.id), without = ids(), leave = (seats) => { app.play({ seed: 1, seats }); app.blind = true; env.run(app, 90); app.blind = false; if (app.match?.result) return false; app.quit(); env.run(app, 3); errors('leaving a play in the middle'); return true; };
+    const ids = () => app.ui.items.filter((i) => !i.off && !i.dial && !i.away).map((i) => i.id), without = ids(), leave = (seats) => { app.play({ seed: 1, seats }); wait(90); if (app.match?.result) return false; app.quit(); env.run(app, 3); errors('leaving a play in the middle'); return true; };
     if (!leave(1)) return;                                 // over in a second and a half: there is no middle
     if (!app.kept) { fail("A play that is left in the middle can't be kept: its world can't be written down as JSON, is over a million letters long, or breaks when it goes on. Or say keeps: false."); return; }
     if (game.screens?.title) {
       // picks each thing on the title, with nothing behind it, and sees what that asks for. A game's own view of it is a play that got somewhere
       const view = Object.values(game.views ?? {}).find((v) => v.kept); if (view) { app.keeper.show(view.kept); app.go('title'); env.run(app, 3); }
       const first = app.ui.focus, seat = app.devices.seats[0]; let asked = null; for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) app[k] = () => { asked ??= k; return true; };
-      const picks = (id) => { asked = null; if (app.screen !== 'title') app.go('title'); env.run(app, 3); app.ui.focus = id; seat.set('do:menu.ok', 1, null, true); env.run(app); seat.set('do:menu.ok', 0, null, true); app.blind = true; env.run(app, 45); app.blind = false; return asked; };
+      const picks = (id) => { asked = null; if (app.screen !== 'title') app.go('title'); env.run(app, 3); app.ui.focus = id; seat.set('do:menu.ok', 1, null, true); env.run(app); seat.set('do:menu.ok', 0, null, true); wait(45); return asked; };
       const now = ids(), by = picks(first), offered = by === 'goOn' || now.some((id) => !without.includes(id)) || now.some((id) => picks(id) === 'goOn');
       for (const k of ['goOn', 'play', 'lobby', 'fullscreen']) delete app[k]; app.keeper.shown = null; app.go('title'); env.run(app, 2); errors('the title with a play kept');
       if (!offered) look("The game's own title never offers the play that was kept, so it is lost to the player: if (app.kept), a choice that calls app.goOn(). Or say keeps: false where a play is too short for it.");
       else if (by === 'play') look(`The title offers the kept play, but its first choice is "${first}", which starts a new one and loses it. ui.begin('title', { first: app.kept ? 'goon' : 'play' }).`);
       if (!view) look("No view shows the title with a play kept, so nobody has looked at it: kept: { screen: 'title', kept: { seconds: 60, bot: 'able' } }.");
     }
-    // the numbers on the screen come from the world, so they are the same in a play that is taken up again. If one isn't, the show counted events
-    if (+args.turn < 1) for (const [name, v] of Object.entries(game.views ?? {}).filter(([, q]) => q.bot && (q.screen ?? 'play') === 'play' && q.seconds > 10).slice(0, args.quick ? 2 : 6)) {
-      const numbers = () => { app.held = true; app.blind = true; env.run(app, 90); app.blind = false; env.run(app, 1); app.held = false; return pane.log.filter((t) => t.alpha > 0.5 && /\d/.test(t.full)).map((t) => t.full); };
-      await app.openView(name); if (app.match?.result) continue; const was = numbers(); app.keeper.show(v); if (!app.goOn({ paused: false })) continue; const now = numbers(), lost = was.filter((t) => !now.includes(t)), odd = now.filter((t) => !was.includes(t)); errors(`view ${name}, taken up again`);
+    // the numbers on the screen come from the world, so they are the same in a play that is taken up again. If one isn't, the show counted events.
+    // The places share these views out among themselves. On a phone a line may be left out to make room, so the phones have none unless there is nothing else
+    const all = String(args.all ?? at).split(','), far = all.filter((p) => PLACES[p].device !== 'touch'), those = far.length ? far : all, again = Object.entries(game.views ?? {}).filter(([, q]) => q.bot && (q.screen ?? 'play') === 'play' && (q.seconds ?? keptOf(game, q.bot)?.seconds ?? 0) > 10).slice(0, args.quick ? 2 : 6).filter((_, i) => i % those.length === those.indexOf(at));
+    for (const [name, v] of again) {
+      const numbers = () => { app.held = true; wait(90, 1 / 60); env.run(app, 1); app.held = false; return pane.log.filter((t) => t.alpha > 0.5 && /\d/.test(t.full)).map((t) => t.full); };
+      await app.openView(name); if (app.match?.result) continue; const was = numbers(); app.keeper.show(v, app.match); if (!app.goOn({ paused: false })) continue; const now = numbers(), lost = was.filter((t) => !now.includes(t)), odd = now.filter((t) => !was.includes(t)); errors(`view ${name}, taken up again`);
       if (lost.length && odd.length) look(`Taken up again, the play in view ${name} says ${odd.slice(0, 3).map((t) => `"${t}"`).join(', ')} where it said ${lost.slice(0, 3).map((t) => `"${t}"`).join(', ')}. show.begin(world) has to find in the world what it otherwise counts from events: node tools/shot.mjs ${id} ${name} --again.`);
     }
     app.keeper.shown = null; home(); if (!leave(1)) return;
@@ -306,11 +362,26 @@ async function onePlace(at) {
   await eyesOn(at, env, app, born).catch((e) => fail(`${at}, while robots play in the player's seat: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ') ?? e}`));
 }
 
+/** Quiet frames are measured and not painted: the two canvases that a screen is made of forget how to paint while nobody looks, and know it again after. What a game paints on canvases of its own it paints, for it may keep that. */
+function still(app) {
+  const none = () => {}, forgets = ['fill', 'stroke', 'fillRect', 'strokeRect', 'clearRect', 'fillText', 'strokeText'], { drawImage } = Object.getPrototypeOf(app.pane.ctx), set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(app), 'quiet').set, both = [app.pane.ctx, app.stage.ctx].filter(Boolean);
+  Object.defineProperty(app, 'quiet', { get: () => app.hush, set(on) { set.call(app, on); for (const c of both) { for (const k of forgets) if (on) c[k] = none; else delete c[k]; if (on) c.drawImage = function (i, ...a) { if (!(i?.width > 0 && i.height > 0 && a.length > 1)) drawImage.call(this, i, ...a); }; else delete c.drawImage; } } });
+  app.quiet = app.hush;
+}
+/** A view is played twice, and the first time only the rules and the robots have a part in it (App.playTo): the same in every place. So whoever comes first leaves it for the others. */
+function share(app) {
+  if (!args.runs) return; const file = (key) => path.join(args.runs, createHash('sha1').update(key).digest('hex'));
+  app.runs = (key, make) => {
+    const f = file(key); if (fs.existsSync(f)) { const { did, ...more } = v8.deserialize(fs.readFileSync(f)); return { ...more, did: did.map((all) => all.map((d) => new Intent(d))) }; }
+    const run = make(); fs.writeFileSync(`${f}-${process.pid}`, v8.serialize({ ...run, did: run.did.map((all) => all.map((it) => it.data)) })); fs.renameSync(`${f}-${process.pid}`, f); return run;
+  };
+}
+
 /** Robots play once more, in the player's own seat and with nothing painted: does the picture keep them in it, and what lies over them? See lib/eyes.mjs. */
 async function eyesOn(at, env, app, options) {
-  const turn = ['laptop', 'phone-up', 'tv'].indexOf(at); if (turn < 0 || !game.bots?.able) return;
+  const turn = ['laptop', 'phone-up', 'tv'].indexOf(at), player = playerOf(game); if (turn < 0 || !player) return; send(['at', "robots in the player's seat"]);
   // Each screen has a seed of its own, so all of them together play three. When it has to be quick, late stands for able too: it is able, with a person's hands
-  const seen = ['able', 'late', 'clumsy'].filter((bot) => (bot === 'late' || game.bots[bot]) && !(args.quick && bot === 'able')), r = watch(env, app, { plays: seen.map((bot) => ({ bot, seed: turn + 1 })), seconds: args.quick ? 30 : 40, options });
+  const seen = player !== 'able' ? [player] : ['able', 'late', 'clumsy'].filter((bot) => (bot === 'late' || game.bots[bot]) && !(args.quick && bot === 'able')), r = watch(env, app, { plays: seen.map((bot) => ({ bot, seed: turn + 1 })), seconds: args.quick ? 30 : 40, options });
   if (!r.hero) { if (r.like) look(`show.js has no hero(), so nobody watches whether the picture loses the player. world.${r.like} plainly is one: return hero: () => (${game.stage === 'three' ? '{ x, y, z }), its place in the world' : '{ x, y }), its place on the screen in CSS pixels'}. (Seen through its own eyes, it needs none.)`); else tell('say', 'eyes: show.js has no hero(), so nobody watched whether the picture keeps the player in it.'); return; }
   for (const { bot, seed, e } of r.errors) fail(`${at}, ${bot} plays seed ${seed}: ${e.stack?.split('\n').slice(0, 3).map((l) => l.trim().replace(/file:\/\/\S*\/(games|base)/, '$1')).join(' ')}`);
   if (!r.of) { if (!r.errors.length) look('hero() in show.js never says where the player is while robots play.'); return; }

@@ -8,7 +8,7 @@
 //   - a try. Before a title may offer it, the play goes on for half a second in secret, without a picture. If that throws,
 //     or leaves a number that isn't one, the play is dropped too. This also catches what is broken or half written.
 
-import { Match, badNumber, copyOf, hashOf, rivalsFor } from './match.js';
+import { Match, badNumber, copyOf, hashOf, rivalsFor, startOf, keptOf } from './match.js';
 import { Intent } from './input/seat.js';
 
 const NAME = 'play', FORM = 1;                             // FORM goes up when what is written down here changes its shape
@@ -76,14 +76,19 @@ export class Keeper {
   /**
    * For a view: what the title looks like with a play kept, { seconds, bot, seed, options, until, later, set }, played by robots. Only to look at:
    * what a person left stays where it is, out of the picture, and is back when a play begins. Null shows a title with nothing kept.
+   * `match`: that view's play, for whoever has just seen it through.
    */
-  show(view) {
+  show(view, match = null) {
     this.shown = { about: null, text: null }; if (!view) return; this.fresh = true;
-    const { app } = this, m = new Match(app.game, app.clipSetup(view)); view.set?.(m.world, m.ctx);
-    const robots = app.allRobots(m, view.bot ?? 'able', view.seed), go = (seconds, until) => { for (let left = Math.round(seconds / m.ctx.dt); left > 0 && !m.result; left--) { m.step(robots.map((r) => r.intent(m))); if (until?.(m.world)) break; } };
-    go(view.seconds ?? 60, view.until); go(view.later ?? 0);
-    const when = Date.now(), begun = { seed: m.seed, options: view.options ?? {}, seats: m.people };
+    const { app } = this, m = match ?? new Match(app.game, app.clipSetup(view)); if (!match) this.playTo(m, view);
+    const when = Date.now(), begun = { seed: m.seed, options: startOf(app.game, view).options ?? {}, seats: m.people };
     this.shown = { about: this.tell(m, when), text: write({ v: FORM, data: { stamp: this.stamp, when, begun, play: m.plain(), offers: [] } }) };
+  }
+  /** To the moment that this view names. */
+  playTo(m, view) {
+    const { app } = this; startOf(app.game, view).set?.(m.world, m.ctx);
+    const robots = app.allRobots(m, view.bot ?? 'able', m.seed), go = (seconds, until) => { for (let left = Math.round(seconds / m.ctx.dt); left > 0 && !m.result; left--) { m.step(robots.map((r) => r.intent(m))); if (until?.(m.world)) break; } };
+    go(view.seconds ?? keptOf(app.game, view.bot)?.seconds ?? 60, view.until); go(view.later ?? 0);
   }
 }
 

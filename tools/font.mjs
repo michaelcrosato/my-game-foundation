@@ -22,7 +22,9 @@ else {
   const files = path.join(tmp, 'package/files'), set = args.set ?? 'latin', all = fs.readdirSync(files).filter((f) => f.endsWith('.woff2') && f.includes(`-${set}-`));
   const one = `${slug}-${set}-${weight}-normal.woff2`; if (!all.includes(one)) stop(`No ${weight} in ${set}. There are: ${all.map((f) => f.replace(`${slug}-${set}-`, '').replace('.woff2', '')).join(', ')}`);
   file = path.join(files, one); licence = path.join(tmp, 'package/LICENSE');
-  name ??= JSON.parse(fs.readFileSync(path.join(tmp, 'package/metadata.json'), 'utf8')).family ?? slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+  // some packages have no metadata.json. Their style sheets name the face too, and the name asked for is close enough at last
+  const within = (f) => { try { return fs.readFileSync(path.join(tmp, 'package', f), 'utf8'); } catch { return ''; } }, facts = within('metadata.json');
+  name ??= (facts && JSON.parse(facts).family) || [`${weight}.css`, `${set}-${weight}.css`, 'index.css'].map((f) => within(f).match(/font-family:\s*['"]([^'"]+)['"]/)?.[1]).find(Boolean) || slug.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
 const bytes = fs.readFileSync(file), to = path.join(dir, `${slug}-${weight}.js`), kind = path.extname(file).slice(1);
 fs.mkdirSync(dir, { recursive: true });

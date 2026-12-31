@@ -1,7 +1,7 @@
 // What a press does, measured. Two copies of one world go on from the same moment with the same dice. In one of them the
 // player presses, in the other they don't, and everybody's other hands do exactly the same in both. So whatever is
 // different between the two, number by number, the press did. It works for any game and needs to know nothing about it.
-import { Match, Robot, mindOf, rivalsFor } from '../../base/match.js';
+import { Match, Robot, mindOf, rivalsFor, startOf, keptOf } from '../../base/match.js';
 import { Intent, Seat } from '../../base/input/seat.js';
 import { readActions } from '../../base/input/actions.js';
 
@@ -35,9 +35,9 @@ const reach = (world, path) => { let v = world; for (const k of path.match(/[^.[
 
 /** Ordinary moments: a robot plays, and the play is kept as it was every so often. Also what every number is like in ordinary play. */
 export function momentsOf(game, { bot, seeds = 3, each = 4, options = {}, numbers = null, seconds = 60 }) {
-  const moments = [], kept = [], ends = Math.min(seconds, game.lasts ?? seconds);
-  for (let seed = 1; seed <= seeds; seed++) {
-    const match = new Match(game, { seed, options, numbers }), robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, bot), i, seed)), saves = [];
+  const moments = [], kept = [], ends = Math.min(seconds, game.lasts ?? seconds); if (keptOf(game, bot)) { each *= seeds; seeds = 1; }      // a play kept by hand has one seed: its own
+  for (let n = 1; n <= seeds; n++) {
+    const start = startOf(game, { bot, seed: n, options, numbers }), { seed } = start, match = new Match(game, start); start.set?.(match.world, match.ctx); const robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, bot), i, seed)), saves = [];
     for (let i = 0; i * match.ctx.dt < ends && !match.result; i++) { if (i % Math.round(0.75 / match.ctx.dt) === 0) saves.push({ seed, t: match.ctx.t, saved: match.save() }); match.step(robots.map((r) => r.intent(match))); }
     kept.push(...saves.map((s) => s.saved.world));
     const room = saves.filter((s) => s.t + LEAD + LONG + AFTER < match.ctx.t);     // a moment with the end of the play in it is not an ordinary one

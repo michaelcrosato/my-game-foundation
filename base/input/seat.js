@@ -25,6 +25,15 @@ function round(x, y) {                                    // a stick's dead midd
 /** The actions that the game does by itself for a touch player: all with touch: { auto }, less those that have a button while touch help is off. */
 export const autosOf = (actions, helped) => Object.values(actions).filter((a) => a.touch?.auto && !(a.touch.size && !helped)).map((a) => a.name);
 
+/** The place on the view, 0 to 1, where the show has that place in the world, or the nearest to it that a hand can point at. Null when the view shows no place at all. */
+export function spotOf(project, at, from = { x: 0.5, y: 0.5 }) {
+  const keys = Object.keys(at).filter((k) => typeof at[k] === 'number'), best = { x: from.x, y: from.y, off: Infinity };
+  const go = (u, v) => { const x = Math.min(1, Math.max(0, u)), y = Math.min(1, Math.max(0, v)), p = project(x, y); let off = p ? 0 : Infinity; if (p) for (const k of keys) off += (p[k] - at[k]) ** 2; if (off < best.off) Object.assign(best, { x, y, off }); };
+  go(from.x, from.y); if (best.off < 1e-9) return best; for (let i = 0; i < 49; i++) go((i % 7) / 6, Math.floor(i / 7) / 6);
+  for (let r = 1 / 12, n = 0; r > 1 / 8192 && n < 80; n++) { const { x, y, off } = best; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) go(x + a * r, y + b * r); if (best.off === off) r /= 2; }
+  return best.off < Infinity ? best : null;
+}
+
 /** What one player wants during one step. Plain data inside, so it can be recorded, sent and played back: tape.js. */
 export class Intent {
   constructor(data = {}) { this.data = { b: {}, s: {}, l: {}, a: {}, p: {}, d: 'keys', h: 0, ...data }; }
@@ -68,6 +77,7 @@ export class Seat {
     this.reset();
     /** Set by the show: turns a place on the view (0 to 1) into a place in the world, for the mouse's aim. */
     this.project = null;
+    this.glass = null;                                    // for a robot that sits in for a player: () => that player's project, by which it finds the places it names
     this.offers = new Map();                              // touch buttons that only show while there is something to do
     this.onDevice = null;
     this.rumbler = null;
@@ -77,7 +87,7 @@ export class Seat {
     this.axesMuted = false;
     this.turn = { mouse: [0, 0], drag: [0, 0], made: [0, 0] };
     this.pointer = { x: 0.5, y: 0.5 }; this.pushed = new Map();
-    this.steps = new Map(); this.menus = new Map(); this.wants = {};
+    this.steps = new Map(); this.menus = new Map(); this.wants = {}; this.placed = null;
   }
 
   // ---- what the devices report ----
@@ -207,7 +217,10 @@ export class Seat {
           this.pointer.x = Math.min(1, Math.max(0, this.pointer.x + sx * go));
           this.pointer.y = Math.min(1, Math.max(0, this.pointer.y + sy * go * (this.shape ?? 1.6)));
         }
-        const at = this.project ? this.project(this.pointer.x, this.pointer.y) : null;
+        // a robot may name a place in the world. Where there is a picture, the pointer goes to where that is on it, as a person's would, on any screen
+        const project = this.project ?? (this.placed ? this.glass?.() : null), spot = this.placed && project ? spotOf(project, this.placed, this.pointer) : null;
+        if (spot) { this.pointer.x = spot.x; this.pointer.y = spot.y; }
+        const at = this.placed && !spot ? { ...this.placed } : project ? project(this.pointer.x, this.pointer.y) : null;
         D.p[name] = at ? [this.pointer.x, this.pointer.y, at] : [this.pointer.x, this.pointer.y];
       }
     }
@@ -276,13 +289,13 @@ export class Seat {
   }
 
   // ---- bots, tests and the outside door: they press the same actions a player does ----
-  /** { move: [x, y], fire: 1, look: [dx, dy], aim: { x, y } } for the next step. A missing button is let go. */
+  /** { move: [x, y], fire: 1, look: [dx, dy], aim: { x, y }, point: [0.5, 0.5] or { at: { x, z } } } for the next step. A missing button is let go. */
   want(wants = {}) {
     for (const act of Object.values(this.actions)) {
       const w = wants[act.name];
       if (act.kind === 'button') this.set(`do:${act.name}`, w ? (w === true ? 1 : w) : 0, null, true);
       else if (act.kind === 'look') { if (w) { this.turn.made[0] += w[0]; this.turn.made[1] += w[1]; } }
-      else if (act.kind === 'point') { if (w) { this.pointer.x = w[0]; this.pointer.y = w[1]; } }
+      else if (act.kind === 'point') { if (w) { this.placed = typeof w.at === 'object' ? w.at : null; if (!this.placed) { this.pointer.x = w[0] ?? w.x; this.pointer.y = w[1] ?? w.y; } } }
       else this.wants[act.name] = w ? (Array.isArray(w) ? w : [w.x, w.y]) : null;
     }
   }

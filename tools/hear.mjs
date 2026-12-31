@@ -8,7 +8,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { ROOT, loadGame, gameDir } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
-import { playOut } from '../base/match.js';
+import { playOut, playerOf } from '../base/match.js';
+import { tapeNews, wordsIn } from './lib/tapes.mjs';
 import { engine, listen, RATE, LEAD } from './lib/real-sound.mjs';
 import * as ears from './lib/ears.mjs';
 import { soundSheet, mixSheet, saveWav } from './lib/sound-sheet.mjs';
@@ -18,7 +19,7 @@ const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/hear.mjs <game> [--mix [clip | view | seconds]] [--seconds 40] [--bot able] [--quick]'); process.exit(1); }
 const { lib, why } = await engine();
 if (!lib) { console.log(`Nobody can listen here: ${why}`); process.exit(0); }
-const game = await loadGame(id), name = path.basename(gameDir(id)), out = path.join(ROOT, 'out', name), bot = args.bot ?? 'able';
+const game = await loadGame(id), name = path.basename(gameDir(id)), out = path.join(ROOT, 'out', name), bot = args.bot ?? playerOf(game) ?? 'able';
 const found = [], fail = (text) => found.push({ kind: 'FAIL', text }), look = (text) => found.push({ kind: 'LOOK', text }), flags = {}, mark = (n, word) => { (flags[n] ??= new Set()).add(word); };
 const s1 = (v) => (Math.abs(v) < 9.95 ? v.toFixed(1) : String(Math.round(v))), secs = (v) => (v < 0.1 ? `${Math.round(v * 1000)} ms` : `${v.toFixed(v < 10 ? 2 : 0)} s`), hz = (f) => (f < 995 ? `${Math.round(f)} Hz` : `${(f / 1000).toFixed(1)} kHz`), show = (f) => path.relative(process.cwd(), f);
 // These numbers were set on six games: each line it says was checked against the picture, and those that cried wolf were moved.
@@ -26,6 +27,7 @@ const LOST = -4;             // dB under what else is in its best band: from her
 const SAME = 3.5;            // dB between two sounds. One knock moved up a semitone is 2.6 away and two semitones 6.9; a hiss an octave up is 4.2, a knock and a hiss 17
 const apartBy = (a, b) => { const one = (p, q) => p.real.reduce((sum, x) => sum + Math.min(...q.real.map((y) => ears.unlike(x.m.cells, y.m.cells) + 2 * Math.abs(Math.log2(x.m.long / y.m.long)))), 0) / p.real.length; return Math.max(one(a, b), one(b, a)); };
 
+for (const l of await tapeNews(game, gameDir(id), wordsIn(args.mix ? [bot, game.views?.[args.mix] ?? game.clips?.[args.mix] ?? null].filter(Boolean) : [bot, ...Object.values(game.views ?? {})]))) console.log(l);
 if (args.mix) await mixed(); else await apart();
 found.sort((a, b) => a.kind.localeCompare(b.kind)); console.log('');
 for (const f of found) console.log(`${f.kind}  ${f.text}`);
@@ -119,7 +121,7 @@ function aboutWear(r, from, to) {
 
 // ---- all of it together ----
 async function mixed() {
-  const what = args.mix === true ? null : String(args.mix), view = game.views?.[what] ?? (game.clips?.[what] ? { ...game.clips[what], seconds: 0 } : ['title', 'over', 'pause'].includes(what) ? { screen: what, match: what !== 'title', bot, seconds: what === 'over' ? game.lasts ?? 180 : 3 } : null);
+  const what = args.mix === true ? null : String(args.mix), view = game.views?.[what] ?? (game.clips?.[what] ? { ...game.clips[what], seconds: game.clips[what].from ?? 0 } : ['title', 'over', 'pause'].includes(what) ? { screen: what, match: what !== 'title', bot, seconds: what === 'over' ? game.lasts ?? 180 : 3 } : null);
   if (what && !view && Number.isNaN(+what)) { console.error(`No clip or view called "${what}". There are: ${[...Object.keys(game.clips ?? {}), ...Object.keys(game.views ?? {})].join(', ')}`); process.exit(1); }
   const seconds = Math.max(2, Math.min(180, +(args.seconds ?? (!view && what ? what : 30)))), label = view ? what : 'a play from its start', r = await listen(lib, id, [{ name: label, view, seconds }], { bot: view ? undefined : bot, examples: 10 });
   weighAll(r); const n = Math.floor(seconds * 100), whole = ears.loudness([r.left, r.right], 0.4).slice(0, n), lift = 20 * Math.log10(r.settings.volume ** 2), line = (x) => ears.loudness([x, x], 0.4).slice(0, n).map((v) => v + lift), music = line(r.music), effects = line(r.effects), down = ears.squash(r.into, r.x);

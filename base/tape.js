@@ -7,12 +7,15 @@
 // The grid is finer than the devices are: a pad's stick has 128 places each way, here it has 250.
 //
 // What isn't pressed isn't on it: a world changed from outside, by a setting or in dev mode, makes a ghost that goes astray. The marks find that.
+//
+// A tape is also a robot that nobody had to write: a play that was played by hand (tools/sit.mjs keep) lies in games/<id>/tapes/ and stands
+// wherever a robot's name may, as 'tape:<word>'. Hands, below, plays it.
 
 import { Intent, autosOf } from './input/seat.js';
 import { Match, rivalsFor } from './match.js';
 
 const FORM = 1, PULL = 250, TURN = 20000, GLASS = 8192, PLACE = 4096;       // parts of a whole: a trigger's or stick's way, a radian, the picture's width, a unit of the world
-const MARK = 300;                                          // steps between two marks: what had happened by then, in one byte
+export const MARK = 300;                                        // steps between two marks: what had happened by then, in one byte
 const MOST = 60 * 60 * 20;                                 // steps. Nobody races a ghost for longer
 const DEVICES = ['keys', 'pad', 'touch'], R = Math.SQRT1_2, WAYS = [[0, 0], [1, 0], [R, R], [0, 1], [-R, R], [-1, 0], [-R, -R], [0, -1], [R, -R]];   // what keys can do with a stick, exactly: rules may tell a key by it
 
@@ -60,6 +63,8 @@ const KINDS = {
   /** Which device, and whether touch help is on: a track of its own. */
   hands: { rest: [0], put(o, gap, [c]) { o.u(gap * 6 + c); }, get(i) { const n = i.u(); return [(n - n % 6) / 6, [n % 6]]; } },
 };
+/** What one hand does at step t, from its lists. */
+const read = (h, t, dt) => { for (const l of h.lines) while (l.list[l.next]?.[0] === t) { l.now = l.list[l.next++][1]; l.known = true; } return h.intent(dt); };
 const differ = (a, b) => a.length !== b.length || a.some((v, i) => v !== b[i]);
 
 /** One seat as it is now, for whoever records and whoever plays back. */
@@ -87,6 +92,9 @@ class Hand {
     return it;
   }
 }
+
+/** The same hand at the start of its tape. */
+const fresh = (h, actions = h.actions) => { const n = new Hand(actions); n.lines.forEach((l, k) => { l.list = h.lines[k].list; l.next = 0; }); return n; };
 
 export class Tape {
   /** @param {object} actions as readActions() gives them @param {number} people */
@@ -132,7 +140,8 @@ export class Tape {
   /** To record on from here: everything as it was held when it stopped. `sum` isn't on the tape: whoever kept the play kept it. */
   goOn(sum) { this.sum = sum; for (const h of this.hands) for (const l of h.lines) { l.known = l.count > 0; l.now = l.kind === 'look' ? l.rest : l.kind === 'button' ? [l.was[0], 0] : l.was; } this.lift(); return this; }
 }
-const tally = (sum, events) => { for (const { name } of events) sum = (sum * 33 + name.length * 7 + name.charCodeAt(0) + name.charCodeAt(name.length - 1)) % 65521; return sum; };
+/** What had happened by then, as one number. */
+export const tally = (sum, events) => { for (const { name } of events) sum = (sum * 33 + name.length * 7 + name.charCodeAt(0) + name.charCodeAt(name.length - 1)) % 65521; return sum; };
 
 /**
  * A tape, played beside the running play: the same rules in a world of its own. A second step of the rules a step, and nothing else.
@@ -142,7 +151,7 @@ const tally = (sum, events) => { for (const { name } of events) sum = (sum * 33 
 export class Ghost {
   constructor(game, tape, { seed, options, numbers, own = true, actions }) {
     this.match = new Match(game, { seed, options, seats: tape.hands.length, numbers }); this.robots = rivalsFor(game, this.match, seed); this.tape = tape; this.own = own;
-    this.hands = tape.hands.map((h) => { const n = new Hand(actions ?? h.actions); n.lines.forEach((l, k) => { l.list = h.lines[k].list; l.next = 0; }); return n; }); this.lifts = 0; this.sum = 0; this.lost = false; this.events = [];
+    this.hands = tape.hands.map((h) => fresh(h, actions)); this.lifts = 0; this.sum = 0; this.lost = false; this.events = [];
   }
   get world() { return this.match.world; }
   get tick() { return this.match.tick; }
@@ -158,9 +167,28 @@ export class Ghost {
   }
   step() {
     const { match: m, tape } = this, t = m.tick; if (tape.lifts[this.lifts] === t) { this.lifts++; for (const h of this.hands) h.lift(); }
-    const seats = this.robots.map((r, i) => { if (r) return r.intent(m); const h = this.hands[i]; for (const l of h.lines) while (l.list[l.next]?.[0] === t) { l.now = l.list[l.next++][1]; l.known = true; } return h.intent(m.ctx.dt); });
+    const seats = this.robots.map((r, i) => (r ? r.intent(m) : read(this.hands[i], t, m.ctx.dt)));
     this.events = m.step(seats).slice(); this.sum = tally(this.sum, this.events);
     if (m.tick % MARK === 0 && tape.marks[m.tick / MARK - 1] !== this.sum % 256) this.lost = true;
     if (!this.open && !m.result !== (m.tick < tape.steps)) this.lost = true;   // it ended sooner than it did, or not at all
+  }
+}
+
+/** The actions a kept play knew, by name and kind. A game that has another button since can still read it: what is new was never pressed. */
+const known = (kept, now) => Object.fromEntries(Object.entries(kept.actions).map(([name, kind]) => [name, { name, kind, touch: now[name]?.touch }]));
+/** The tape of a kept play, for whoever wants its marks and its length. */
+export const tapeIn = (kept, actions, dt) => Tape.from(kept.tape, known(kept, actions), dt);
+/**
+ * One person's presses from a kept play, in a robot's place: whoever asks for step t gets what was pressed at step t, whatever the world looks like
+ * by now. After the last of them everything is let go. A play that was taken up again asks from the middle: then it reads up to there first.
+ */
+export class Hands {
+  constructor(kept, index, actions, dt) { this.tape = tapeIn(kept, actions, dt); this.index = index; this.dt = dt; this.rest(); }
+  rest() { const h = this.tape.hands[this.index]; this.hand = h ? fresh(h) : null; this.at = this.lifts = 0; }
+  intent({ tick }) { if (!this.hand) return new Intent(); if (tick < this.at) this.rest(); while (this.at < tick) this.next(); return this.next(); }
+  next() {
+    const { tape, hand } = this, t = this.at++; if (tape.lifts[this.lifts] === t) { this.lifts++; hand.lift(); }
+    if (t >= tape.steps) for (const l of hand.lines) if (l.kind !== 'hands' && l.kind !== 'point') l.now = l.rest;
+    return read(hand, t, this.dt);
   }
 }

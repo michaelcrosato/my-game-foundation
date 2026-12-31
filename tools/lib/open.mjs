@@ -6,7 +6,14 @@ import { makeRng } from '../../base/rng.js';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const gameDir = (id) => { const d = [path.join(ROOT, 'games', id), path.resolve(id)].find((p) => fs.existsSync(path.join(p, 'game.js'))); if (!d) { console.error(`No game at games/${id}/game.js`); process.exit(2); } return d; };
 export const allGames = () => fs.readdirSync(path.join(ROOT, 'games')).filter((d) => fs.existsSync(path.join(ROOT, 'games', d, 'game.js')));
-export const loadGame = async (id) => (await import(pathToFileURL(path.join(gameDir(id), 'game.js')).href)).default;
+/** The game as game.js has it, with the plays that were kept beside it (lib/tapes.mjs) in game.tapes. */
+export const loadGame = async (id) => { const dir = gameDir(id), game = (await import(pathToFileURL(path.join(dir, 'game.js')).href)).default; game.tapes ??= tapesOf(dir); return game; };
+/** { first: { seed, options, ... } } of a game's folder. One that can't be read says so and is left out. */
+export function tapesOf(dir) {
+  const from = path.join(dir, 'tapes'), out = {}; if (!fs.existsSync(from)) return out;
+  for (const f of fs.readdirSync(from).filter((x) => x.endsWith('.json')).sort()) try { out[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(from, f), 'utf8')); } catch (e) { console.error(`tapes/${f} can't be read: ${e.message}`); }
+  return out;
+}
 
 // The four places every game is looked at.
 export const PLACES = {

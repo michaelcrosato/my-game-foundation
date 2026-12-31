@@ -6,6 +6,7 @@
 // --squint puts each picture beside itself without colour or detail: what still stands out is what a player sees first. It also says how much of
 // the picture is one colour, and how loud the ground is: lib/ground.mjs.
 // --moment late/1/18 needs no view: the late robot in the player's own seat, seed 1, 18 seconds in, as the check says where it lost sight of the player.
+// A play that was kept by hand (tools/sit.mjs keep) works as a view too: tape:first shows where it ends, and --moment tape:first/1/18 it 18 seconds in.
 // Every screen works as a view without being named in game.js: title, settings, controls, play, pause, over, lobby, loading and the game's own.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,12 +16,14 @@ import { sheetOf } from './lib/sheet.mjs';
 import { readArgs } from './lib/args.mjs';
 import { groundOf, groundLine } from './lib/ground.mjs';
 import { playAs, runFor } from './lib/eyes.mjs';
+import { tapeNews, wordsIn } from './lib/tapes.mjs';
 import { loadImage, createCanvas } from '@napi-rs/canvas';
 import fs from 'node:fs';
 const args = readArgs(), id = args._[0], TOLD = 3;           // TOLD: a place that ends with this has said what went wrong and took the rest
 if (!id) { console.log('node tools/shot.mjs <game> [view ...] [--at tv,laptop,phone-up,phone-side] [--big] [--film 1.5]'); process.exit(1); }
 const name = path.basename(gameDir(id)), out = path.join(ROOT, 'out', name), places = String(args.at ?? 'tv,laptop,phone-up,phone-side').split(',');
 if (!args.child) {
+  { const game = await loadGame(id), asked = args._.slice(1); for (const l of await tapeNews(game, gameDir(id), wordsIn(args.moment ? [String(args.moment)] : asked.length ? asked.map((v) => game.views?.[v] ?? v) : Object.values(game.views ?? {})))) console.log(l); }
   // each place gets a process of its own, side by side: a page is one size, and one crash costs one place
   const { spawn } = await import('node:child_process'), { rmSync } = fs;
   const runs = await Promise.all(places.map((at) => new Promise((ok) => {
@@ -38,14 +41,14 @@ if (!args.child) {
   if (!args.big) for (const p of all) rmSync(p.file, { force: true }); else console.log(`single pictures: ${path.relative(process.cwd(), path.join(out, 'one'))}/`);
   process.exit(runs.some((r) => r.code || r.signal) ? 1 : 0);
 }
-const at = places[0], game = await loadGame(id), moment = typeof args.moment === 'string' ? args.moment.split('/') : null, views = moment ? [moment.join('-')] : args._.slice(1).length ? args._.slice(1) : Object.keys(game.views ?? {});
+const at = places[0], game = await loadGame(id), moment = typeof args.moment === 'string' ? args.moment.split('/') : null, views = moment ? [moment.join('-').replace(':', '-')] : args._.slice(1).length ? args._.slice(1) : Object.keys(game.views ?? {});
 if (!views.length) { console.error('The game names no views. Add views: { start: { seconds: 3, bot: "able" } } to game.js.'); process.exit(1); }
 const { env, app } = await openGame(id, PLACES[at]), list = [];
 fs.mkdirSync(out, { recursive: true });
 takeUp(env, app, PLACES[at].device); if (args.clean) app.noui = true;   // no score and hearts over a play
 /** The picture as half-shut eyes see it: light and dark in big soft patches, no colour, no detail. */
 const squint = (pic) => { const W = pic.width, H = pic.height, w = Math.round(W / 26), h = Math.round(H / 26), small = createCanvas(w, h), a = small.getContext('2d'), big = createCanvas(W, H), b = big.getContext('2d'); a.imageSmoothingQuality = b.imageSmoothingQuality = 'high'; a.filter = 'grayscale(1)'; a.drawImage(pic, 0, 0, w, h); b.drawImage(small, 0, 0, W, H); return big; };
-const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label}.png`), pic = await env.picture(); await savePng(pic, file); list.push({ name: label, file }); if (args.squint) { console.log(`${at} ${label}: ${groundLine(groundOf(pic))}`); const f = path.join(out, 'one', `${at}-${label}-squint.png`); await savePng(squint(pic), f); list.push({ name: `${label}, eyes half shut`, file: f }); } fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list)); };
+const keep = async (label) => { const file = path.join(out, 'one', `${at}-${label.replace(':', '-')}.png`), pic = await env.picture(); await savePng(pic, file); list.push({ name: label, file }); if (args.squint) { console.log(`${at} ${label}: ${groundLine(groundOf(pic))}`); const f = path.join(out, 'one', `${at}-${label.replace(':', '-')}-squint.png`); await savePng(squint(pic), f); list.push({ name: `${label}, eyes half shut`, file: f }); } fs.writeFileSync(path.join(out, `.${at}.json`), JSON.stringify(list)); };
 // frames go by quietly, and only the one in the picture is drawn: without a graphics card a frame of 3D takes seconds
 const quietly = (frames) => { app.quiet = true; env.run(app, frames); app.quiet = false; };
 for (const v of views) {

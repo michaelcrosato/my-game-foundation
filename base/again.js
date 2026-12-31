@@ -25,6 +25,9 @@ const fits = (value, example) => (example === null || example === undefined || k
 const wordsOf = (options, names) => names.slice().sort().map((k) => `${encodeURIComponent(k)}=${wordOf(options[k])}`).join('&');
 const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, before = (day) => new Date(Date.parse(day) - 864e5).toISOString().slice(0, 10);
 
+/** Another build of the rules, other buttons or other numbers, and a tape would play another play. */
+export const markOf = (game, actions, rules) => hashOf([rules, Object.values(actions).map((a) => [a.name, a.kind, a.touch?.auto ? 1 : 0, a.touch?.size ? 1 : 0]), plainNumbers(game.numbers), game.options ?? {}, game.step_hz ?? 60]);
+
 export class Again {
   /** @param {import('./app.js').App} app */
   constructor(app) {
@@ -37,8 +40,7 @@ export class Again {
   }
   get book() { if (!this.pages) { const got = this.app.store.load('bests', 1) ?? {}; this.pages = Object.fromEntries(['levels', 'runs', 'days'].map((k) => [k, Object.fromEntries(Object.entries(got[k] ?? {}).filter(([, v]) => kind(v) === 'object'))])); } return this.pages; }
   write() { const { levels, runs, days } = this.book; this.app.store.save('bests', 1, { levels, days, runs: Object.fromEntries(Object.entries(runs).filter(([, r]) => !r.once)) }); }
-  /** Another build of the rules, other buttons or other numbers, and a tape would play another play. */
-  get stamp() { const { game, keeper } = this.app; return (this.mark ??= hashOf([keeper.stamp, Object.values(this.app.actions).map((a) => [a.name, a.kind, a.touch?.auto ? 1 : 0, a.touch?.size ? 1 : 0]), plainNumbers(game.numbers), game.options ?? {}, game.step_hz ?? 60])); }
+  get stamp() { return (this.mark ??= markOf(this.app.game, this.app.actions, this.app.keeper.stamp)); }
 
   // ---- which plays are the same challenge ----
   /** What has a best of its own: the options a play was started with where they aren't the usual ones, or those that bests.by names. */

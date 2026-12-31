@@ -9,12 +9,17 @@ import { build } from 'esbuild';
 import { ROOT, gameDir, loadGame } from './lib/open.mjs';
 import { readArgs } from './lib/args.mjs';
 import { stampOf } from './lib/stamp.mjs';
+import { tapeNews, wordsIn } from './lib/tapes.mjs';
+import { keptOf } from '../base/match.js';
 import { IMPORTS } from '../base/versions.js';
 const args = readArgs(), id = args._[0];
 if (!id) { console.log('node tools/build.mjs <game> [--offline] [--out file.html] [--min]'); process.exit(1); }
 const dir = gameDir(id), game = await loadGame(id), outside = [...(args.offline && game.stage === 'three' ? [] : ['three', 'three/*']), ...(args.offline ? [] : ['@dimforge/rapier3d-compat'])];   // a flat game never opens three.js
+// plays kept by hand that a clip asks for go along; those that only views ask for are for the tools, which read them from the folder
+const words = wordsIn(Object.values(game.clips ?? {})), tapes = words.map((w, i) => { keptOf(game, `tape:${w}`); return `import t${i} from ${JSON.stringify(path.join(dir, 'tapes', `${w}.json`))};\n`; }).join('') + (words.length ? `game.tapes = { ${words.map((w, i) => `${JSON.stringify(w)}: t${i}`).join(', ')} };\n` : '');
+for (const l of await tapeNews(game, dir, words)) console.log(l);
 const code = await build({
-  stdin: { contents: `import { start } from ${JSON.stringify(path.join(ROOT, 'base/index.js'))};\nimport game from ${JSON.stringify(path.join(dir, 'game.js'))};\nstart(game, { stamp: ${JSON.stringify(await stampOf(dir))} });`, resolveDir: ROOT },
+  stdin: { contents: `import { start } from ${JSON.stringify(path.join(ROOT, 'base/index.js'))};\nimport game from ${JSON.stringify(path.join(dir, 'game.js'))};\n${tapes}start(game, { stamp: ${JSON.stringify(await stampOf(dir))} });`, resolveDir: ROOT },
   bundle: true, format: 'esm', target: 'es2022', write: false, external: outside, minify: !!args.min, legalComments: 'inline', nodePaths: [path.join(ROOT, 'node_modules')], logLevel: 'error',
   loader: { '.png': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl', '.otf': 'dataurl', '.mp3': 'dataurl', '.ogg': 'dataurl', '.glb': 'binary', '.svg': 'text', '.txt': 'text' },
 });

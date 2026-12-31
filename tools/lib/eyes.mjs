@@ -3,8 +3,9 @@
 //   hero: () => ({ x, y, z, r })       in 3D the middle of it in the world; in a flat game { x, y, r } on the screen in CSS pixels; null while it isn't
 //                                      in play. r, half its height, may be left out
 //   threats: () => [{ id, name, x, y, z }]       if it likes, what can hurt them, in the same measure
-import { Seat, Intent } from '../../base/input/seat.js';
-import { mindOf, copyOf } from '../../base/match.js';
+import { Seat, Intent, spotOf } from '../../base/input/seat.js';
+import { mindOf, copyOf, startOf } from '../../base/match.js';
+import { Hands } from '../../base/tape.js';
 import { makeRng } from '../../base/rng.js';
 import { apart } from './feel.mjs';
 
@@ -24,12 +25,17 @@ const none = () => {}, clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, 
 export function sitDown(app, bot, seed = 1) {
   const seat = app.devices.seats[0], { game } = app, mind = mindOf(game, bot), memory = {}, rng = makeRng(`robot/${seed}/0`), point = pointerOf(app); let spot = null;
   Object.assign(seat.pointer, { x: 0.5, y: 0.5 });
+  if (mind.kept) {                                          // a person's presses, kept: they are what they were, wherever this screen has its pointer
+    const seats = Array.from({ length: app.match.people }, (_, i) => app.devices.seats[i] ?? app.spare(i));
+    for (const [i, s] of seats.entries()) { const hands = new Hands(mind.kept, i, seat.actions, app.match.ctx.dt); s.sample = () => { const it = hands.intent(app.match), p = Object.values(it.data.p)[0]; if (p) { const at = p[2] && s.project ? spotOf(s.project, p[2], s.pointer) : null; [s.pointer.x, s.pointer.y] = at ? [at.x, at.y] : p; } s.stirs++; return it; }; }
+    return () => { for (const s of seats) delete s.sample; };
+  }
   seat.sample = (dt) => {
     const m = app.match, { pointer: p } = seat, want = { ...mind(m.world, 0, { rng, n: m.n, t: m.ctx.t, memory, ctx: m.ctx, actions: seat.actions, game }) };
     if (bot === 'edges') { const [x, y] = ROUND[Math.floor(m.ctx.t / 2) % ROUND.length]; want[point] = [p.x + clamp(x - p.x, -2 * dt, 2 * dt), p.y + clamp(y - p.y, -2 * dt, 2 * dt)]; }
     else if (seat.project && want[point]) {
-      const to = Array.isArray(want[point]) ? want[point] : [want[point].x, want[point].y], under = seat.project(p.x, p.y), key = [...to, ...Object.values(under ?? {})].map((v) => (typeof v === 'number' ? v.toFixed(1) : v)).join();
-      if (!spot || (key !== spot.key && m.tick >= spot.tick + 15)) spot = { ...spotFor(m, seat, point, to), key, tick: m.tick };
+      const at = typeof want[point].at === 'object' ? want[point].at : null, to = at ? Object.values(at) : Array.isArray(want[point]) ? want[point] : [want[point].x, want[point].y], under = seat.project(p.x, p.y), key = [...to, ...Object.values(under ?? {})].map((v) => (typeof v === 'number' ? v.toFixed(1) : v)).join();
+      if (!spot || (key !== spot.key && m.tick >= spot.tick + 15)) spot = { ...(at ? spotOf(seat.project, at, p) ?? p : spotFor(m, seat, point, to)), key, tick: m.tick };
       const dx = spot.x - p.x, dy = spot.y - p.y, k = Math.min(1, (2 * dt) / (Math.hypot(dx, dy) || 1)); want[point] = [p.x + dx * k, p.y + dy * k];      // a hand takes half a second across the picture
     }
     if (Object.values(want).some(Boolean)) seat.stirs++;    // somebody is at the controls: some shows step back when nobody has been for a while
@@ -52,7 +58,7 @@ function spotFor({ game, world, ctx }, seat, name, to) {
 }
 
 /** Starts a play with a robot in the player's seat. The same bot, seed and options are the same play in every tool. */
-export function playAs(app, { bot, seed, options = {} }) { app.play({ seed, options }); return sitDown(app, bot, seed); }
+export function playAs(app, o) { const { bot, seed, options = {}, seats, numbers, set } = startOf(app.game, o); if (numbers) Object.assign(app.numbers, numbers); app.play({ seed, options, seats }); if (set) { const { world, ctx } = app.match; set(world, ctx); app.show.begin?.(world, app); app.show.stepped?.(world, true); } return sitDown(app, bot, seed); }
 /** Lets it run for so many seconds as the player sees them, or until it's over. `each` is asked after every frame. */
 export function runFor(env, app, seconds, each = none) { const n = Math.round(seconds * FPS); let i = 0; for (; i < n && app.screen === 'play' && !app.match?.result && !app.errors.length; i++) { env.run(app, 1, 1 / FPS); each(1 / FPS); } return i / FPS; }
 

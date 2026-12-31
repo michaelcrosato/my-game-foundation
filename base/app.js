@@ -6,7 +6,7 @@ import { Devices, kindOf } from './input/devices.js';
 import { nameOf } from './input/glyphs.js';
 import { Seat } from './input/seat.js';
 import { restOf } from './input/touch.js';
-import { Match, Robot, plainNumbers, mindOf, rivalsFor } from './match.js';
+import { Match, Robot, plainNumbers, mindOf, rivalsFor, startOf, keptOf, playerOf } from './match.js';
 import { Menu } from './menu.js';
 import { Pane } from './pane.js';
 import { Sharp } from './sharp.js';
@@ -16,8 +16,10 @@ import { Keeper } from './keep.js';
 import { Again } from './again.js';
 import { plain, devScreen } from './plain.js';
 import { makeRng } from './rng.js';
+import { Tape } from './tape.js';
 import { rehearse } from './rehearse.js';
 
+const MEDDLES = (name) => `View "${name}": its until() changes the world. It is only asked whether the moment has come, and the picture is of a second run, in which nobody asks. What the view needs in its world goes into set().`;
 const LEAD = 90;                                           // the last frames before a view's moment that are played as a player would see them
 
 export class App {
@@ -115,7 +117,7 @@ export class App {
     this.game.onScreen?.(screen, this);
   }
   /** game.behind names a clip that robots play, without a sound, behind the title. The show draws it like any play. */
-  playBehind() { const clip = this.game.clips?.[this.game.behind]; if (!clip) { this.behind = false; return; } const match = new Match(this.game, this.clipSetup(clip)); clip.set?.(match.world, match.ctx); this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); }
+  playBehind() { const clip = this.game.clips?.[this.game.behind]; if (!clip) { this.behind = false; return; } this.begin(...this.clipPlay(clip)); }
   /** Starts a new play. */
   play({ seed, options = {}, seats = null } = {}) {
     const chosen = seed !== undefined, day = chosen ? this.ledger.isDaily(seed, options) : undefined; if (!chosen) seed = this.newSeed();      // chosen: it may be played again, so a ghost of it is worth keeping
@@ -263,7 +265,7 @@ export class App {
     for (const [i, action, words] of m.offers) this.devices.seats[i]?.offer(action, words);
     for (const e of events) { this.show?.on?.[e.name]?.(e, this); this.hear(e); }
     this.show?.stepped?.(m.world, false);
-    if (this.behind) { if (m.result || (this.game.clips[this.game.behind].seconds ?? 8) < m.ctx.t) this.playBehind(); return; }
+    if (this.behind) { const { from = 0, seconds = 8 } = this.game.clips[this.game.behind]; if (m.result || from + seconds < m.ctx.t) this.playBehind(); return; }
     if (this.demo && (this.demo.left -= m.ctx.dt) <= 0) { this.nextClip(); return; }
     if (m.result && !this.over) this.over = this.env.performance.now();
     if (m.result && !this.demo && !this.arriving) { this.lingered = (this.lingered ?? 0) + m.ctx.dt; if (this.lingered > (this.game.linger ?? 1.2)) { this.lingered = 0; this.devices.wantsMouse = false; this.go('over', m.result); this.ui.deaf = 0.5; } }
@@ -319,7 +321,13 @@ export class App {
 
   // ---- the demo loop, and filming ----
   allRobots(match, bots, seed = 1) { const names = [bots].flat(); return rivalsFor(this.game, match, seed).map((r, i) => r ?? new Robot(this.game, mindOf(this.game, names[i % names.length]), i, seed)); }
-  clipSetup(clip) { return { seed: clip.seed ?? 1, options: { ...this.game.optionsFor?.(this), ...clip.options }, seats: clip.seats ?? 1, numbers: { ...this.numbers, ...(clip.numbers ?? {}) } }; }
+  clipSetup(clip) { const c = startOf(this.game, clip); return { seed: c.seed ?? 1, options: { ...this.game.optionsFor?.(this), ...c.options }, seats: c.seats ?? 1, numbers: { ...this.numbers, ...c.numbers } }; }
+  /** A clip's world and who plays it. `from: 20` begins it twenty seconds in, stepped at once: somebody's own play is seldom at its best in its first seconds. */
+  clipPlay(clip) {
+    const m = new Match(this.game, this.clipSetup(clip)); startOf(this.game, clip).set?.(m.world, m.ctx); const robots = this.allRobots(m, clip.bot ?? 'able', m.seed);
+    for (let left = Math.round((clip.from ?? 0) / m.ctx.dt); left > 0 && !m.result; left--) m.step(robots.map((r) => r.intent(m)));
+    return [m, robots];
+  }
   startDemo(name = null, asked = null) {
     const names = Object.keys(this.game.clips ?? {});
     if (!names.length) return;
@@ -329,9 +337,7 @@ export class App {
   runClip() {
     const d = this.demo, name = d.names[d.at], clip = this.game.clips[name];
     d.name = name; d.left = clip.seconds ?? 8;
-    const match = new Match(this.game, this.clipSetup(clip));
-    clip.set?.(match.world, match.ctx);
-    this.begin(match, this.allRobots(match, clip.bot ?? 'able', clip.seed)); this.screen = 'play'; this.ui.leave();
+    this.begin(...this.clipPlay(clip)); this.screen = 'play'; this.ui.leave();
     this.game.onScreen?.('demo', this);
   }
   nextClip() { const d = this.demo; if (d.asked) { const done = d.asked; this.demo = null; this.match = null; this.go('title'); done(); return; } d.at = (d.at + 1) % d.names.length; this.runClip(); }
@@ -354,28 +360,29 @@ export class App {
       /** Presses an action the way a player would: press('jump'), press('fire', 0.5) */
       press(name, seconds = 0.05) { const s = app.devices.seats[0], id = s.actions[name] ? `do:${name}` : `do:menu.${name}`; s.set(id, 1, null, true); this.frame(Math.max(1, Math.round(seconds * 60))); s.set(id, 0, null, true); this.frame(1); },
       /** Lets a robot from game.bots hold the seats, or gives them back with null. */
-      robot(name, seed = 1) { app.stand = name ? app.devices.seats.map((s, i) => new Robot(game, mindOf(game, name), i, seed)) : null; },
-      /** Opens a named view: the same seed, the same robot, the same moment, every time. */
-      async view(name, goOn = false) { await app.openView(name, goOn); },
+      robot(name, seed = 1) { app.stand = name ? app.devices.seats.map((s, i) => { const r = new Robot(game, mindOf(game, name), i, seed, s.device); r.seat.glass = () => s.project; return r; }) : null; },
+      /** Opens a named view: the same seed, the same robot, the same moment, every time. Or another moment of it, so many seconds in. */
+      async view(name, goOn = false, seconds = null) { await app.openView(name, goOn, seconds); },
     };
   }
   /**
    * Opens a named view. The play is stepped to a second and a half before its moment without drawing: `hurrying` is true
    * meanwhile. From there it goes frame by frame, as in play, with a quiet stage, so that what the show keeps in draw()
    * (trails, puffs, springs, the camera) is where a player would see it. show.settle(app), if there is one, comes last.
-   * `goOn` leaves the robots at the controls, to film what comes next. A screen's own name works without a view.
+   * `goOn` leaves the robots at the controls, to film what comes next. A screen's own name works without a view, and so does 'tape:<word>', a play
+   * that was kept: it opens where that ends.
    */
-  async openView(name, goOn = false) {
+  async openView(name, goOn = false, seconds = null) {
     if (name === 'loading' && !this.game.views?.loading) { this.match = null; this.demo = null; this.loading = { say: this.loading.say === 'Ready' ? 'Loading' : this.loading.say, part: 0.6 }; this.go('loading'); return; }
     const bare = ['title', 'settings', 'controls', 'lobby', 'play', 'pause', 'over', 'dev'].includes(name) || this.game.screens?.[name] ? { screen: name, match: ['play', 'pause', 'over', 'dev'].includes(name) } : null;
-    const v = this.game.views?.[name] ?? (bare && (bare.match ? { ...bare, match: true, bot: this.game.bots?.able && 'able', seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
+    const v = this.game.views?.[name] ?? (keptOf(this.game, name) ? { bot: name } : bare && (bare.match ? { ...bare, match: true, bot: playerOf(this.game), seconds: name === 'over' ? this.game.lasts ?? 180 : 3 } : bare));
     if (!v) throw new Error(`No view called "${name}". There are: ${Object.keys({ ...this.game.views, ...this.game.screens }).join(', ')}`);
     this.demo = null; this.stand = null; this.errors.length = 0; this.keeper.show(v.kept); this.ledger.show(v);
     const screen = v.screen ?? 'play', data = v.data ?? null;
     if (v.match === false || (['title', 'settings', 'controls', 'loading'].includes(screen) && !v.bot)) { this.match = null; this.go(screen, data); }
     else {
       const dice = Math.random; Math.random = makeRng('view');   // a show may roll dice: the same view must be the same picture
-      try { this.playTo(name, v, data, goOn); } finally { Math.random = dice; }
+      try { this.playTo(name, seconds === null ? v : { ...v, seconds, until: null, later: 0 }, data, goOn); } finally { Math.random = dice; }
       if (this.screen !== screen) this.go(screen, screen === 'over' ? this.match?.result ?? data ?? {} : data);
     }
     await v.after?.(this);
@@ -383,13 +390,9 @@ export class App {
   }
   /** Plays a view up to its moment: once by itself, to learn when that is and what the robots did, then again with the show. */
   playTo(name, v, data, goOn) {
-    const setup = this.clipSetup(v), fresh = () => { const m = new Match(this.game, setup); v.set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', v.seed ?? 1)]; };
-    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? 0) / first.ctx.dt), did = [], runs = (m) => !m.result || (v.later && this.game.goesOn); let there = !v.until;
-    const one = () => { did.push(minds.map((r) => r.intent(first))); first.step(did.at(-1)); };
-    while (did.length < steps && !first.result) { one(); if (v.until?.(first.world)) { there = true; break; } }
-    if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${v.seconds ?? 0} s${first.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
-    for (let left = Math.round((v.later ?? 0) / first.ctx.dt); left > 0 && runs(first); left--) one();     // the crowd leaves, it starts to rain
-    const [match, robots] = fresh();
+    const setup = this.clipSetup(v), { set } = startOf(this.game, v), fresh = () => { const m = new Match(this.game, setup); set?.(m.world, m.ctx); return [m, this.allRobots(m, v.bot ?? 'idle', m.seed)]; };
+    // the check opens every view in four places, and this first run is the same in each: `runs` keeps it for all of them
+    const { did, end } = this.runs ? this.runs(JSON.stringify([name, v.bot, v.seconds, v.later, setup]), () => this.learn(name, v, fresh)) : this.learn(name, v, fresh), [match, robots] = fresh(), runs = (m) => !m.result || (v.later && this.game.goesOn);
     this.begun = setup; this.frames = 0;                       // a show may count frames, so they start from nothing too
     // to play on, the robots have to think for themselves about this world. If they don't, what they did in the first is enough
     this.begin(match, goOn ? robots : robots.map((r, i) => ({ intent: () => did[match.tick][i] })), { ghost: v.ghost ? this.ledger.shade(setup, v.ghost, v) : null });
@@ -400,9 +403,26 @@ export class App {
     const { held, quiet } = this; this.held = false; this.quiet = this.sound.deaf = true;
     try {
       // a show may slow the clock for a blow, so there can be more frames than steps. If it stops the clock, the rest is only stepped
-      for (let i = 0; match.tick < did.length && runs(match); i++) { this.clock.most = Math.min(6, did.length - match.tick); if (i < LEAD * 4) this.frame(1 / 60); else this.step(); }
+      for (let i = 0; match.tick < did.length && runs(match); i++) { this.clock.most = Math.min(6, did.length - match.tick); if (i < LEAD * 4) this.frame(this.coarse ? 1 / 20 : 1 / 60); else this.step(); }
     } finally { this.arriving = false; this.clock.most = 6; this.held = held; this.quiet = quiet; this.sound.deaf = false; }
+    if (end && match.tick === did.length && match.hash() !== end) {
+      const [m] = fresh(); for (const d of did) m.step(d); if (m.hash() !== end) throw new Error(MEDDLES(name));
+      this.parted = [m.world, match.world];                      // for a tool that wants to say where
+      this.env.console?.warn?.(`View "${name}": show.js changes the world while it draws, and a player's play would go another way than a robot's. Only the rules may.`);
+    }
     this.rivals = goOn ? robots : robots.map((r, i) => (i < match.people ? null : r)); this.over = this.lingered = 0;
+  }
+  /** The first run: { did: what everybody pressed at each step, end: the world after the last of them }. */
+  learn(name, v, fresh) {
+    const [first, minds] = fresh(), steps = Math.round((v.seconds ?? keptOf(this.game, v.bot)?.seconds ?? 0) / first.ctx.dt), did = []; let there = !v.until;
+    const taped = this.taping ? new Tape(this.actions, first.people, first.ctx.dt) : null;       // a play that is being taken down reads its presses off the tape, so both runs have to
+    const one = () => { did.push(minds.map((r, i) => (taped && i < first.people ? taped.hear(i, r.intent(first)) : r.intent(first)))); taped?.heard([]); first.step(did.at(-1)); };
+    // it only asks. One that changes the world changes it in this run and not in the next, and the picture would be of another play: so now and then it is looked at
+    const asks = () => { const was = did.length % 60 === 1 ? first.hash() : null, yes = v.until(first.world); if (was && first.hash() !== was) throw new Error(MEDDLES(name)); return yes; };
+    while (did.length < steps && !first.result) { one(); if (v.until && asks()) { there = true; break; } }
+    if (!there) this.env.console?.warn?.(`View "${name}": its "until" never came true in ${(did.length * first.ctx.dt).toFixed(0)} s${first.result ? ', and the play ended first' : ''}. It shows the last moment instead.`);
+    for (let left = Math.round((v.later ?? 0) / first.ctx.dt); left > 0 && (!first.result || (v.later && this.game.goesOn)); left--) one();     // the crowd leaves, it starts to rain
+    return { did, end: v.until ? first.hash() : null };
   }
   /** Quiet, frames go by and the show draws them, but nobody will look: the canvases and the graphics card are asked for next to nothing. */
   get quiet() { return this.hush; }

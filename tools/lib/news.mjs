@@ -42,14 +42,14 @@ export function newsLine(news, seconds) {
 }
 
 /**
- * Things that pile up (heap in game.js): each alone, then many at once, with the able robot.
+ * Things that pile up (heap in game.js): each alone, then many at once, with the able robot or whoever plays it.
  * @returns {Promise<{ duds:string[], broke:{ things:string[], bad:string }[], slow:number, worse:[string, number][], piles:number }>}
  */
-export async function tryHeap(game, all, { seconds = 60, piles = 24, seeds = 2 } = {}) {
-  const { things } = game.heap, base = { bot: 'able', seconds, score: true, news: true }, sig = (r) => JSON.stringify([r.heard, r.seconds.toFixed(1), Math.round(r.score * 100), Object.entries(r.numbers).map(([k, v]) => [k, +v.toFixed(2)])]);
-  const run = (heap) => Promise.all(Array.from({ length: seeds }, (_, i) => all.play({ ...base, seed: `h${i}`, heap })));
-  const plain = await run([]), alone = await Promise.all(things.map(async (x) => [x, await run([x])])), out = { duds: [], broke: [], slow: 0, piles: 0, worse: [] };
-  for (const [x, rs] of alone) { if (rs.some((r) => !r)) continue; if (rs.every((r, i) => sig(r) === sig(plain[i]))) out.duds.push(x); const bad = rs.find((r) => r.bad); if (bad) out.broke.push({ things: [x], bad: bad.bad }); }
+export async function tryHeap(game, all, { bot = 'able', seconds = 60, piles = 24, seeds = 2 } = {}) {
+  const { things } = game.heap, base = { bot, seconds, score: true }, sig = (r) => JSON.stringify([r.heard, r.seconds.toFixed(1), Math.round(r.score * 100), Object.entries(r.numbers).map(([k, v]) => [k, +v.toFixed(2)])]);
+  // one play that comes out different is enough to know that a thing does something. Only what changed nothing is tried again
+  const plays = {}, plainOf = (i) => (plays[i] ??= all.play({ ...base, seed: `h${i}`, heap: [] })), alone = await Promise.all(things.map(async (x) => { const rs = []; for (let i = 0; i < seeds; i++) { const [r, p] = await Promise.all([all.play({ ...base, seed: `h${i}`, heap: [x] }), plainOf(i)]); rs.push(r); if (!r || !p || sig(r) !== sig(p)) break; } return [x, rs, await Promise.all(rs.map((_, i) => plainOf(i)))]; })), out = { duds: [], broke: [], slow: 0, piles: 0, worse: [] };
+  for (const [x, rs, plain] of alone) { if ([...rs, ...plain].some((r) => !r)) continue; if (rs.every((r, i) => sig(r) === sig(plain[i]))) out.duds.push(x); const bad = rs.find((r) => r.bad); if (bad) out.broke.push({ things: [x], bad: bad.bad }); }
   const some = (n, k) => things.map((x, i) => [Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453 % 1, x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((p) => p[1]);
   const heaps = Array.from({ length: piles }, (_, k) => (k === 0 ? [...things] : k === 1 ? [...things, ...things] : some(2 + (k * 3) % Math.max(1, things.length - 1), k)));
   for (const [k, r] of (await Promise.all(heaps.map((heap, k) => all.play({ ...base, seed: `p${k}`, heap }).catch((e) => ({ bad: String(e.message).split('\n')[0], ms: 0, steps: 1 }))))).entries()) { if (!r) continue; out.piles++; if (r.bad) out.broke.push({ things: heaps[k], bad: r.bad }); out.slow = Math.max(out.slow, r.ms / r.steps); }

@@ -16,7 +16,8 @@ import { playAs } from './lib/eyes.mjs';
 import { momentsOf, handsFor, pressAt, readAction, nameOf, farOf, lockOf, turnOf, mid, LONG, SHORT, TAP } from './lib/feel.mjs';
 import { readActions } from '../base/input/actions.js';
 import { Intent } from '../base/input/seat.js';
-import { Match, plainNumbers } from '../base/match.js';
+import { Match, plainNumbers, playerOf } from '../base/match.js';
+import { tapeNews, wordsIn } from './lib/tapes.mjs';
 
 // Where a LOOK begins. All of them are soft: common practice where there is one, else what the six games here do.
 const SEEN = 4;            // frames from press to picture. People feel that they did it themselves up to about 0.1 s (Card, Moran and Newell's 0.1 s). The controller, the browser and the screen take two or three frames of those six
@@ -33,13 +34,14 @@ const place = flat ? { w: 1280, h: 720, dpr: 0.5 } : { w: 480, h: 270, dpr: 0.5 
 if (args.child) { await drawAll(args.child); process.exit(0); }
 
 for (const a of only) if (!actions[a]) { console.error(`No action called "${a}". There are: ${Object.keys(actions).join(', ')}`); process.exit(1); }
-const bot = args.bot ?? (game.bots?.able ? 'able' : Object.keys(game.bots ?? {})[0] ?? 'masher'), options = {}, numbers = plainNumbers(game.numbers);
+const bot = args.bot ?? (playerOf(game) ?? Object.keys(game.bots ?? {})[0] ?? 'masher'), options = {}, numbers = plainNumbers(game.numbers);
 for (const [k, v] of (args.set ? String(args.set).split(',').map((p) => p.split('=')) : [])) { if (!(k in numbers)) { console.error(`No number called "${k}". There are: ${Object.keys(numbers).join(', ')}`); process.exit(1); } numbers[k] = +v; }
 for (const [k, v] of (args.with ? String(args.with).split(',').map((p) => p.split('=')) : [])) options[k] = v === 'true' ? true : v === 'false' ? false : Number.isNaN(+v) ? v : +v;
 const points = Object.values(actions).some((a) => ['point', 'aim'].includes(a.kind));
 // a mouse points at a place in the picture, and only the show knows what is there
 const opened = points && flat ? await openGame(id, place) : null; if (opened) { opened.app.play({ seed: 1 }); opened.env.run(opened.app, 2); }
 const { moments, range } = momentsOf(game, { bot, options, numbers, seeds: +(args.seeds ?? 3), each: +(args.each ?? 4) });
+for (const l of await tapeNews(game, gameDir(id), wordsIn(bot))) console.log(l);
 if (!moments.length) { console.error(`The ${bot} robot's plays are over too soon to press anything in them.`); process.exit(1); }
 
 const num = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : +v.toPrecision(2)).toString(), sec = (s) => `${s.toFixed(2)} s`, frames = (n) => (n <= 1 ? 'the same frame' : `${n} frames`);

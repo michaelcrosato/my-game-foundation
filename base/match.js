@@ -4,6 +4,7 @@
 import { makeRng } from './rng.js';
 import { Seat, Intent } from './input/seat.js';
 import { readActions } from './input/actions.js';
+import { Hands } from './tape.js';
 
 /** { speed: 4, jump: { v: 9, min: 4, max: 16, say: 'Jump height' } } -> the plain values the rules read */
 export const plainNumbers = (numbers = {}) => Object.fromEntries(Object.entries(numbers).map(([k, d]) => {
@@ -83,8 +84,10 @@ export class Robot {
   constructor(game, mind, index = 0, seed = 1, device = null) {
     this.seat = new Seat(index, readActions(game.actions), {}); this.seat.device = device;
     this.mind = mind; this.index = index; this.memory = {}; this.rng = makeRng(`robot/${seed}/${index}`);
+    this.hands = mind?.kept ? new Hands(mind.kept, index, this.seat.actions, 1 / (game.step_hz ?? 60)) : null;      // somebody's own presses need no mind
   }
   intent(match) {
+    if (this.hands) return this.hands.intent(match);
     this.seat.want(this.mind?.(match.world, this.index, { rng: this.rng, n: match.n, t: match.ctx.t, memory: this.memory, ctx: match.ctx, actions: this.seat.actions, game: match.game }) ?? {});
     return this.seat.sample(match.ctx.dt);
   }
@@ -136,7 +139,7 @@ const handsOf = ({ sees, change, thumb, push, miss }) => (world, me, o) => {
       else { const step = Math.max(slip(), m.press + steps(change)); if (step <= now + 2 * steps(change) + 2 * ahead && rng() >= miss) { put((m.press = step), +w); m.again[name] = Infinity; } else m.again[name] = now + steps(sees + change); }   // the thumbs work through what they were told, up to a point; what never happened and is still wanted is seen, and tried again
       m.was[name] = w;
     } else if (kind === 'look') put(m.at, w && [w[0] * off(), w[1] * off()]);
-    else if (fresh) { const [x, y] = Array.isArray(w) ? w : [w?.x, w?.y]; put(slip(), w && (kind === 'point' ? [x + (off() - 1) * 0.1, y + (off() - 1) * 0.1] : [x * off(), y * off()])); }
+    else if (fresh) { const [x, y] = Array.isArray(w) ? w : [w?.x, w?.y], was = list.at(-1)?.[1]?.at; put(slip(), w && (typeof w.at === 'object' ? { at: Object.fromEntries(Object.entries(w.at).map(([k, v]) => [k, v + (v - (was?.[k] ?? v)) * (off() - 1) * 0.2])) } : kind === 'point' ? [x + (off() - 1) * 0.1, y + (off() - 1) * 0.1] : [x * off(), y * off()])); }
     while (list[1]?.[0] < now) list.shift();
   }
   return thumbsAt(now);
@@ -150,7 +153,23 @@ export const ANY_BOTS = {
   leaner: (world, me, { rng, memory: m, t, actions }) => { if (!(t < m.next)) { m.next = t + 3 + rng() * 5; m.way = [rng() * 2 - 1, rng() * 2 - 1]; } return Object.fromEntries(Object.values(actions).map((a) => [a.name, a.kind === 'button' ? 1 : a.kind === 'look' ? [m.way[0] * 0.01, 0] : a.kind === 'point' ? [m.way[0] / 2 + 0.5, m.way[1] / 2 + 0.5] : m.way])); },
   late: handsOf(HANDS.late), practised: handsOf(HANDS.practised),
 };
-export const mindOf = (game, name) => game.bots?.[name] ?? ANY_BOTS[name] ?? (() => ({}));
+export const mindOf = (game, name) => { const kept = keptOf(game, name); return kept ? Object.assign(() => ({}), { kept }) : game.bots?.[name] ?? ANY_BOTS[name] ?? (() => ({})); };
+/**
+ * Hands in a robot's place: 'tape:<word>' is the play that somebody kept with tools/sit.mjs, { seed, options, seats, numbers, view, actions, tape, ... }.
+ * The tools read them from games/<id>/tapes/ into game.tapes, and the build puts in those that clips ask for. Null for any other name.
+ */
+export function keptOf(game, bot) {
+  const [name] = [bot].flat(), word = typeof name === 'string' && name.startsWith('tape:') ? name.slice(5) : null; if (word === null) return null;
+  if (!game.tapes?.[word]) throw new Error(`There is no tape "${word}". There are: ${Object.keys(game.tapes ?? {}).join(', ') || 'none'}. Play it by hand, then: node tools/sit.mjs keep <name> ${word}`);
+  return game.tapes[word];
+}
+/** Who plays it where nobody was named: the able robot, or else a play that was kept by hand, one that reaches an end first. Null when there is neither. */
+export function playerOf(game) { const all = Object.entries(game.tapes ?? {}), [word] = all.find(([, t]) => t.end) ?? all[0] ?? []; return game.bots?.able ? 'able' : word ? `tape:${word}` : null; }
+/** How a view, a clip or a tool's play starts, { bot, seed, options, seats, numbers, set }. Presses are only a play from where they began, so a tape brings all of that itself, and the set() of the view it began in. */
+export function startOf(game, o) {
+  const t = keptOf(game, o.bot); if (!t) return o; const { seed, options, seats, numbers, view } = t;
+  return { ...o, seed, options, seats, numbers: numbers || o.numbers ? { ...plainNumbers(game.numbers), ...o.numbers, ...numbers } : null, set: view ? game.views?.[view]?.set : undefined };
+}
 /** Which robot plays an empty place: seats.rivals is a name, a list of names, or (i, options) => name. */
 export function rivalsFor(game, match, seed = 1) {
   const r = game.seats?.rivals ?? 'able', name = (i) => (typeof r === 'function' ? r(i, match.ctx.options) : [r].flat()[(i - match.people) % [r].flat().length]);
@@ -158,8 +177,8 @@ export function rivalsFor(game, match, seed = 1) {
 }
 
 /** Plays a whole match with robots and no picture. @returns {{ match:Match, seconds:number, over:boolean, heard:Record<string,number>, bad:string|null }} */
-export function playOut(game, { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, watch = null, device = null, heap = [] } = {}) {
-  const match = new Match(game, { seed, options, seats, numbers });
+export function playOut(game, o = {}) {
+  const { seed = 1, options, seats = 1, bot = 'able', seconds = 120, numbers = null, set, watch = null, device = null, heap = [] } = startOf(game, o), match = new Match(game, { seed, options, seats, numbers }); set?.(match.world, match.ctx);
   for (const thing of heap) game.heap.add(match.world, thing, match.ctx);
   const names = [bot].flat(), heard = {};
   const robots = rivalsFor(game, match, seed).map((r, i) => r ?? new Robot(game, mindOf(game, names[i % names.length]), i, seed, device));

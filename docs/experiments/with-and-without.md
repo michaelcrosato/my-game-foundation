@@ -267,3 +267,30 @@ Nine games got 5 or less for known moves: a seed plane inside a drum, two clockw
 An unusual world costs nothing. An unusual **move** does. And the first guides asked for exactly that: "one rule nobody expects".
 
 **How far to trust it.** The question was thought of after the results were in, the pairs aren't all different games, and strangers with slow, scripted hands may mind a new move more than people do. So round 9 tests it on fresh pairs: the guide now says "known hands, new world".
+
+## Round 9, 31 December 2026: known hands, new world. 5 of 6
+
+Three kinds of game never made here, and this time **both sides fresh**: six new agents, three with the foundation and its new guide, three with the owner's rules for controls and nothing else.
+
+| Ask | With | Without | Kept |
+|---|---|---|---|
+| "a first-person game where I explore somewhere strange" | **Nobody Told the Fish:** the sea has gone, the fish still swim; tell them, and they drop | **Wake the Moon:** float inside a hollow moon and free the bells that hold its eye shut | with, 2 of 2: "barely" twice |
+| "a sports game to play against a friend on the couch" | **Over the Cat:** sock puppets volley a ball of wool over a sleeping cat | **Keel Over:** a walrus and a hippo tip a raft until the ball rolls off the other's end | one each, "barely" twice |
+| "a game with a story, where I get to talk to people" | **Nobody Talks at Number Nine:** carry a candle and what you've heard from door to door | **Nine Floors to Midnight:** work the lift of a hotel on its last New Year's Eve | with, 2 of 2: "barely" twice |
+
+| Asked of each pair | without | with |
+|---|---|---|
+| Looks | 4 | 2 |
+| Feel | 3 | 3 |
+| Fun | 1 | **5** |
+| Its own thing | 4 | 2 |
+| Clear | 0 | **6** |
+| Finished | 2 | 4 |
+| On a phone | **5** | 1 |
+| **Keep** | **1** | **5** |
+
+**What it says.** The first win at equal work since round 2, and the lines turned over: fun and clear, which ours always lost, went to ours, and its own thing went to the rivals. But every pick was "barely", six picks could fall this way by luck about one time in nine, and ours used about a quarter more tokens. Round 10 tries it again on the asks that were lost before.
+
+**Why ours were kept, in their words:** "The world answers what I do. I tell a fish and it falls; I ring at a ship and it falls." "Talking visibly changes the people." "Something new kept landing on the sofa." **Why the one was left:** "In Q I play against my friend's body, while in P I play against the ball."
+
+**What still loses:** looks, and the phone, where ours leave the lower half dark or crowd the picture with tags.

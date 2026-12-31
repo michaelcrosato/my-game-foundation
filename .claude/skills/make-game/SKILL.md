@@ -24,10 +24,11 @@ What counts, in this order: fun in the first half minute; they want another go; 
 Read `docs/GUIDE.md` once, whole; it says what `docs/GUIDE-MORE.md` has for when you need it. Then write the whole game in big files in one go: rules, show, screens, sounds. Rules in `rules.js` without a page, pictures in `show.js`. Somebody has to play it for the tools: a robot, `able`, where playing well is a line or two, or else your own hands, kept. Don't spend an hour teaching a robot what you can do yourself.
 
 - **The whole place in one picture,** standing in a world of its own (`takes`, `pane.free` and `shelf/frame.js` do the sums for every screen). A camera that follows is for games about going somewhere, and then it never loses you.
-- **Quiet ground, bright things.** The largest area is the least coloured and least busy. Warm light against cool, near, middle and far. Faces big enough to read. Words, trays and thumbs beside the play, not over it.
+- **Quiet ground, bright things.** The largest area is the least coloured and least busy. Warm light against cool, near, middle and far. Faces big enough to read. Words, trays and thumbs beside the play, not over it. An upright phone gets a picture of its own that fills the glass down to the thumbs: no dark half, few tags, big figures.
 - **Things pile up and meet.** New things stay in play and change each other. The wildest three come in the first three minutes. Twenty things that meet beat two hundred that don't.
 - **Chapters of two or three minutes,** each ending in a rest: the light changes, something is given, a glance at what's next. A mistake costs seconds.
-- **Every touch answers** in the same frame, with a move, a mark that stays, and a sound. Big moments get big pictures.
+- **The world answers, and stays changed.** Whatever I do, somebody or something I can see reacts to it: falls over, lights up, turns round, walks out, says so later. "I tell a fish and it falls" was kept over a far more beautiful game in which one could only admire. With two at the couch, they do it to each other.
+- **Every touch answers** in the same frame, with a move and a sound. Big moments get big pictures.
 - **The title is the best picture in the game,** and its first press already does something nice.
 
 What you'd otherwise write by hand is on the shelf: bodies that walk (`body.js`), things that stack and topple (`piles.js`), cameras, running and jumping, vehicles, paths, sound pieces. Take one only if the game needs it.
